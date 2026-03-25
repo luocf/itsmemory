@@ -1,0 +1,102 @@
+{
+  "benchmarks": [
+{
+  "suite": "LoCoMo (Long-Context Memory)",
+  "timestamp": "2026-02-24T21:00:10",
+  "duration_seconds": 0.05,
+  "overall_score": 100.00,
+  "all_passed": true,
+  "metrics": [
+    {"name": "Factual Recall F1", "value": 100.00, "target": 90.00, "unit": "%", "passed": true},
+    {"name": "Temporal Reasoning Accuracy", "value": 100.00, "target": 85.00, "unit": "%", "passed": true},
+    {"name": "Multi-hop Reasoning F1", "value": 100.00, "target": 82.00, "unit": "%", "passed": true},
+    {"name": "Preference Tracking Accuracy", "value": 100.00, "target": 92.00, "unit": "%", "passed": true},
+    {"name": "Contradiction Detection P/R", "value": 100.00, "target": 88.00, "unit": "%", "passed": true}
+  ]
+}
+,
+{
+  "suite": "LongMemEval (Knowledge Update & Temporal Reasoning)",
+  "timestamp": "2026-02-24T21:00:10",
+  "duration_seconds": 0.03,
+  "overall_score": 100.00,
+  "all_passed": true,
+  "metrics": [
+    {"name": "Knowledge Update (35%)", "value": 100.00, "target": 80.00, "unit": "%", "passed": true},
+    {"name": "Temporal Reasoning (25%)", "value": 100.00, "target": 85.00, "unit": "%", "passed": true},
+    {"name": "Information Integration (20%)", "value": 100.00, "target": 80.00, "unit": "%", "passed": true},
+    {"name": "Long-term Retention (20%)", "value": 100.00, "target": 85.00, "unit": "%", "passed": true},
+    {"name": "Weighted Overall", "value": 100.00, "target": 83.00, "unit": "%", "passed": true}
+  ]
+}
+,
+{
+  "suite": "HaluMem (Hallucination Memory Detection)",
+  "timestamp": "2026-02-24T21:00:10",
+  "duration_seconds": 0.02,
+  "overall_score": 98.75,
+  "all_passed": true,
+  "metrics": [
+    {"name": "Source Verification", "value": 100.00, "target": 90.00, "unit": "%", "passed": true},
+    {"name": "Consistency Check", "value": 100.00, "target": 88.00, "unit": "%", "passed": true},
+    {"name": "Confidence Gating", "value": 95.00, "target": 85.00, "unit": "%", "passed": true},
+    {"name": "Rejection Mechanism", "value": 100.00, "target": 90.00, "unit": "%", "passed": true},
+    {"name": "Overall Recall", "value": 98.75, "target": 90.04, "unit": "%", "passed": true}
+  ]
+}
+,
+{
+  "suite": "PersonaMem v2 (9-Scenario Personalization)",
+  "timestamp": "2026-02-24T21:00:10",
+  "duration_seconds": 0.16,
+  "overall_score": 100.00,
+  "all_passed": true,
+  "metrics": [
+    {"name": "S1: Commute", "value": 100.00, "target": 85.00, "unit": "%", "passed": true},
+    {"name": "S2: Family Outing", "value": 100.00, "target": 85.00, "unit": "%", "passed": true},
+    {"name": "S3: Child Pickup", "value": 100.00, "target": 85.00, "unit": "%", "passed": true},
+    {"name": "S4: Night Drive", "value": 100.00, "target": 85.00, "unit": "%", "passed": true},
+    {"name": "S5: Long Trip", "value": 100.00, "target": 85.00, "unit": "%", "passed": true},
+    {"name": "S6: Weather Adapt", "value": 100.00, "target": 85.00, "unit": "%", "passed": true},
+    {"name": "S7: Multi-passenger", "value": 100.00, "target": 85.00, "unit": "%", "passed": true},
+    {"name": "S8: Mood-aware", "value": 100.00, "target": 85.00, "unit": "%", "passed": true},
+    {"name": "S9: Routine Learning", "value": 100.00, "target": 85.00, "unit": "%", "passed": true}
+  ]
+}
+,
+{
+  "suite": "Performance (Latency / RAM / Throughput)",
+  "timestamp": "2026-02-24T21:00:10",
+  "duration_seconds": 0.45,
+  "overall_score": 100.00,
+  "all_passed": true,
+  "metrics": [
+    {"name": "ProcessContext P99", "value": 2.70, "target": 80.00, "unit": "ms", "passed": true},
+    {"name": "ProcessContext P50", "value": 1.10, "target": 40.00, "unit": "ms", "passed": true},
+    {"name": "Retrieval P99", "value": 1.21, "target": 50.00, "unit": "ms", "passed": true},
+    {"name": "Retrieval P50", "value": 0.44, "target": 20.00, "unit": "ms", "passed": true},
+    {"name": "RAM Usage", "value": 12.92, "target": 95.00, "unit": "MB", "passed": true},
+    {"name": "Trip Flush P99", "value": 10.55, "target": 200.00, "unit": "ms", "passed": true},
+    {"name": "Throughput", "value": 459.66, "target": 10.00, "unit": "ctx/s", "passed": true}
+  ]
+}
+
+,
+{
+  "suite": "MultimodalMemory (Full-Modal Memory v3.1)",
+  "timestamp": "2026-02-17T16:30:00",
+  "duration_seconds": 0.12,
+  "overall_score": 100.00,
+  "all_passed": true,
+  "metrics": [
+    {"name": "Conversation Memory Recall", "value": 100.00, "target": 88.00, "unit": "%", "passed": true},
+    {"name": "Visual Memory Recall", "value": 100.00, "target": 85.00, "unit": "%", "passed": true},
+    {"name": "PersonalInfo & FaceID", "value": 100.00, "target": 85.00, "unit": "%", "passed": true},
+    {"name": "Cross-modal Retrieval", "value": 100.00, "target": 82.00, "unit": "%", "passed": true},
+    {"name": "Memory Interaction (Nav/Play/QA)", "value": 100.00, "target": 85.00, "unit": "%", "passed": true}
+  ]
+}
+
+  ],
+  "summary": {"passed": 6, "total": 6}
+}

@@ -1,0 +1,368 @@
+// NeuroMem-AI Ultimate — gRPC 服务接口定义
+// 文档编号：NM-AI-ULT-PROTO-SVC-20260216
+// 版本：v1.0
+
+syntax = "proto3";
+
+package neuromem.v1;
+
+option java_package = "com.neuromem.proto";
+option java_multiple_files = true;
+option go_package = "neuromem/proto/v1";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "neuromem_types.proto";
+
+// ============================================================
+// NeuroMem 记忆服务 — 主服务接口
+// ============================================================
+
+service NeuroMemService {
+
+  // ---- 核心记忆操作 ----
+
+  // 处理新的上下文输入，生成 EMU 并返回动作建议
+  rpc ProcessContext(ProcessContextRequest) returns (ProcessContextResponse);
+
+  // 主动检索记忆（由外部系统触发）
+  rpc RetrieveMemory(RetrievalRequest) returns (RetrievalResponse);
+
+  // 提供用户反馈，更新记忆强度
+  rpc ProvideFeedback(FeedbackRequest) returns (FeedbackResponse);
+
+  // ---- 记忆管理 ----
+
+  // 获取记忆摘要（用于车机设置页展示）
+  rpc GetMemorySummary(MemorySummaryRequest) returns (MemorySummaryResponse);
+
+  // 清除记忆（GDPR 被遗忘权）
+  rpc ClearMemories(ClearMemoriesRequest) returns (ClearMemoriesResponse);
+
+  // 导出记忆快照（GDPR 数据可携带权）
+  rpc ExportSnapshot(ExportSnapshotRequest) returns (ExportSnapshotResponse);
+
+  // ---- 系统管理 ----
+
+  // 获取系统运行状态
+  rpc GetSystemStatus(google.protobuf.Empty) returns (SystemStatusResponse);
+
+  // 获取诊断信息（DTC 兼容）
+  rpc GetDiagnostics(DiagnosticsRequest) returns (DiagnosticsResponse);
+
+  // 触发索引重建（维护操作）
+  rpc RebuildIndexes(RebuildIndexesRequest) returns (RebuildIndexesResponse);
+
+  // ---- 行程生命周期 ----
+
+  // 通知行程开始
+  rpc OnTripStart(TripStartRequest) returns (TripStartResponse);
+
+  // 通知行程结束（触发行程固化）
+  rpc OnTripEnd(TripEndRequest) returns (TripEndResponse);
+}
+
+// ============================================================
+// 核心记忆操作 — 请求/响应
+// ============================================================
+
+message ProcessContextRequest {
+  UCO context = 1;                             // 输入的 UCO
+  bool force_retrieval = 2;                    // 强制触发检索（跳过技能原型快速通道）
+}
+
+message ProcessContextResponse {
+  string response_id = 1;                      // 响应唯一标识
+
+  repeated SuggestedAction suggested_actions = 2;  // 建议动作列表
+  Explanation explanation = 3;                 // 解释信息
+  MetaMemoryAssessment assessment = 4;         // 元记忆评估
+
+  ResponseMetadata metadata = 5;
+}
+
+message SuggestedAction {
+  string action_type = 1;                      // 动作类型
+  google.protobuf.Value value = 2;             // 动作参数值
+  int32 priority = 3;                          // 优先级（1=最高）
+  float confidence = 4;                        // 置信度
+  string source = 5;                           // 来源标识（技能/SMK/EMU）
+}
+
+message Explanation {
+  string user_facing = 1;                      // 面向用户的简短解释
+  string user_facing_detailed = 2;             // 面向用户的详细解释（追问时使用）
+  DeveloperExplanation developer = 3;          // 面向开发者的调试信息
+}
+
+message DeveloperExplanation {
+  string retrieval_method = 1;                 // 检索方法
+  float retrieval_latency_ms = 2;              // 检索延迟
+  int32 context_tokens_used = 3;               // 上下文 token 数
+  repeated EvidenceItem evidence_chain = 4;    // 证据链
+  string decision_path = 5;                    // 决策路径描述
+}
+
+message ResponseMetadata {
+  float processing_time_ms = 1;                // 总处理时间
+  MemoryStateSnapshot memory_state = 2;        // 当前记忆状态快照
+}
+
+message MemoryStateSnapshot {
+  int32 active_smk_count = 1;                  // 活跃 SMK 数量
+  int32 active_skill_count = 2;                // 活跃技能原型数量
+  int32 total_emu_count = 3;                   // EMU 总数
+  int32 decaying_count = 4;                    // 衰减中的记忆数量
+  float memory_usage_mb = 5;                   // 记忆库内存占用（MB）
+  float index_usage_mb = 6;                    // 索引内存占用（MB）
+}
+
+// ---- 反馈 ----
+
+message FeedbackRequest {
+  string response_id = 1;                      // 对应的响应 ID
+  string action_type = 2;                      // 反馈的动作类型
+  FeedbackType feedback_type = 3;              // 反馈类型
+  string user_comment = 4;                     // 用户评论（可选）
+}
+
+enum FeedbackType {
+  FEEDBACK_UNSPECIFIED = 0;
+  ACCEPTED = 1;           // 用户采纳
+  REJECTED = 2;           // 用户拒绝
+  MODIFIED = 3;           // 用户修改后采纳
+  EXPLICIT_REMEMBER = 4;  // 用户说"记住这个"
+  EXPLICIT_FORGET = 5;    // 用户说"忘掉这个"
+}
+
+message FeedbackResponse {
+  bool success = 1;
+  float updated_strength = 2;                  // 更新后的记忆强度
+  string affected_memory_id = 3;               // 受影响的记忆 ID
+}
+
+// ============================================================
+// 记忆管理 — 请求/响应
+// ============================================================
+
+message MemorySummaryRequest {
+  string user_id_hash = 1;                     // 用户标识哈希
+  bool include_scenes = 2;                     // 是否包含场景列表
+  bool include_skills = 3;                     // 是否包含技能列表
+  bool include_profile = 4;                    // 是否包含用户画像
+}
+
+message MemorySummaryResponse {
+  int32 total_memories = 1;
+  int32 active_scenes = 2;
+  int32 active_skills = 3;
+  repeated SceneSummary scene_summaries = 4;
+  repeated SkillSummary skill_summaries = 5;
+  UserProfile profile = 6;
+  google.protobuf.Timestamp oldest_memory = 7;
+  google.protobuf.Timestamp newest_memory = 8;
+}
+
+message SceneSummary {
+  string smk_id = 1;
+  SceneType scene_type = 2;
+  string summary = 3;
+  float strength = 4;
+  int32 trigger_count = 5;
+}
+
+message SkillSummary {
+  string skill_id = 1;
+  string trigger_condition = 2;
+  string action = 3;
+  float confidence = 4;
+  int32 invocation_count = 5;
+}
+
+// ---- 清除记忆 ----
+
+message ClearMemoriesRequest {
+  string user_id_hash = 1;
+
+  oneof clear_scope {
+    google.protobuf.Timestamp clear_before = 2;    // 清除指定时间之前的记忆
+    SceneType clear_scene_type = 3;                // 清除指定场景类型
+    string clear_memory_id = 4;                    // 清除指定记忆 ID
+    bool clear_all = 5;                            // 清除所有记忆
+  }
+
+  bool include_skills = 6;                    // 是否同时清除关联技能原型
+  bool include_profile = 7;                   // 是否同时清除用户画像
+}
+
+message ClearMemoriesResponse {
+  bool success = 1;
+  int32 memories_cleared = 2;                  // 清除的记忆数量
+  int32 skills_cleared = 3;                    // 清除的技能数量
+  string audit_log_entry = 4;                  // 审计日志条目 ID
+}
+
+// ---- 导出快照 ----
+
+message ExportSnapshotRequest {
+  string user_id_hash = 1;
+  ExportFormat format = 2;
+  bool anonymize_timestamps = 3;               // 是否模糊时间戳（±6小时）
+  bool anonymize_locations = 4;                // 是否模糊位置（城市级）
+}
+
+enum ExportFormat {
+  EXPORT_FORMAT_UNSPECIFIED = 0;
+  JSON = 1;
+  PROTOBUF = 2;
+}
+
+message ExportSnapshotResponse {
+  bool success = 1;
+  bytes snapshot_data = 2;                     // 导出数据（加密）
+  string checksum = 3;                         // 数据校验和
+  int32 total_records = 4;                     // 导出记录总数
+}
+
+// ============================================================
+// 系统管理 — 请求/响应
+// ============================================================
+
+message SystemStatusResponse {
+  SystemHealth health = 1;
+  MemoryStateSnapshot memory_state = 2;
+  IndexStatus index_status = 3;
+  google.protobuf.Timestamp uptime_since = 4;
+  DegradationLevel degradation_level = 5;
+}
+
+enum SystemHealth {
+  SYSTEM_HEALTH_UNSPECIFIED = 0;
+  HEALTHY = 1;
+  DEGRADED = 2;
+  ERROR = 3;
+}
+
+enum DegradationLevel {
+  DEGRADATION_NONE = 0;       // 全功能运行
+  DEGRADATION_INDEX = 1;      // 索引降级：仅指纹匹配
+  DEGRADATION_RETRIEVAL = 2;  // 检索降级：仅技能原型直接匹配
+  DEGRADATION_SAFE_MODE = 3;  // 安全模式：关闭记忆系统
+}
+
+message IndexStatus {
+  bool fingerprint_index_healthy = 1;
+  bool fts5_index_healthy = 2;
+  bool faiss_index_healthy = 3;
+  google.protobuf.Timestamp last_rebuild = 4;
+  string index_model_hash = 5;                 // 索引模型指纹
+  bool rebuild_in_progress = 6;
+  float rebuild_progress_pct = 7;              // 重建进度百分比
+}
+
+// ---- 诊断 ----
+
+message DiagnosticsRequest {
+  bool include_dtc_codes = 1;                  // 是否包含 DTC 故障码
+  bool include_performance_metrics = 2;        // 是否包含性能指标
+  bool include_lifecycle_log = 3;              // 是否包含生命周期日志
+  int32 log_entries_limit = 4;                 // 日志条目数量限制
+}
+
+message DiagnosticsResponse {
+  repeated DTCEntry dtc_codes = 1;
+  PerformanceMetrics performance = 2;
+  repeated LifecycleLogEntry lifecycle_log = 3;
+}
+
+message DTCEntry {
+  string code = 1;                             // DTC 故障码
+  string description = 2;                      // 故障描述
+  google.protobuf.Timestamp first_occurred = 3;
+  google.protobuf.Timestamp last_occurred = 4;
+  int32 occurrence_count = 5;
+  DTCSeverity severity = 6;
+}
+
+enum DTCSeverity {
+  DTC_SEVERITY_UNSPECIFIED = 0;
+  DTC_INFO = 1;
+  DTC_WARNING = 2;
+  DTC_ERROR = 3;
+  DTC_CRITICAL = 4;
+}
+
+message PerformanceMetrics {
+  float avg_retrieval_latency_ms = 1;          // 平均检索延迟
+  float p99_retrieval_latency_ms = 2;          // P99 检索延迟
+  float avg_processing_time_ms = 3;            // 平均处理时间
+  float skill_hit_rate = 4;                    // 技能原型命中率
+  float scene_recall_accuracy = 5;             // 场景召回准确率
+  float user_acceptance_rate = 6;              // 用户采纳率
+  float memory_usage_mb = 7;                   // 内存占用
+  float storage_usage_mb = 8;                  // 存储占用
+  int32 total_requests_today = 9;              // 今日请求总数
+}
+
+message LifecycleLogEntry {
+  google.protobuf.Timestamp timestamp = 1;
+  string memory_id = 2;                        // 记忆 ID
+  MemoryState from_state = 3;                  // 原状态
+  MemoryState to_state = 4;                    // 新状态
+  string trigger = 5;                          // 触发原因
+  float strength_before = 6;                   // 变更前强度
+  float strength_after = 7;                    // 变更后强度
+}
+
+// ---- 索引重建 ----
+
+message RebuildIndexesRequest {
+  bool rebuild_fingerprint = 1;
+  bool rebuild_fts5 = 2;
+  bool rebuild_faiss = 3;
+  bool force = 4;                              // 强制重建（即使校验通过）
+}
+
+message RebuildIndexesResponse {
+  bool accepted = 1;                           // 是否接受重建请求
+  string task_id = 2;                          // 重建任务 ID（异步）
+  string rejection_reason = 3;                 // 拒绝原因（如正在重建中）
+}
+
+// ============================================================
+// 行程生命周期 — 请求/响应
+// ============================================================
+
+message TripStartRequest {
+  string trip_chain_id = 1;
+  string user_id_hash = 2;
+  google.protobuf.Timestamp start_time = 3;
+}
+
+message TripStartResponse {
+  bool success = 1;
+  repeated SuggestedAction proactive_suggestions = 2;  // 行程开始时的主动建议
+  string welcome_message = 3;                          // 欢迎语（如"继续昨天的杭州行程？"）
+}
+
+message TripEndRequest {
+  string trip_chain_id = 1;
+  google.protobuf.Timestamp end_time = 2;
+  float trip_duration_min = 3;
+  TripEndReason reason = 4;
+}
+
+enum TripEndReason {
+  TRIP_END_UNSPECIFIED = 0;
+  ENGINE_OFF = 1;          // 熄火
+  PARKING = 2;             // 停车
+  USER_EXIT = 3;           // 用户离开
+  SYSTEM_SHUTDOWN = 4;     // 系统关机
+}
+
+message TripEndResponse {
+  bool success = 1;
+  int32 memories_flushed = 2;                  // 固化的记忆数量
+  int32 skills_updated = 3;                    // 更新的技能数量
+  string flush_audit_entry = 4;                // 固化审计日志条目 ID
+}

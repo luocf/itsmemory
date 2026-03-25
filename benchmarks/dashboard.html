@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroMem-AI Runtime Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.2); }
+        }
+        .pulse-dot { animation: pulse-dot 2s infinite; }
+        .gradient-bg {
+            background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .scrollbar-thin::-webkit-scrollbar { width: 6px; }
+        .scrollbar-thin::-webkit-scrollbar-track { background: rgba(255,255,255,0.05); }
+        .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen text-white">
+    <!-- Header -->
+    <header class="border-b border-white/10 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center font-bold text-lg">N</div>
+                <div>
+                    <h1 class="text-xl font-bold">NeuroMem-AI Runtime Dashboard</h1>
+                    <p class="text-xs text-gray-400">基准测试实时可视化</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-4">
+                <div id="connection-status" class="flex items-center gap-2 text-sm">
+                    <span class="w-2 h-2 rounded-full bg-yellow-500 pulse-dot"></span>
+                    <span class="text-gray-400">连接中...</span>
+                </div>
+                <button onclick="runBenchmark()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg text-sm font-medium transition-colors">
+                    运行测试
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-6 space-y-6">
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="glass-card rounded-xl p-4">
+                <div class="text-xs text-gray-400 mb-1">LoCoMo</div>
+                <div id="locomo-score" class="text-2xl font-bold text-blue-400">-</div>
+                <div class="text-xs text-gray-500">目标: Top-3</div>
+            </div>
+            <div class="glass-card rounded-xl p-4">
+                <div class="text-xs text-gray-400 mb-1">LongMemEval</div>
+                <div id="longmemeval-score" class="text-2xl font-bold text-green-400">-</div>
+                <div class="text-xs text-gray-500">目标: ≥0.83</div>
+            </div>
+            <div class="glass-card rounded-xl p-4">
+                <div class="text-xs text-gray-400 mb-1">HaluMem</div>
+                <div id="halumem-score" class="text-2xl font-bold text-purple-400">-</div>
+                <div class="text-xs text-gray-500">目标: ≥0.90</div>
+            </div>
+            <div class="glass-card rounded-xl p-4">
+                <div class="text-xs text-gray-400 mb-1">PersonaMem</div>
+                <div id="personamem-score" class="text-2xl font-bold text-orange-400">-</div>
+                <div class="text-xs text-gray-500">目标: 9场景最佳</div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left Panel: Benchmark Details -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Progress Section -->
+                <div class="glass-card rounded-xl p-5">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                        测试进度
+                    </h2>
+                    <div id="progress-container" class="space-y-3">
+                        <!-- Benchmark progress bars will be inserted here -->
+                        <div class="text-gray-500 text-sm">点击"运行测试"开始...</div>
+                    </div>
+                </div>
+
+                <!-- Retrieval Details -->
+                <div class="glass-card rounded-xl p-5">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path></svg>
+                        召回详情
+                    </h2>
+                    <div id="retrieval-container" class="space-y-3 max-h-96 overflow-y-auto scrollbar-thin">
+                        <div class="text-gray-500 text-sm">等待测试数据...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Persona Profile -->
+            <div class="space-y-6">
+                <div class="glass-card rounded-xl p-5">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                        用户画像
+                    </h2>
+                    <div id="persona-container" class="space-y-4">
+                        <div class="text-gray-500 text-sm">等待用户画像数据...</div>
+                    </div>
+                </div>
+
+                <!-- Overall Chart -->
+                <div class="glass-card rounded-xl p-5">
+                    <h2 class="text-lg font-semibold mb-4">综合评分</h2>
+                    <canvas id="overall-chart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let ws = null;
+        let overallChart = null;
+        let benchmarkResults = {};
+        let currentGeneration = 0;
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}/ws/benchmark`);
+            
+            ws.onopen = () => {
+                document.getElementById('connection-status').innerHTML = `
+                    <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                    <span class="text-green-400">已连接</span>
+                `;
+                // Ping every 30 seconds
+                setInterval(() => ws.send(JSON.stringify({type: 'ping'})), 30000);
+            };
+            
+            ws.onclose = () => {
+                document.getElementById('connection-status').innerHTML = `
+                    <span class="w-2 h-2 rounded-full bg-red-500 pulse-dot"></span>
+                    <span class="text-red-400">已断开</span>
+                `;
+                setTimeout(connectWebSocket, 3000);
+            };
+            
+            ws.onmessage = (event) => {
+                const msg = JSON.parse(event.data);
+                handleMessage(msg);
+            };
+        }
+
+        function handleMessage(msg) {
+            switch(msg.type) {
+                case 'generation':
+                    // Server tells us the current run generation.
+                    currentGeneration = msg.generation;
+                    break;
+                case 'reset':
+                    // A new benchmark run started — clear all stale UI.
+                    currentGeneration = msg.generation;
+                    clearDashboardUI();
+                    break;
+                case 'suite_complete':
+                    updateSuiteResult(msg.suite, msg.data);
+                    break;
+                case 'persona':
+                    updatePersona(msg.data);
+                    break;
+                case 'summary':
+                    updateSummary(msg.data);
+                    break;
+                case 'full_state':
+                    Object.keys(msg.data).forEach(suite => {
+                        updateSuiteResult(suite, msg.data[suite]);
+                    });
+                    break;
+                case 'progress':
+                    updateProgress(msg.suite, msg.progress);
+                    break;
+                case 'retrieval':
+                    addRetrievalDetail(msg.suite, msg.data);
+                    break;
+            }
+        }
+
+        function clearDashboardUI() {
+            // Reset all score cards to default
+            ['locomo', 'longmemeval', 'halumem', 'personamem'].forEach(suite => {
+                const scoreEl = document.getElementById(`${suite}-score`);
+                if (scoreEl) scoreEl.textContent = '-';
+            });
+            benchmarkResults = {};
+
+            // Clear progress bars
+            const progressContainer = document.getElementById('progress-container');
+            if (progressContainer) {
+                progressContainer.innerHTML = '<div class="text-gray-500 text-sm">等待测试开始...</div>';
+            }
+
+            // Clear retrieval details
+            const retrievalContainer = document.getElementById('retrieval-container');
+            if (retrievalContainer) {
+                retrievalContainer.innerHTML = '<div class="text-gray-500 text-sm">等待测试数据...</div>';
+            }
+
+            // Clear persona
+            const personaContainer = document.getElementById('persona-container');
+            if (personaContainer) {
+                personaContainer.innerHTML = '<div class="text-gray-500 text-sm">等待用户画像数据...</div>';
+            }
+
+            // Reset chart
+            if (overallChart) {
+                overallChart.data.labels = [];
+                overallChart.data.datasets[0].data = [];
+                overallChart.update();
+            }
+        }
+
+        function updateSuiteResult(suite, data) {
+            benchmarkResults[suite] = data;
+            
+            // Update score cards
+            const scoreEl = document.getElementById(`${suite}-score`);
+            if (scoreEl && data.overall_score !== undefined) {
+                scoreEl.textContent = data.overall_score.toFixed(2);
+            } else if (scoreEl && data.overall_accuracy !== undefined) {
+                scoreEl.textContent = data.overall_accuracy.toFixed(2);
+            } else if (scoreEl && data.recall !== undefined) {
+                scoreEl.textContent = data.recall.toFixed(2);
+            }
+            
+            // Update overall chart
+            updateOverallChart();
+        }
+
+        function updatePersona(data) {
+            const container = document.getElementById('persona-container');
+            if (!data || Object.keys(data).length === 0) {
+                container.innerHTML = '<div class="text-gray-500 text-sm">暂无用户画像数据</div>';
+                return;
+            }
+            
+            let html = '';
+            
+            // Check if there are multiple users
+            const multipleUsers = data.multiple_users || [];
+            
+            if (multipleUsers.length > 0) {
+                // Display multiple users in a tabbed or list view
+                html += '<div class="space-y-4">';
+                html += '<div class="text-sm text-gray-400 font-medium">用户画像列表</div>';
+                
+                multipleUsers.forEach((user, index) => {
+                    html += `
+                        <div class="p-3 rounded-lg bg-white/5 border border-white/10">
+                            <div class="flex items-center gap-3 pb-2 border-b border-white/10 mb-2">
+                                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-purple-500 flex items-center justify-center text-lg font-bold">
+                                    ${user.name.charAt(0)}
+                                </div>
+                                <div class="flex-1">
+                                    <div class="font-semibold text-sm">${user.name}</div>
+                                    <div class="text-xs text-gray-400">${user.user_id}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="space-y-2">
+                                <div class="text-xs text-gray-400 font-medium">偏好设置</div>
+                                ${Object.entries(user.preferences || {}).map(([key, value]) => `
+                                    <div class="flex justify-between text-xs py-1 px-2 rounded bg-white/5">
+                                        <span class="text-gray-400">${key}</span>
+                                        <span class="text-blue-300">${value}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                            
+                            ${user.habits && user.habits.length > 0 ? `
+                                <div class="mt-2">
+                                    <div class="text-xs text-gray-400 font-medium">习惯</div>
+                                    <div class="text-xs text-gray-300 py-1">• ${user.habits[0]}</div>
+                                    ${user.habits.length > 1 ? `<div class="text-xs text-gray-300 py-1">• ${user.habits[1]}</div>` : ''}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+                
+                // Add summary stats at the bottom
+                if (data.stats) {
+                    html += `
+                        <div class="mt-4 p-3 rounded-lg bg-gradient-to-br from-orange-500/10 to-pink-500/10 border border-orange-500/30">
+                            <div class="text-xs text-gray-400 font-medium">测试统计</div>
+                            <div class="flex justify-between text-sm mt-2">
+                                <span class="text-gray-300">测试用户数</span>
+                                <span class="text-orange-400 font-medium">${data.stats.user_profiles_tested || 0}</span>
+                            </div>
+                            <div class="flex justify-between text-sm mt-1">
+                                <span class="text-gray-300">准确率</span>
+                                <span class="text-orange-400 font-medium">${data.stats.accuracy || '-'}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            } else {
+                // Display single user (original behavior)
+                // Basic info + Stats
+                if (data.name || data.user_id) {
+                    html += `
+                        <div class="flex items-center gap-3 pb-3 border-b border-white/10">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-orange-400 to-pink-500 flex items-center justify-center text-xl font-bold">
+                                ${(data.name || 'U')[0].toUpperCase()}
+                            </div>
+                            <div class="flex-1">
+                                <div class="font-semibold">${data.name || 'Unknown User'}</div>
+                                <div class="text-xs text-gray-400">${data.user_id || 'ID: -'}</div>
+                            </div>
+                            ${data.stats ? `
+                                <div class="text-right">
+                                    <div class="text-xs text-gray-500">准确率</div>
+                                    <div class="text-sm font-bold text-green-400">${data.stats.accuracy || '-'}</div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }
+                
+                // Profile info
+                if (data.profile && Object.keys(data.profile).length > 0) {
+                    html += '<div class="space-y-2 mb-4">';
+                    html += '<div class="text-sm text-gray-400 font-medium">基本信息</div>';
+                    for (const [key, value] of Object.entries(data.profile)) {
+                        html += `
+                            <div class="flex justify-between text-sm py-1 px-2 rounded bg-white/5">
+                                <span class="text-gray-400">${key}</span>
+                                <span class="text-gray-200">${value}</span>
+                            </div>
+                        `;
+                    }
+                    html += '</div>';
+                }
+                
+                // Preferences
+                if (data.preferences && Object.keys(data.preferences).length > 0) {
+                    html += '<div class="space-y-2 mb-4">';
+                    html += '<div class="text-sm text-gray-400 font-medium">偏好设置</div>';
+                    for (const [key, value] of Object.entries(data.preferences)) {
+                        html += `
+                            <div class="flex justify-between text-sm py-1.5 px-3 rounded bg-white/5">
+                                <span class="text-gray-300">${key}</span>
+                                <span class="text-orange-400 font-medium">${value}</span>
+                            </div>
+                        `;
+                    }
+                    html += '</div>';
+                }
+                
+                // Family members
+                if (data.family && data.family.length > 0) {
+                    html += '<div class="space-y-2 mb-4">';
+                    html += '<div class="text-sm text-gray-400 font-medium">家庭成员</div>';
+                    data.family.forEach(member => {
+                        const details = Object.entries(member)
+                            .filter(([k]) => k !== 'name')
+                            .map(([k, v]) => `${k}: ${v}`)
+                            .join(' · ');
+                        html += `
+                            <div class="text-sm py-1.5 px-3 rounded bg-white/5">
+                                <span class="text-gray-200 font-medium">${member.name}</span>
+                                ${details ? `<span class="text-xs text-gray-500 ml-2">${details}</span>` : ''}
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                }
+                
+                // Habits
+                if (data.habits && data.habits.length > 0) {
+                    html += '<div class="space-y-2">';
+                    html += '<div class="text-sm text-gray-400 font-medium">习惯与日常</div>';
+                    const displayHabits = data.habits.slice(0, 6); // Show first 6
+                    displayHabits.forEach(habit => {
+                        html += `<div class="text-sm text-gray-300 py-1">• ${habit}</div>`;
+                    });
+                    if (data.habits.length > 6) {
+                        html += `<div class="text-xs text-gray-500">...还有 ${data.habits.length - 6} 条习惯</div>`;
+                    }
+                    html += '</div>';
+                }
+            }
+            
+            container.innerHTML = html;
+        }
+
+        function updateProgress(suite, progress) {
+            const container = document.getElementById('progress-container');
+            let bar = document.getElementById(`progress-${suite}`);
+            
+            if (!bar) {
+                bar = document.createElement('div');
+                bar.id = `progress-${suite}`;
+                bar.className = 'space-y-1';
+                container.appendChild(bar);
+            }
+            
+            bar.innerHTML = `
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-300">${suite}</span>
+                    <span class="text-blue-400">${progress}%</span>
+                </div>
+                <div class="h-2 bg-white/10 rounded-full overflow-hidden">
+                    <div class="h-full bg-gradient-to-r from-blue-500 to-purple-500 transition-all duration-300" style="width: ${progress}%"></div>
+                </div>
+            `;
+        }
+
+        function addRetrievalDetail(suite, data) {
+            const container = document.getElementById('retrieval-container');
+            
+            const item = document.createElement('div');
+            item.className = 'p-3 rounded-lg bg-white/5 border border-white/10';
+            
+            const statusColor = data.match ? 'text-green-400' : 'text-red-400';
+            const statusIcon = data.match ? '✓' : '✗';
+            
+            item.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-sm font-medium text-gray-200 truncate">${data.question}</div>
+                        <div class="text-xs text-gray-400 mt-1">期望: ${data.expected}</div>
+                        <div class="text-xs text-gray-500 mt-1 truncate">召回: ${data.retrieved}</div>
+                    </div>
+                    <span class="${statusColor} font-bold">${statusIcon}</span>
+                </div>
+            `;
+            
+            container.insertBefore(item, container.firstChild);
+            
+            // Keep only last 20 items
+            while (container.children.length > 20) {
+                container.removeChild(container.lastChild);
+            }
+        }
+
+        function updateOverallChart() {
+            const ctx = document.getElementById('overall-chart').getContext('2d');
+            
+            const labels = [];
+            const data = [];
+            const colors = ['#60a5fa', '#4ade80', '#c084fc', '#fb923c'];
+            
+            const suiteOrder = ['locomo', 'longmemeval', 'halumem', 'personamem'];
+            suiteOrder.forEach((suite, i) => {
+                if (benchmarkResults[suite]) {
+                    labels.push(suite);
+                    const result = benchmarkResults[suite];
+                    let value = result.overall_score ?? result.overall_accuracy ?? result.recall ?? 0;
+                    data.push(value);
+                }
+            });
+            
+            if (overallChart) {
+                overallChart.data.labels = labels;
+                overallChart.data.datasets[0].data = data;
+                overallChart.update();
+            } else {
+                overallChart = new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: '得分',
+                            data: data,
+                            backgroundColor: 'rgba(96, 165, 250, 0.2)',
+                            borderColor: '#60a5fa',
+                            borderWidth: 2,
+                            pointBackgroundColor: '#60a5fa',
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            r: {
+                                beginAtZero: true,
+                                max: 1,
+                                ticks: { color: '#9ca3af', stepSize: 0.2 },
+                                grid: { color: 'rgba(255,255,255,0.1)' },
+                                pointLabels: { color: '#e5e7eb' }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            }
+        }
+
+        function updateSummary(data) {
+            // Display summary information in the retrieval container temporarily
+            const container = document.getElementById('retrieval-container');
+            
+            const summaryHtml = `
+                <div class="p-4 rounded-lg bg-gradient-to-br from-blue-500/10 to-purple-500/10 border border-blue-500/30 mb-3">
+                    <div class="text-lg font-bold text-blue-400 mb-2">📊 基准测试总结报告</div>
+                    <div class="text-xs text-gray-400 mb-2">报告时间: ${data.report_time || '-'}</div>
+                    <div class="text-sm mb-2">
+                        <span class="text-gray-300">测试套件:</span> 
+                        <span class="text-blue-300">${(data.benchmarks_run || []).join(', ')}</span>
+                    </div>
+                    <div class="text-sm font-semibold ${data.all_targets_met ? 'text-green-400' : 'text-yellow-400'} mb-2">
+                        ${data.all_targets_met ? '✓ 所有目标已达成' : '⚠ 部分目标未达成'}
+                    </div>
+                    <div class="space-y-1 mt-3">
+                        <div class="text-sm text-gray-400">关键改进:</div>
+                        ${(data.improvements || []).map(imp => `
+                            <div class="text-sm text-gray-300">• ${imp}</div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            
+            const summaryDiv = document.createElement('div');
+            summaryDiv.innerHTML = summaryHtml;
+            container.insertBefore(summaryDiv, container.firstChild);
+            
+            // Keep only last 30 items
+            while (container.children.length > 30) {
+                container.removeChild(container.lastChild);
+            }
+        }
+
+        function runBenchmark() {
+            const btn = document.querySelector('button[onclick="runBenchmark()"]');
+            const originalText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = '启动中...';
+            btn.classList.add('opacity-50', 'cursor-not-allowed');
+            
+            fetch('/api/run-benchmark', { method: 'POST' })
+                .then(async r => {
+                    const data = await r.json();
+                    if (!r.ok) {
+                        throw new Error(data.message || `HTTP ${r.status}`);
+                    }
+                    return data;
+                })
+                .then(data => {
+                    if (data.status === 'started') {
+                        btn.textContent = '测试运行中...';
+                        // 测试完成后恢复按钮
+                        setTimeout(() => {
+                            btn.disabled = false;
+                            btn.textContent = originalText;
+                            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                        }, 30000);
+                    } else if (data.status === 'error') {
+                        alert('启动测试失败: ' + (data.message || '未知错误'));
+                        btn.disabled = false;
+                        btn.textContent = originalText;
+                        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    }
+                })
+                .catch(err => {
+                    alert('请求失败: ' + err.message);
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                    btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                });
+        }
+
+        // Initialize
+        connectWebSocket();
+        
+        // On page load, start with a clean UI.  The WebSocket connection
+        // handler on the server will push the current generation and any
+        // live results if a benchmark is actively running.  We do NOT
+        // fetch /api/results here to avoid displaying stale data from a
+        // previous server session.
+    </script>
+</body>
+</html>

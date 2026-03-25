@@ -1,0 +1,375 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://neuromem.ai/schemas/uco/v3.0",
+  "title": "Unified Context Object (UCO) v3.0",
+  "description": "NeuroMem-AI Ultimate 统一上下文对象标准格式。所有外部系统通过此格式向记忆内核提供结构化上下文，系统不接收任何原始音视频或传感器信号。",
+  "type": "object",
+  "required": ["schema_version", "context_id", "timestamp"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "3.0",
+      "description": "Schema 版本号，固定为 3.0"
+    },
+    "context_id": {
+      "type": "string",
+      "pattern": "^ctx_[0-9]{8}_[0-9]{6}$",
+      "description": "上下文唯一标识，格式：ctx_YYYYMMDD_HHmmss",
+      "examples": ["ctx_20260216_163000"]
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 时间戳（含时区），精确到秒",
+      "examples": ["2026-02-16T16:30:00+08:00"]
+    },
+    "trip_chain_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_]+$",
+      "description": "行程链唯一标识，格式建议：{user_id}_{week}_{day}，用于关联同一行程的多个 UCO",
+      "examples": ["driver_01_W08_Mon"]
+    },
+    "user": {
+      "$ref": "#/definitions/UserInfo"
+    },
+    "intent": {
+      "$ref": "#/definitions/Intent"
+    },
+    "environment": {
+      "$ref": "#/definitions/Environment"
+    },
+    "vehicle_state": {
+      "$ref": "#/definitions/VehicleState"
+    },
+    "affective_state": {
+      "$ref": "#/definitions/AffectiveState"
+    },
+    "recent_interactions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/Interaction"
+      },
+      "maxItems": 10,
+      "description": "最近交互历史，按时间倒序排列，最多保留10条"
+    },
+    "oem_extensions": {
+      "type": "object",
+      "description": "OEM 厂商自定义扩展字段，内核不解析但会透传存储",
+      "additionalProperties": true
+    }
+  },
+  "definitions": {
+    "UserInfo": {
+      "type": "object",
+      "description": "用户与乘客信息",
+      "required": ["user_id"],
+      "additionalProperties": false,
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "当前主驾驶员标识（脱敏后的 ID，非真实身份信息）",
+          "examples": ["driver_01"]
+        },
+        "passengers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "maxItems": 8,
+          "uniqueItems": true,
+          "description": "车内所有乘员标识列表（含驾驶员），用于区分多乘客场景",
+          "examples": [["driver_01", "child_02"]]
+        }
+      }
+    },
+    "Intent": {
+      "type": "object",
+      "description": "用户意图信息，由 ASR/NLU 引擎预处理后提供",
+      "additionalProperties": false,
+      "properties": {
+        "raw_text": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "ASR 转写后的原始文本（非音频数据）",
+          "examples": ["调低空调温度"]
+        },
+        "parsed_action": {
+          "type": "string",
+          "enum": [
+            "CLIMATE_ADJUST",
+            "MEDIA_CONTROL",
+            "NAVIGATION",
+            "SEAT_ADJUST",
+            "LIGHTING_ADJUST",
+            "WINDOW_CONTROL",
+            "BLUETOOTH_EVENT",
+            "CHILD_CARE",
+            "VOICE_COMMAND",
+            "SYSTEM_ALERT",
+            "ITEM_PLACEMENT",
+            "TRIP_PLANNING"
+          ],
+          "description": "NLU 预分类的事件类型，共12类 P0/P1/P2 场景"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "NLU 意图识别置信度",
+          "examples": [0.95]
+        }
+      }
+    },
+    "Environment": {
+      "type": "object",
+      "description": "环境上下文信息",
+      "additionalProperties": false,
+      "properties": {
+        "time_of_day": {
+          "type": "string",
+          "enum": ["dawn", "morning", "afternoon", "evening", "night"],
+          "description": "时间分桶：dawn(05-07), morning(07-12), afternoon(12-17), evening(17-21), night(21-05)"
+        },
+        "day_of_week": {
+          "type": "string",
+          "enum": ["weekday", "weekend", "holiday"],
+          "description": "日期类型分桶"
+        },
+        "location": {
+          "$ref": "#/definitions/Location"
+        },
+        "cabin": {
+          "$ref": "#/definitions/CabinState"
+        },
+        "weather": {
+          "$ref": "#/definitions/WeatherState"
+        }
+      }
+    },
+    "Location": {
+      "type": "object",
+      "description": "位置上下文（聚类后的脱敏位置，非原始 GPS 坐标）",
+      "additionalProperties": false,
+      "properties": {
+        "geo_cluster": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "位置聚类标识，由地图服务预处理生成",
+          "examples": ["home_route", "office_route", "school_route", "highway_G60"]
+        },
+        "poi_nearby": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "maxItems": 5,
+          "description": "附近 POI 类型列表（非具体地址）",
+          "examples": [["school", "mall", "gas_station"]]
+        },
+        "road_type": {
+          "type": "string",
+          "enum": ["urban", "suburban", "highway", "rural", "parking"],
+          "description": "道路类型"
+        }
+      }
+    },
+    "CabinState": {
+      "type": "object",
+      "description": "座舱环境状态（数值型传感器读数，非原始信号）",
+      "additionalProperties": false,
+      "properties": {
+        "temperature_c": {
+          "type": "number",
+          "minimum": -20,
+          "maximum": 60,
+          "description": "车内温度（摄氏度）",
+          "examples": [28]
+        },
+        "humidity_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "车内湿度（百分比）",
+          "examples": [65]
+        },
+        "light_level": {
+          "type": "string",
+          "enum": ["dark", "dim", "normal", "bright", "glare"],
+          "description": "车内光照等级"
+        },
+        "noise_level_db": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 120,
+          "description": "车内噪音等级（分贝）"
+        },
+        "air_quality_index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500,
+          "description": "车内空气质量指数"
+        }
+      }
+    },
+    "WeatherState": {
+      "type": "object",
+      "description": "天气状态（由车载天气服务提供）",
+      "additionalProperties": false,
+      "properties": {
+        "condition": {
+          "type": "string",
+          "enum": ["clear", "cloudy", "rain", "heavy_rain", "snow", "fog", "haze"],
+          "description": "天气状况"
+        },
+        "outside_temperature_c": {
+          "type": "number",
+          "minimum": -50,
+          "maximum": 60,
+          "description": "车外温度（摄氏度）"
+        },
+        "visibility_km": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 50,
+          "description": "能见度（公里）"
+        }
+      }
+    },
+    "VehicleState": {
+      "type": "object",
+      "description": "车辆状态信息（由 CAN 总线/HMI 提供的结构化数据）",
+      "additionalProperties": false,
+      "properties": {
+        "speed_kmh": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 300,
+          "description": "当前车速（km/h）",
+          "examples": [45]
+        },
+        "battery_soc_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "电池电量百分比（电动车）或燃油百分比（燃油车）",
+          "examples": [78]
+        },
+        "current_app": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "中控屏当前活跃应用名称",
+          "examples": ["climate_control", "music_player", "navigation", "phone"]
+        },
+        "bluetooth_connected": {
+          "type": "boolean",
+          "description": "蓝牙是否已连接"
+        },
+        "trip_duration_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1440,
+          "description": "当前行程已持续时长（分钟），用于行程固化判断",
+          "examples": [25]
+        },
+        "driving_mode": {
+          "type": "string",
+          "enum": ["normal", "eco", "sport", "comfort", "off_road"],
+          "description": "驾驶模式"
+        },
+        "gear_position": {
+          "type": "string",
+          "enum": ["P", "R", "N", "D", "S", "L"],
+          "description": "档位状态"
+        },
+        "door_status": {
+          "type": "string",
+          "enum": ["all_closed", "driver_open", "passenger_open", "trunk_open", "multiple_open"],
+          "description": "车门状态"
+        },
+        "headlight_status": {
+          "type": "string",
+          "enum": ["off", "low_beam", "high_beam", "auto", "fog"],
+          "description": "大灯状态"
+        }
+      }
+    },
+    "AffectiveState": {
+      "type": "object",
+      "description": "驾驶员情感状态（由情绪识别模块提供的分类结果，非原始图像/音频）",
+      "additionalProperties": false,
+      "properties": {
+        "driver_mood": {
+          "type": "string",
+          "enum": ["happy", "neutral", "frustrated", "angry", "sad", "anxious", "surprised", "tired"],
+          "description": "驾驶员情绪分类",
+          "examples": ["neutral"]
+        },
+        "stress_level": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "压力水平（0.0=完全放松，1.0=极度紧张）",
+          "examples": [0.3]
+        },
+        "fatigue_score": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "疲劳度评分（0.0=清醒，1.0=极度疲劳）",
+          "examples": [0.1]
+        },
+        "attention_level": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "注意力集中度（0.0=完全分心，1.0=高度集中）"
+        }
+      }
+    },
+    "Interaction": {
+      "type": "object",
+      "description": "单条交互记录",
+      "required": ["action", "timestamp"],
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "执行的动作类型",
+          "examples": ["set_ac_temp", "play_music", "navigate_to", "bluetooth_reconnect"]
+        },
+        "value": {
+          "description": "动作参数值（类型取决于具体动作）",
+          "oneOf": [
+            {"type": "string", "maxLength": 256},
+            {"type": "number"},
+            {"type": "boolean"},
+            {"type": "object"}
+          ],
+          "examples": [24, "jazz_playlist", true]
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "交互发生时间"
+        },
+        "user_initiated": {
+          "type": "boolean",
+          "description": "是否由用户主动发起（true=用户操作，false=系统自动执行）",
+          "default": true
+        },
+        "user_accepted": {
+          "type": "boolean",
+          "description": "用户是否接受/采纳了此操作结果，用于驱动记忆强度更新",
+          "default": true
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,438 @@
+// NeuroMem-AI Ultimate — 核心数据类型定义
+// 文档编号：NM-AI-ULT-PROTO-TYPES-20260216
+// 版本：v1.0
+
+syntax = "proto3";
+
+package neuromem.v1;
+
+option java_package = "com.neuromem.proto";
+option java_multiple_files = true;
+option go_package = "neuromem/proto/v1";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+
+// ============================================================
+// UCO v3.0 — 统一上下文对象
+// ============================================================
+
+message UCO {
+  string schema_version = 1;                // 固定 "3.0"
+  string context_id = 2;                    // 唯一标识：ctx_YYYYMMDD_HHmmss
+  google.protobuf.Timestamp timestamp = 3;  // ISO 8601 时间戳
+  string trip_chain_id = 4;                 // 行程链 ID
+
+  UserInfo user = 5;
+  Intent intent = 6;
+  Environment environment = 7;
+  VehicleState vehicle_state = 8;
+  AffectiveState affective_state = 9;
+  repeated Interaction recent_interactions = 10;  // 最多10条
+  google.protobuf.Struct oem_extensions = 11;     // OEM 扩展字段
+}
+
+message UserInfo {
+  string user_id = 1;              // 脱敏用户标识
+  repeated string passengers = 2;  // 车内所有乘员标识
+}
+
+message Intent {
+  string raw_text = 1;             // ASR 转写文本
+  ParsedAction parsed_action = 2;  // NLU 预分类事件类型
+  float confidence = 3;            // 意图识别置信度 [0.0, 1.0]
+}
+
+enum ParsedAction {
+  PARSED_ACTION_UNSPECIFIED = 0;
+  CLIMATE_ADJUST = 1;
+  MEDIA_CONTROL = 2;
+  NAVIGATION = 3;
+  SEAT_ADJUST = 4;
+  LIGHTING_ADJUST = 5;
+  WINDOW_CONTROL = 6;
+  BLUETOOTH_EVENT = 7;
+  CHILD_CARE = 8;
+  VOICE_COMMAND = 9;
+  SYSTEM_ALERT = 10;
+  ITEM_PLACEMENT = 11;
+  TRIP_PLANNING = 12;
+}
+
+message Environment {
+  TimeBin time_of_day = 1;
+  DayType day_of_week = 2;
+  Location location = 3;
+  CabinState cabin = 4;
+  WeatherState weather = 5;
+}
+
+enum TimeBin {
+  TIME_BIN_UNSPECIFIED = 0;
+  DAWN = 1;       // 05:00-07:00
+  MORNING = 2;    // 07:00-12:00
+  AFTERNOON = 3;  // 12:00-17:00
+  EVENING = 4;    // 17:00-21:00
+  NIGHT = 5;      // 21:00-05:00
+}
+
+enum DayType {
+  DAY_TYPE_UNSPECIFIED = 0;
+  WEEKDAY = 1;
+  WEEKEND = 2;
+  HOLIDAY = 3;
+}
+
+message Location {
+  string geo_cluster = 1;          // 位置聚类标识
+  repeated string poi_nearby = 2;  // 附近 POI 类型
+  RoadType road_type = 3;
+}
+
+enum RoadType {
+  ROAD_TYPE_UNSPECIFIED = 0;
+  URBAN = 1;
+  SUBURBAN = 2;
+  HIGHWAY = 3;
+  RURAL = 4;
+  PARKING = 5;
+}
+
+message CabinState {
+  float temperature_c = 1;      // 车内温度（摄氏度）
+  int32 humidity_pct = 2;       // 车内湿度（百分比）
+  LightLevel light_level = 3;
+  float noise_level_db = 4;     // 噪音等级（分贝）
+  int32 air_quality_index = 5;  // 空气质量指数
+}
+
+enum LightLevel {
+  LIGHT_LEVEL_UNSPECIFIED = 0;
+  DARK = 1;
+  DIM = 2;
+  NORMAL = 3;
+  BRIGHT = 4;
+  GLARE = 5;
+}
+
+message WeatherState {
+  WeatherCondition condition = 1;
+  float outside_temperature_c = 2;  // 车外温度
+  float visibility_km = 3;          // 能见度（公里）
+}
+
+enum WeatherCondition {
+  WEATHER_CONDITION_UNSPECIFIED = 0;
+  CLEAR = 1;
+  CLOUDY = 2;
+  RAIN = 3;
+  HEAVY_RAIN = 4;
+  SNOW = 5;
+  FOG = 6;
+  HAZE = 7;
+}
+
+message VehicleState {
+  float speed_kmh = 1;             // 当前车速
+  int32 battery_soc_pct = 2;      // 电量/燃油百分比
+  string current_app = 3;          // 中控屏当前应用
+  bool bluetooth_connected = 4;
+  float trip_duration_min = 5;     // 行程已持续时长（分钟）
+  DrivingMode driving_mode = 6;
+  GearPosition gear_position = 7;
+  DoorStatus door_status = 8;
+  HeadlightStatus headlight_status = 9;
+}
+
+enum DrivingMode {
+  DRIVING_MODE_UNSPECIFIED = 0;
+  DRIVING_NORMAL = 1;
+  DRIVING_ECO = 2;
+  DRIVING_SPORT = 3;
+  DRIVING_COMFORT = 4;
+  DRIVING_OFF_ROAD = 5;
+}
+
+enum GearPosition {
+  GEAR_UNSPECIFIED = 0;
+  GEAR_P = 1;
+  GEAR_R = 2;
+  GEAR_N = 3;
+  GEAR_D = 4;
+  GEAR_S = 5;
+  GEAR_L = 6;
+}
+
+enum DoorStatus {
+  DOOR_STATUS_UNSPECIFIED = 0;
+  ALL_CLOSED = 1;
+  DRIVER_OPEN = 2;
+  PASSENGER_OPEN = 3;
+  TRUNK_OPEN = 4;
+  MULTIPLE_OPEN = 5;
+}
+
+enum HeadlightStatus {
+  HEADLIGHT_UNSPECIFIED = 0;
+  HEADLIGHT_OFF = 1;
+  LOW_BEAM = 2;
+  HIGH_BEAM = 3;
+  HEADLIGHT_AUTO = 4;
+  FOG_LIGHT = 5;
+}
+
+message AffectiveState {
+  DriverMood driver_mood = 1;
+  float stress_level = 2;      // [0.0, 1.0]
+  float fatigue_score = 3;     // [0.0, 1.0]
+  float attention_level = 4;   // [0.0, 1.0]
+}
+
+enum DriverMood {
+  DRIVER_MOOD_UNSPECIFIED = 0;
+  HAPPY = 1;
+  NEUTRAL = 2;
+  FRUSTRATED = 3;
+  ANGRY = 4;
+  SAD = 5;
+  ANXIOUS = 6;
+  SURPRISED = 7;
+  TIRED = 8;
+}
+
+message Interaction {
+  string action = 1;                           // 动作类型
+  google.protobuf.Value value = 2;             // 动作参数值
+  google.protobuf.Timestamp timestamp = 3;
+  bool user_initiated = 4;                     // 是否用户主动发起
+  bool user_accepted = 5;                      // 用户是否采纳
+}
+
+// ============================================================
+// EMU — 事件记忆单元
+// ============================================================
+
+message EventMemoryUnit {
+  string emu_id = 1;                           // 唯一 ID：emu_{timestamp}_{event_type}
+  google.protobuf.Timestamp timestamp = 2;
+  string trip_chain_id = 3;                    // 行程链 ID
+  ParsedAction event_type = 4;                 // 事件类型
+
+  string context_fingerprint = 5;              // 情境指纹（哈希值）
+
+  ContextSnapshot context_snapshot = 6;        // 精简版上下文快照
+  ActionRecord action = 7;                     // 关联动作
+
+  float engram_strength = 8;                   // 记忆强度 [0.0, 1.0]
+  MemoryState state = 9;                       // 生命周期状态
+  string source_uco_id = 10;                   // 源 UCO ID（溯源）
+  repeated string related_emu_ids = 11;        // 关联 EMU ID 列表
+
+  AuditInfo audit = 12;                        // 审计信息
+}
+
+message ContextSnapshot {
+  string location_cluster = 1;
+  TimeBin time_bin = 2;
+  float cabin_temp_c = 3;
+  int32 passenger_count = 4;
+  DriverMood driver_mood = 5;
+  string current_app = 6;
+  DayType day_type = 7;
+  WeatherCondition weather = 8;
+}
+
+message ActionRecord {
+  string type = 1;              // 动作类型（如 "set_ac_temp"）
+  google.protobuf.Value value = 2;  // 动作参数值
+  bool user_initiated = 3;     // 是否用户主动发起
+  bool user_accepted = 4;      // 用户是否采纳
+}
+
+enum MemoryState {
+  MEMORY_STATE_UNSPECIFIED = 0;
+  EMU_CREATED = 1;
+  CONSOLIDATING = 2;
+  SMK_FORMED = 3;
+  ACTIVE = 4;
+  REINFORCED = 5;
+  SKILL_PROMOTED = 6;
+  DECAYING = 7;
+  FORGOTTEN = 8;
+}
+
+message AuditInfo {
+  google.protobuf.Timestamp created_at = 1;
+  string storage_file = 2;        // 存储文件路径
+  string hmac_signature = 3;      // HMAC 签名（防篡改）
+  string last_modified_by = 4;    // 最后修改来源
+}
+
+// ============================================================
+// SMK — 场景记忆
+// ============================================================
+
+message SceneMemory {
+  string smk_id = 1;                          // 唯一 ID：scene_{type}_{version}
+  SceneType scene_type = 2;
+  string summary = 3;                          // 场景摘要（自然语言）
+
+  ScenePattern pattern = 4;                    // 结构化匹配条件
+  repeated ActionStep action_sequence = 5;     // 多步动作链
+
+  repeated string emu_ids = 6;                 // 关联 EMU ID 列表
+  float engram_strength = 7;                   // 场景强度 [0.0, 1.0]
+  float success_rate = 8;                      // 动作成功率 [0.0, 1.0]
+  int32 trigger_count = 9;                     // 累计触发次数
+
+  google.protobuf.Timestamp last_updated = 10;
+  string user_id_hash = 11;                    // 用户标识哈希
+  MemoryState state = 12;                      // 生命周期状态
+}
+
+enum SceneType {
+  SCENE_TYPE_UNSPECIFIED = 0;
+  COMMUTE = 1;
+  FAMILY_OUTING = 2;
+  CHILD_PICKUP = 3;
+  NIGHT_DRIVE = 4;
+  LONG_TRIP = 5;
+  WEATHER_ADAPT = 6;
+  PARKING = 7;
+  CHARGING = 8;
+}
+
+message ScenePattern {
+  repeated TimeBin time_bins = 1;              // 匹配的时间分桶
+  repeated DayType day_types = 2;              // 匹配的日期类型
+  string location_cluster = 3;                 // 匹配的位置聚类
+  float cabin_temp_min = 4;                    // 温度范围下限
+  float cabin_temp_max = 5;                    // 温度范围上限
+  string passenger_pattern = 6;                // 乘客模式：solo/with_child/multiple
+  repeated WeatherCondition weather_conditions = 7;  // 匹配的天气条件
+}
+
+message ActionStep {
+  string type = 1;                             // 动作类型
+  google.protobuf.Value value = 2;             // 动作参数值
+  int32 priority = 3;                          // 执行优先级（1=最高）
+}
+
+// ============================================================
+// 技能原型（Skill Prototype）
+// ============================================================
+
+message SkillPrototype {
+  string skill_id = 1;                         // 唯一 ID：skill_{scene}_{version}
+  string source_smk_id = 2;                    // 来源 SMK ID
+
+  string trigger_condition = 3;                // 触发条件表达式
+  string action = 4;                           // 执行动作表达式
+
+  float confidence = 5;                        // 置信度 [0.0, 1.0]
+  int32 invocation_count = 6;                  // 累计调用次数
+  google.protobuf.Timestamp last_invoked = 7;
+
+  PromotionCriteria promotion_criteria = 8;    // 提升标准
+}
+
+message PromotionCriteria {
+  float min_success_rate = 1;                  // 最低成功率（默认 0.9）
+  int32 min_trigger_count = 2;                 // 最低触发次数（默认 10）
+}
+
+// ============================================================
+// 用户画像
+// ============================================================
+
+message UserProfile {
+  string user_id_hash = 1;
+  google.protobuf.Timestamp last_updated = 2;
+
+  map<string, PreferenceEntry> preferences = 3;   // 偏好维度
+  map<string, RelationshipEntry> relationships = 4; // 人物关系
+  map<string, HabitEntry> habits = 5;              // 行为习惯
+}
+
+message PreferenceEntry {
+  google.protobuf.Value preferred_value = 1;
+  float confidence = 2;
+  bool context_sensitive = 3;                  // 是否因情境而异
+  string context_description = 4;              // 情境描述
+}
+
+message RelationshipEntry {
+  string role = 1;                             // 角色：child/spouse/colleague
+  string first_seen = 2;                       // 首次出现日期
+  repeated SceneType associated_scenes = 3;    // 关联场景类型
+}
+
+message HabitEntry {
+  string typical_time = 1;                     // 典型时间段
+  float typical_duration_min = 2;              // 典型时长
+  string frequency = 3;                        // 频率：daily_weekday/weekly/monthly
+}
+
+// ============================================================
+// 检索相关类型
+// ============================================================
+
+message RetrievalRequest {
+  UCO current_context = 1;                     // 当前上下文
+  TaskType task_type = 2;                      // 任务类型
+  int32 top_k = 3;                             // 返回结果数量（默认3）
+  int32 max_tokens = 4;                        // 最大上下文 token 数（默认200）
+}
+
+enum TaskType {
+  TASK_TYPE_UNSPECIFIED = 0;
+  PARTICIPATORY_DIALOG = 1;    // 参与式会话
+  VISUAL_RECALL = 2;           // 视觉回忆
+  DOMAIN_ARBITRATION = 3;      // 落域仲裁
+  PROACTIVE_SERVICE = 4;       // 主动服务
+  CROSS_SESSION = 5;           // 跨会话延续
+  ANOMALY_RECOVERY = 6;        // 异常恢复
+}
+
+message RetrievalResponse {
+  repeated MemoryItem items = 1;               // 检索结果
+  string compressed_context = 2;               // 压缩后上下文文本
+  float total_confidence = 3;                  // 综合置信度
+  RetrievalMetadata metadata = 4;
+}
+
+message MemoryItem {
+  oneof item {
+    EventMemoryUnit emu = 1;
+    SceneMemory smk = 2;
+    SkillPrototype skill = 3;
+  }
+  float relevance_score = 4;                   // 相关性得分
+  string source_description = 5;               // 来源描述（用于溯源）
+}
+
+message RetrievalMetadata {
+  string retrieval_method = 1;                 // 检索方法
+  float retrieval_latency_ms = 2;              // 检索延迟（毫秒）
+  int32 context_tokens_used = 3;               // 使用的 token 数
+  int32 candidates_scanned = 4;                // 扫描的候选数量
+  map<string, float> channel_scores = 5;       // 各通道得分
+}
+
+// ============================================================
+// 元记忆输出
+// ============================================================
+
+message MetaMemoryAssessment {
+  float confidence = 1;                        // 综合置信度 [0.0, 1.0]
+  repeated EvidenceItem evidence_chain = 2;    // 证据链
+  repeated string conflicts = 3;               // 冲突描述列表
+  string uncertainty = 4;                      // 不确定性描述
+  string self_reflection = 5;                  // 自我反思
+}
+
+message EvidenceItem {
+  string source = 1;                           // 来源标识
+  int32 support_count = 2;                     // 支持次数
+  float trust_score = 3;                       // 来源可信度
+}

@@ -1,0 +1,10 @@
+src/service/neuromem_service.cpp:309:    impl_->keywordSearcher->initialize(ftsDbPath);
+src/service/neuromem_service.cpp:333:            impl_->keywordSearcher->indexEmu(
+src/service/neuromem_service.cpp:417:    impl_->keywordSearcher->setConversationStore(impl_->conversationStore.get());
+src/service/neuromem_service.cpp:418:    impl_->keywordSearcher->setVisualStore(impl_->visualStore.get());
+src/service/neuromem_service.cpp:467:    if (impl_->keywordSearcher) impl_->keywordSearcher->close();
+src/service/neuromem_service.cpp:853:        auto kwResults = impl_->keywordSearcher->search(uco.rawText, maxR);
+src/service/neuromem_service.cpp:939:    impl_->keywordSearcher->indexEmu(emu.emuId, emu.rawText,
+src/service/neuromem_service.cpp:1092:            kwResults = impl_->keywordSearcher->search(query, maxResults);
+src/service/neuromem_service.cpp:1100:                kwResults = impl_->keywordSearcher->search(query, maxResults);
+src/service/neuromem_service.cpp:1164:        auto multiModalResults = impl_->keywordSearcher->searchMultiModal(

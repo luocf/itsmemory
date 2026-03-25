@@ -1,0 +1,254 @@
+syntax = "proto3";
+
+package neuromem;
+
+option cc_enable_arenas = true;
+
+// NeuroMem-AI Ultimate gRPC Service
+service NeuroMemGrpcService {
+    // Process incoming context (UCO) - main entry point
+    rpc ProcessContext(ProcessContextRequest) returns (ProcessContextResponse);
+
+    // Retrieve memory based on query
+    rpc RetrieveMemory(RetrieveMemoryRequest) returns (RetrieveMemoryResponse);
+
+    // Provide feedback on suggested action
+    rpc ProvideFeedback(ProvideFeedbackRequest) returns (ProvideFeedbackResponse);
+
+    // Get memory summary for current user
+    rpc GetMemorySummary(GetMemorySummaryRequest) returns (GetMemorySummaryResponse);
+
+    // Clear memories (GDPR right to erasure)
+    rpc ClearMemories(ClearMemoriesRequest) returns (ClearMemoriesResponse);
+
+    // Export data snapshot (GDPR data portability)
+    rpc ExportSnapshot(ExportSnapshotRequest) returns (ExportSnapshotResponse);
+
+    // Get system health status
+    rpc GetSystemStatus(GetSystemStatusRequest) returns (GetSystemStatusResponse);
+
+    // Get diagnostic information
+    rpc GetDiagnostics(GetDiagnosticsRequest) returns (GetDiagnosticsResponse);
+
+    // Rebuild indexes
+    rpc RebuildIndexes(RebuildIndexesRequest) returns (RebuildIndexesResponse);
+
+    // Trip lifecycle: start
+    rpc OnTripStart(OnTripStartRequest) returns (OnTripStartResponse);
+
+    // Trip lifecycle: end
+    rpc OnTripEnd(OnTripEndRequest) returns (OnTripEndResponse);
+}
+
+// === ProcessContext ===
+message ProcessContextRequest {
+    string uco_json = 1;           // UCO v3.0 JSON string
+    string request_id = 2;         // Unique request ID for tracing
+}
+
+message ProcessContextResponse {
+    int32 error_code = 1;
+    string error_message = 2;
+    string emu_id = 3;             // Generated EMU ID
+    SuggestedActionProto suggested_action = 4;
+    float processing_time_ms = 5;
+    string decision_path = 6;      // SKILL_FAST_PATH / PREDICTION_ERROR / NORMAL_RETRIEVAL
+}
+
+// === RetrieveMemory ===
+message RetrieveMemoryRequest {
+    string query = 1;              // Natural language query
+    string user_id = 2;
+    string context_fingerprint = 3;
+    int32 max_results = 4;
+    string task_type = 5;          // PARTICIPATORY_DIALOG, PROACTIVE_SERVICE, etc.
+}
+
+message RetrieveMemoryResponse {
+    int32 error_code = 1;
+    string error_message = 2;
+    repeated RetrievalResultProto results = 3;
+    float retrieval_time_ms = 4;
+    float confidence = 5;
+    string explanation = 6;
+}
+
+// === ProvideFeedback ===
+message ProvideFeedbackRequest {
+    string emu_id = 1;
+    string feedback_type = 2;      // ACCEPTED, REJECTED, MODIFIED, IGNORED
+    string modified_value = 3;
+    string user_id = 4;
+}
+
+message ProvideFeedbackResponse {
+    int32 error_code = 1;
+    string error_message = 2;
+    float new_strength = 3;
+    string new_state = 4;
+}
+
+// === GetMemorySummary ===
+message GetMemorySummaryRequest {
+    string user_id = 1;
+}
+
+message GetMemorySummaryResponse {
+    int32 error_code = 1;
+    string error_message = 2;
+    int64 total_emu_count = 3;
+    int64 total_smk_count = 4;
+    int64 total_skill_count = 5;
+    repeated SceneSummaryProto scene_summaries = 6;
+    string working_memory_context = 7;
+
+    // User profile summary
+    UserProfileSummaryProto profile_summary = 8;
+}
+
+message UserProfileSummaryProto {
+    int32 preference_count = 1;
+    int32 relationship_count = 2;
+    int32 habit_count = 3;
+    string primary_driver_pattern = 4;
+    repeated string top_preferences = 5;
+}
+
+// === ClearMemories ===
+message ClearMemoriesRequest {
+    string user_id = 1;
+    string clear_scope = 2;        // ALL, EMU_ONLY, SMK_ONLY, SKILL_ONLY
+    repeated string memory_ids = 3; // Specific IDs to clear (if scope is SELECTIVE)
+}
+
+message ClearMemoriesResponse {
+    int32 error_code = 1;
+    string error_message = 2;
+    int32 emus_deleted = 3;
+    int32 smks_deleted = 4;
+    int32 skills_deleted = 5;
+}
+
+// === ExportSnapshot ===
+message ExportSnapshotRequest {
+    string user_id = 1;
+    string format = 2;             // JSON
+    bool anonymize = 3;
+}
+
+message ExportSnapshotResponse {
+    int32 error_code = 1;
+    string error_message = 2;
+    string export_data = 3;
+    int64 export_size_bytes = 4;
+}
+
+// === GetSystemStatus ===
+message GetSystemStatusRequest {}
+
+message GetSystemStatusResponse {
+    int32 error_code = 1;
+    bool healthy = 2;
+    int64 ram_usage_bytes = 3;
+    int64 ram_limit_bytes = 4;
+    float cpu_usage_percent = 5;
+    int64 total_emu_count = 6;
+    int64 total_smk_count = 7;
+    int64 total_skill_count = 8;
+    bool index_healthy = 9;
+    bool encryption_healthy = 10;
+    string uptime = 11;
+}
+
+// === GetDiagnostics ===
+message GetDiagnosticsRequest {
+    bool include_resolved = 1;
+}
+
+message GetDiagnosticsResponse {
+    int32 error_code = 1;
+    string error_message = 2;
+    repeated DiagnosticEntryProto diagnostics = 3;
+}
+
+// === RebuildIndexes ===
+message RebuildIndexesRequest {
+    string index_type = 1;         // ALL, FTS5, FAISS, FINGERPRINT
+}
+
+message RebuildIndexesResponse {
+    int32 error_code = 1;
+    string error_message = 2;
+    float rebuild_time_ms = 3;
+    int64 entries_indexed = 4;
+}
+
+// === OnTripStart ===
+message OnTripStartRequest {
+    string trip_chain_id = 1;
+    string user_id = 2;
+}
+
+message OnTripStartResponse {
+    int32 error_code = 1;
+    string error_message = 2;
+}
+
+// === OnTripEnd ===
+message OnTripEndRequest {
+    string trip_chain_id = 1;
+    string user_id = 2;
+}
+
+message OnTripEndResponse {
+    int32 error_code = 1;
+    string error_message = 2;
+    int32 emus_flushed = 3;
+    float flush_time_ms = 4;
+}
+
+// === Shared Message Types ===
+message SuggestedActionProto {
+    string action_type = 1;
+    string action_value = 2;
+    float confidence = 3;
+    string explanation = 4;
+    string source_reference = 5;
+    repeated EvidenceEntryProto evidence_chain = 6;
+    float retrieval_latency_ms = 7;
+    int32 context_tokens_used = 8;
+}
+
+message EvidenceEntryProto {
+    string source_id = 1;
+    string source_type = 2;        // EMU, SMK, SKILL_PROTOTYPE, SEMANTIC
+    int32 support_count = 3;
+    float trust_score = 4;
+}
+
+message RetrievalResultProto {
+    string memory_id = 1;
+    string source_type = 2;
+    float score = 3;
+    float engram_strength = 4;
+    string snippet = 5;
+    string source_reference = 6;
+    float confidence = 7;
+    string explanation = 8;
+}
+
+message SceneSummaryProto {
+    string scene_type = 1;
+    string summary = 2;
+    int32 trigger_count = 3;
+    float success_rate = 4;
+    float strength = 5;
+}
+
+message DiagnosticEntryProto {
+    int32 dtc_code = 1;
+    int32 severity = 2;
+    string message = 3;
+    string timestamp = 4;
+    bool resolved = 5;
+}

@@ -1,0 +1,157 @@
+#pragma once
+
+#include <memory>
+#include <string>
+
+#include "common/config.h"
+#include "common/error_codes.h"
+#include "common/types.h"
+
+// Forward declarations for all engine components
+namespace neuromem {
+
+class UcoValidator;
+class NoisePruner;
+class AttentionGate;
+class SnapshotManager;
+class MultiScaleSummarizer;
+class CentralExecutive;
+class EmuGenerator;
+class StateMachine;
+class StrengthUpdater;
+class DbscanReorganizer;
+class SmkBuilder;
+class PreferenceConflictDetector;
+class ConsolidationTrigger;
+class UserProfileStore;
+class UserProfileEngine;
+class FingerprintMatcher;
+class KeywordSearcher;
+class VectorSearcher;
+class FusionRanker;
+class ContextCompressor;
+class DecayScheduler;
+class ValueAssessor;
+class ComplianceCleaner;
+class EvidenceChecker;
+class TrustWeighter;
+class ConfidenceEstimator;
+class PrivacyController;
+class TripFlusher;
+class HmacVerifier;
+class AuditLogger;
+
+// Service request/response types (independent of gRPC proto)
+struct ProcessContextResult {
+    ErrorCode errorCode = ErrorCode::OK;
+    std::string errorMessage;
+    EmuId emuId;
+    SuggestedAction suggestedAction;
+    float processingTimeMs = 0.0f;
+    std::string decisionPath;
+};
+
+struct RetrieveMemoryResult {
+    ErrorCode errorCode = ErrorCode::OK;
+    std::string errorMessage;
+    std::vector<RetrievalResultItem> results;
+    float retrievalTimeMs = 0.0f;
+    Confidence confidence = 0.0f;
+    std::string explanation;
+};
+
+struct FeedbackResult {
+    ErrorCode errorCode = ErrorCode::OK;
+    std::string errorMessage;
+    Strength newStrength = 0.0f;
+    std::string newState;
+};
+
+struct MemorySummaryResult {
+    ErrorCode errorCode = ErrorCode::OK;
+    int64_t totalEmuCount = 0;
+    int64_t totalSmkCount = 0;
+    int64_t totalSkillCount = 0;
+    std::string workingMemoryContext;
+
+    // User profile summary
+    int32_t profilePreferenceCount = 0;
+    int32_t profileRelationshipCount = 0;
+    int32_t profileHabitCount = 0;
+    std::string primaryDriverPattern;
+
+    // v3.1: new memory type counts
+    int64_t totalConversationCount = 0;
+    int64_t totalVisualMemoryCount = 0;
+    bool hasPersonalInfo = false;
+};
+
+struct ClearResult {
+    ErrorCode errorCode = ErrorCode::OK;
+    int32_t emusDeleted = 0;
+    int32_t smksDeleted = 0;
+    int32_t skillsDeleted = 0;
+};
+
+struct TripEndResult {
+    ErrorCode errorCode = ErrorCode::OK;
+    int32_t emusFlushed = 0;
+    float flushTimeMs = 0.0f;
+};
+
+// NeuroMem Service - core business logic orchestrator
+// Coordinates all layers and engines to process requests
+class NeuroMemService {
+public:
+    explicit NeuroMemService(const Config& config);
+    ~NeuroMemService();
+
+    // Initialize all components
+    ErrorCode initialize(const std::string& dataDir);
+
+    // Shutdown all components
+    void shutdown();
+
+    // === 11 gRPC interface implementations ===
+
+    ProcessContextResult processContext(const std::string& ucoJson);
+
+    RetrieveMemoryResult retrieveMemory(const std::string& query,
+                                          const std::string& userId,
+                                          const std::string& fingerprint,
+                                          int32_t maxResults,
+                                          const std::string& taskType);
+
+    FeedbackResult provideFeedback(const std::string& emuId,
+                                     const std::string& feedbackType,
+                                     const std::string& modifiedValue,
+                                     const std::string& userId);
+
+    MemorySummaryResult getMemorySummary(const std::string& userId);
+
+    ClearResult clearMemories(const std::string& userId,
+                                const std::string& scope,
+                                const std::vector<std::string>& memoryIds);
+
+    std::string exportSnapshot(const std::string& userId, bool anonymize);
+
+    SystemStatus getSystemStatus();
+
+    std::vector<DiagnosticEntry> getDiagnostics(bool includeResolved);
+
+    ErrorCode rebuildIndexes(const std::string& indexType);
+
+    ErrorCode onTripStart(const std::string& tripId, const std::string& userId);
+
+    TripEndResult onTripEnd(const std::string& tripId, const std::string& userId);
+
+    // Reset circuit breaker to CLOSED state (used by stress tests to
+    // isolate test cases from each other's timeout history).
+    void resetCircuitBreaker();
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+
+} // namespace neuromem

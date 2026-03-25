@@ -1,0 +1,38 @@
+# Build directories
+build/
+cmake-build-*/
+out/
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+.venv
+# Compiled objects
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.lib
+
+# Generated protobuf/gRPC files
+generated/
+
+# Logs
+*.log
+
+# Data directory
+data/
+
+# Temporary files
+*.tmp
+*.bak
+build/
+__pycache__
+benchmarks/__pycache__
+benchmarks/benchmark_results
+cmake-build-*/

@@ -1,0 +1,16 @@
+src/introspection/runtime_introspector.cpp:29:        systemStatus = service_->getSystemStatus();
+src/introspection/runtime_introspector.cpp:368:        systemStatus = service_->getSystemStatus();
+src/introspection/runtime_introspector.cpp:559:    auto result = service_->processContext(effectiveUco);
+src/introspection/runtime_introspector.cpp:727:    auto result = service_->retrieveMemory(effectiveQuery, effectiveUserId, "", 3,
+src/introspection/runtime_introspector.cpp:832:        systemStatus = service_->getSystemStatus();
+src/service/grpc_server.cpp:78:    auto result = service_->processContext(request->uco_json());
+src/service/grpc_server.cpp:114:    auto result = service_->retrieveMemory(
+src/service/grpc_server.cpp:146:    auto result = service_->provideFeedback(
+src/service/grpc_server.cpp:164:    auto result = service_->getMemorySummary(request->user_id());
+src/service/grpc_server.cpp:191:    auto result = service_->clearMemories(
+src/service/grpc_server.cpp:208:    auto exportData = service_->exportSnapshot(
+src/service/grpc_server.cpp:225:    auto status = service_->getSystemStatus();
+src/service/grpc_server.cpp:247:    auto diagnostics = service_->getDiagnostics(request->include_resolved());
+src/service/grpc_server.cpp:267:    auto result = service_->rebuildIndexes(request->index_type());
+src/service/grpc_server.cpp:280:    auto result = service_->onTripStart(
+docs/05-Security-Privacy-Compliance-Design.md:457:        return location_service_->getCityCluster(geo_cluster);

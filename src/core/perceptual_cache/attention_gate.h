@@ -1,0 +1,63 @@
+#pragma once
+
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+#include "common/config.h"
+#include "common/types.h"
+#include "core/perceptual_cache/uco_validator.h"
+
+namespace neuromem {
+
+// Filtered UCO - only contains task-relevant fields
+struct FilteredUco {
+    ContextId contextId;
+    Timestamp timestamp;
+    TripChainId tripChainId;
+    UserId userId;
+    ParsedAction parsedAction = ParsedAction::UNKNOWN;
+    std::string rawText;
+    Confidence intentConfidence = 0.0f;
+
+    // Only populated if relevant to current task
+    std::optional<float> cabinTemperatureCelsius;
+    std::optional<float> cabinHumidityPercent;
+    std::optional<LightLevel> lightLevel;
+    std::optional<std::string> geoCluster;
+    std::optional<TimeBin> timeOfDay;
+    std::optional<DayType> dayOfWeek;
+    std::optional<DriverMood> driverMood;
+    std::optional<float> stressLevel;
+    std::optional<float> speedKmh;
+    std::optional<int32_t> passengerCount;
+    std::optional<std::string> currentApp;
+    std::optional<bool> bluetoothConnected;
+    std::optional<int32_t> tripDurationMin;
+
+    std::vector<ActionRecord> recentInteractions;
+};
+
+// Attention Gate - filters UCO fields based on current task
+class AttentionGate {
+public:
+    explicit AttentionGate(const Config& config);
+
+    // Filter UCO based on parsed action (task type)
+    FilteredUco filter(const UnifiedContextObject& uco);
+
+    // Get relevant field names for a task type
+    std::vector<std::string> getRelevantFields(ParsedAction action) const;
+
+private:
+    void initializeFieldMaps();
+
+    [[maybe_unused]] const Config& config_;
+
+    // Task → relevant fields mapping
+    using FieldSet = std::unordered_set<std::string>;
+    std::unordered_map<ParsedAction, FieldSet> taskFieldMap_;
+};
+
+} // namespace neuromem
