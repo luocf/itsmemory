@@ -44,7 +44,7 @@ CLI 仍保留给 CI / git hook；**日常 OPC 操作以浏览器平台为主入�
 1. **品牌区** — MemStone Eval  
 2. **运行评测** — OPC / Offline / Sim HIL / Precommit / Live / OPC 全量  
 3. **评测阶段** — generate → contracts → lint → Agent → Sim HIL → live  
-4. **用例过程与效果** — 数据集 / Agent / Sim HIL 下钻（过程时间线 + 期望/实际对照）  
+4. **用例过程与效果** — 数据集 / Agent / Sim HIL / FaceID 开源集 下钻（过程时间线 + 期望/实际对照）  
 5. **发现问题** — Autopilot triage  
 6. **自愈轨迹** — heal attempts  
 7. **运行日志 + 证据摘要**

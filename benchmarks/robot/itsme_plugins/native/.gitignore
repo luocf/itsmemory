@@ -1,0 +1,6 @@
+# Built by scripts/build_itsme_native_dylib.sh — do not commit binaries
+libitsme.dylib
+libitsme.so
+*.dylib
+*.so
+.DS_Store

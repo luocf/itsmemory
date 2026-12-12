@@ -1,1 +1,1 @@
-"""Example / vendor itsme backend plugins for NeuroMem."""
+"""Example / vendor / native itsme backend plugins for NeuroMem."""

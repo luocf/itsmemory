@@ -91,10 +91,12 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 5. **可选**：废弃 `trip_chain_id` 列  
 6. 发布前固定跑：`./scripts/run_robot_release_gate.sh`（可选 `--live`）  
 7. ~~OPC 评测平台 / Nightly~~ → Round14–16（`:8100` + `run_robot_nightly.sh`）  
-8. ~~itsme FaceID 骨架 / 可插拔~~ → Round16–17（`NEUROMEM_ITSME_BACKEND`）  
+8. ~~itsme FaceID 骨架 / 可插拔~~ → Round16–17（`NEUROMEM_ITSME_BACKEND`）；~~原生 ctypes~~ → Round20  
 9. ~~自托管 nightly live~~ → Round17（`run_robot_nightly_live.sh` + CI `ROBOT_NIGHTLY_LIVE`）  
 10. ~~实验室 runner / 厂商插件 / colcon~~ → Round18（文档 30 + `example_vendor_sdk` + ament 包）  
 11. ~~Lab Gate / ROS ws / 发版契约~~ → Round19（`run_robot_lab_gate.sh`；PRD-6…9）  
-12. **下一步（需实验室账号/真机）**：注册 self-hosted runner；厂商 SDK 替换；`colcon build` + `nightly_live` 绿  
+12. ~~开源 FaceID/活体/家居数据集调研~~ → Round21（文档 31 + catalog + harness）  
+13. ~~合成 FaceID 管线 + 评测台 FaceID~~ → Round22（`faceid_pipeline`；UI tab；lab 拉取清单）  
+14. **下一步（需实验室账号/真机）**：注册 self-hosted runner；按 `scripts/lab_fetch_faceid_datasets.md` 备 DigiFace/LFW/OULU（勿入库）；厂商 SDK；`colcon build` + `nightly_live` 绿  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

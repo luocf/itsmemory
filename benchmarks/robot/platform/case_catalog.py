@@ -18,6 +18,9 @@ DATA_DIR = ROOT / "data" / "benchmarks" / "robot"
 OUT_DIR = ROOT / "benchmarks" / "benchmark_results" / "robot"
 REPORT_PATH = OUT_DIR / "automock_report.json"
 SIM_HIL_REPORT = OUT_DIR / "sim_hil_report.json"
+FACEID_PIPELINE_REPORT = OUT_DIR / "faceid_pipeline_report.json"
+OPEN_DATASETS_CATALOG = ROOT / "benchmarks" / "robot" / "datasets" / "open_datasets_catalog.json"
+FACEID_SYNTH_MANIFEST = DATA_DIR / "faceid_synthetic" / "manifest.json"
 SCENARIO_DIR = AUTO / "agent_scenarios"
 MISSION_DIR = AUTO / "sim_hil_missions"
 
@@ -467,11 +470,105 @@ def get_hil_case(case_id: str, report: Optional[Dict[str, Any]] = None) -> Optio
     }
 
 
+def list_faceid_cases(report: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    """Open-dataset catalog + synthetic pipeline as FaceID eval cases."""
+    report = report if report is not None else (_load_json(REPORT_PATH) or {})
+    checks = ((report.get("stages") or {}).get("contracts") or {}).get("checks") or {}
+    pipe = _load_json(FACEID_PIPELINE_REPORT) or {}
+    cases: List[Dict[str, Any]] = []
+
+    # Synthetic local smoke
+    synth_ok = bool(pipe.get("ok")) if pipe else bool(checks.get("faceid_pipeline_ok"))
+    synth_ran = bool(pipe) or ("faceid_pipeline_ok" in checks)
+    cases.append(
+        {
+            "kind": "faceid",
+            "id": "faceid_synthetic_pipeline",
+            "title": "合成 FaceID 管线",
+            "description": "solid-color BMP 树 → opaque face_id → RCO（无真人）",
+            "status": _status_from_bool(synth_ok if synth_ran else None, ran=synth_ran),
+            "summary": {
+                "n_patches": (pipe.get("n_patches") if pipe else None),
+                "identities": ((pipe.get("probe") or {}).get("identities") if pipe else None),
+                "priority": "P0",
+                "local": True,
+            },
+        }
+    )
+
+    cat = _load_json(OPEN_DATASETS_CATALOG) or {}
+    categories = cat.get("categories") or {}
+    for bucket, items in (
+        ("face_recognition", categories.get("face_recognition") or []),
+        ("liveness", categories.get("liveness") or []),
+        ("robot_memory", categories.get("robot_memory") or []),
+    ):
+        for row in items:
+            cid = str(row.get("id") or "")
+            if not cid:
+                continue
+            status = "pending"
+            if cid == "neuromem_synthetic" and checks.get("open_datasets_catalog_ok"):
+                status = "pass"
+            cases.append(
+                {
+                    "kind": "faceid",
+                    "id": f"open_{cid}",
+                    "title": row.get("name") or cid,
+                    "description": f"{bucket} · {row.get('license_note') or ''} · {', '.join(row.get('use') or [])}",
+                    "status": status,
+                    "summary": {
+                        "priority": row.get("priority"),
+                        "bucket": bucket,
+                        "local": cid == "neuromem_synthetic",
+                        "homepage_hint": row.get("homepage_hint"),
+                    },
+                }
+            )
+    return cases
+
+
+def get_faceid_case(case_id: str, report: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+    report = report if report is not None else (_load_json(REPORT_PATH) or {})
+    for c in list_faceid_cases(report):
+        if c.get("id") == case_id:
+            detail = dict(c)
+            pipe = _load_json(FACEID_PIPELINE_REPORT) or {}
+            man = _load_json(FACEID_SYNTH_MANIFEST) or {}
+            process = []
+            effects: Dict[str, Any] = {"opaque_only": True, "embeddings_forbidden": True}
+            if case_id == "faceid_synthetic_pipeline":
+                process = [
+                    {"step": "generate_or_load_synthetic", "ok": bool(man)},
+                    {"step": "probe_identity_dirs", "ok": bool((pipe.get("probe") or {}).get("ok"))},
+                    {"step": "persona_to_rco_patches", "count": pipe.get("n_patches")},
+                    {"step": "assert_no_embeddings", "ok": bool(pipe.get("ok"))},
+                    {"step": "native_create_optional", "ok": pipe.get("native_create_ok")},
+                ]
+                effects["patches_sample"] = (pipe.get("patches") or [])[:3]
+                effects["manifest_identities"] = len(man.get("identities") or [])
+            else:
+                process = [
+                    {"step": "catalog_entry", "ok": True},
+                    {"step": "external_download", "status": "lab_manual", "hint": "see docs/robot/31-Open-Datasets-Survey.md"},
+                    {"step": "FACEID_DATASET_ROOT probe", "status": "optional"},
+                ]
+            detail["process"] = process
+            detail["effects"] = effects
+            detail["definition"] = {
+                "policy": "NeuroMem accepts opaque face_id only",
+                "doc": "docs/robot/31-Open-Datasets-Survey.md",
+            }
+            return detail
+    return None
+
+
 def build_catalog(report: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     report = report if report is not None else (_load_json(REPORT_PATH) or {})
     datasets = list_dataset_cases(report)
     agents = list_agent_cases(report)
     hil = list_hil_cases(report)
+    faceid = list_faceid_cases(report)
 
     def _count(items: List[Dict[str, Any]]) -> Dict[str, int]:
         c = {"total": len(items), "pass": 0, "fail": 0, "pending": 0, "unknown": 0}
@@ -487,11 +584,13 @@ def build_catalog(report: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
             "dataset": _count(datasets),
             "agent": _count(agents),
             "sim_hil": _count(hil),
+            "faceid": _count(faceid),
         },
         "cases": {
             "dataset": datasets,
             "agent": agents,
             "sim_hil": hil,
+            "faceid": faceid,
         },
     }
 
@@ -504,4 +603,6 @@ def get_case(kind: str, case_id: str, report: Optional[Dict[str, Any]] = None) -
         return get_agent_case(case_id, report)
     if kind in ("sim_hil", "hil"):
         return get_hil_case(case_id, report)
+    if kind == "faceid":
+        return get_faceid_case(case_id, report)
     return None

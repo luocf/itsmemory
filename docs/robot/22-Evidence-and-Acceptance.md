@@ -64,7 +64,9 @@ cat benchmarks/benchmark_results/robot/evidence/LATEST/EVIDENCE_MANIFEST.json
 | PRD-4 | Agent 可控记/召回可测 | [23](./23-Memory-Control-and-Agent-Harness.md) | `automock/dialogue_agent.py` + `agent_scenarios/` | automock `dialogue_agent_harness`；live `agent_harness` |
 | PRD-5 | 模拟真机联调可测 | [24](./24-Sim-HIL-Integration.md) | `automock/sim_hil.py` + `sim_hil_missions/`；`run_robot_sim_hil.sh` | automock `sim_hil`；`./scripts/run_robot_sim_hil.sh` |
 | PRD-6 | OPC 评测平台可操作 | [26](./26-OPC-Eval-Autopilot.md)/[27](./27-Eval-Platform-UI.md) | `eval_autopilot`；`platform/eval_platform_*` | `:8100`；`opc_autopilot`；`eval_platform_*` 契约 |
-| PRD-7 | FaceID 仅 opaque id | [28](./28-Itsme-FaceID-Adapter.md) | `itsme_adapter` + `itsme_plugins/example_vendor_sdk` | `itsme_*` / `rco_no_face_embedding`；vendor plugin |
+| PRD-7 | FaceID 仅 opaque id | [28](./28-Itsme-FaceID-Adapter.md) | `itsme_adapter` + vendor / `native_ctypes` | `itsme_*` / `rco_no_face_embedding`；`itsme_native_strip_biometrics` |
+| PRD-7b | 开源集不进记忆内核 | [31](./31-Open-Datasets-Survey.md) | `open_datasets_catalog` + `dataset_harness` | `open_datasets_*` / `faceid_dataset_harness_ok` |
+| PRD-7c | 合成 FaceID 管线 | [31](./31-Open-Datasets-Survey.md) / UI FaceID | `generate_faceid_synthetic` + `faceid_pipeline` | `faceid_pipeline_ok` / `eval_platform_faceid_cases` |
 | PRD-8 | ROS2 具身桥可封装 | [29](./29-ROS2-NeuroMem-Bridge.md) | `integrations/ros2/neuromem_robot_bridge` | `ros2_bridge_*`；`run_robot_ros_bridge_mock.sh` |
 | PRD-9 | 实验室 live 路径可复现 | [30](./30-Lab-Self-Hosted-Runner.md) | `run_robot_nightly_live.sh`；`run_robot_lab_gate.sh` | `LAB_READY.md`；nightly_live LATEST |
 

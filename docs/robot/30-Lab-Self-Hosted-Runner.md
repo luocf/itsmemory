@@ -55,10 +55,21 @@ CI 开关：仓库变量 `ROBOT_NIGHTLY_LIVE=1`，runner labels：`self-hosted,n
 
 ```bash
 export NEUROMEM_ITSME_BACKEND=module:itsme_plugins.example_vendor_sdk:create_backend
+# 本机 C ABI：
+#   ./scripts/build_itsme_native_dylib.sh
+#   export NEUROMEM_ITSME_BACKEND=module:itsme_plugins.native_ctypes:create_backend
 # 生产改为：module:your_company.itsme_plugin:create_backend
 ```
 
 示例：`benchmarks/robot/itsme_plugins/example_vendor_sdk.py`  
+原生 ctypes：`benchmarks/robot/itsme_plugins/native_ctypes.py`  
+
+开源评测集（勿提交原图）：见 [31](./31-Open-Datasets-Survey.md)。推荐先备 **DigiFace-1M 子集** 或 **LFW**，再：
+
+```bash
+export FACEID_DATASET_ROOT=/data/face/lfw
+./scripts/run_robot_faceid_dataset_probe.sh
+```  
 只返回 opaque `person_id` / 姓名；禁止 embedding。
 
 ---

@@ -411,6 +411,7 @@
         <button class="tab active" data-kind="dataset" onclick="switchKind('dataset')">数据集</button>
         <button class="tab" data-kind="agent" onclick="switchKind('agent')">Agent 剧本</button>
         <button class="tab" data-kind="sim_hil" onclick="switchKind('sim_hil')">Sim HIL</button>
+        <button class="tab" data-kind="faceid" onclick="switchKind('faceid')">FaceID / 开源集</button>
       </div>
       <div class="case-layout">
         <div id="case-list" class="case-list"></div>
@@ -553,7 +554,7 @@
     function renderCaseCounts(counts) {
       const root = document.getElementById("case-counts");
       if (!counts) { root.innerHTML = ""; return; }
-      const parts = ["dataset", "agent", "sim_hil"].map((k) => {
+      const parts = ["dataset", "agent", "sim_hil", "faceid"].map((k) => {
         const c = counts[k] || {};
         return `<div class="pill"><strong>${k}</strong>&nbsp;${c.total || 0} · pass ${c.pass || 0} · fail ${c.fail || 0} · pending ${c.pending || 0}</div>`;
       });
@@ -634,6 +635,7 @@
         if (state.kind === "dataset") meta = `events ${sum.events || 0} · queries ${sum.queries || 0}` + (sum.overall_score != null ? ` · score ${sum.overall_score}` : "");
         if (state.kind === "agent") meta = `turns ${sum.turns || 0}`;
         if (state.kind === "sim_hil") meta = `steps ${sum.steps || 0}`;
+        if (state.kind === "faceid") meta = `${sum.priority || ""} · ${sum.bucket || "pipeline"}` + (sum.n_patches != null ? ` · patches ${sum.n_patches}` : "");
         return `<button class="case-item ${active}" onclick='selectCase(${JSON.stringify(c.id)})'>
           <div class="row"><span class="title">${esc(c.title || c.id)}</span><span class="badge ${st}">${st}</span></div>
           <div class="desc">${esc(c.description || meta)}</div>

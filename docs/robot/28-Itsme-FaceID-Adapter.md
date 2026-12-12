@@ -35,11 +35,18 @@ export NEUROMEM_ITSME_BACKEND=mock
 # 仓库内厂商示例（可直接跑）
 export NEUROMEM_ITSME_BACKEND=module:itsme_plugins.example_vendor_sdk:create_backend
 
+# 本机 itsme C ABI（ctypes → libitsme；仅 opaque user_id）
+export ITSME_ROOT=/path/to/itsme          # 可选，默认同级目录 ../itsme
+./scripts/build_itsme_native_dylib.sh     # 产出 benchmarks/robot/itsme_plugins/native/libitsme.dylib
+export NEUROMEM_ITSME_BACKEND=module:itsme_plugins.native_ctypes:create_backend
+# recognize(rgb=..., width=..., height=...)；无帧时返回 []（不编造 id）
+
 # 生产：指向工厂函数，返回带 recognize() 的对象
 export NEUROMEM_ITSME_BACKEND=module:my_company.itsme_plugin:create_backend
 ```
 
 示例实现：`benchmarks/robot/itsme_plugins/example_vendor_sdk.py`  
+原生：`benchmarks/robot/itsme_plugins/native_ctypes.py`（剥离 `reid` / keypoints；`assert_no_embeddings`）  
 工厂必须产出 `PersonaCard` 列表；`recognize_persons` 会再跑 `assert_no_embeddings`。
 
 RCO：`rco_builder.build_rco(..., face_id=..., passenger_details=...)`  
@@ -56,9 +63,22 @@ RCO：`rco_builder.build_rco(..., face_id=..., passenger_details=...)`
 
 ---
 
-## 4. 非目标
+## 4. 开源评测集
+
+见 [31-Open-Datasets-Survey.md](./31-Open-Datasets-Survey.md)。实验室：
+
+```bash
+export FACEID_DATASET_ROOT=/data/face/lfw
+export FACEID_DATASET_ID=lfw
+./scripts/run_robot_faceid_dataset_probe.sh
+```
+
+只产出 opaque `face_id`；原图/向量不进 NeuroMem。
+
+## 5. 非目标
 
 - 不在 NeuroMem 内做人脸检测/训练  
 - 不把 itsme 进程嵌进 `neuromem_server`  
+- 不把开源人脸原图提交进本仓库  
 
 *维护：SDK 变更只改 backend 插件，不改记忆内核。*

@@ -256,12 +256,121 @@ def stage_contracts() -> Dict[str, Any]:
         )
         vcards = recognize_persons(scene_hint="小丽", backend=vendor)
         checks["itsme_vendor_plugin_ok"] = bool(vcards) and vcards[0].face_id == "face_spouse_01"
+        from itsme_plugins.native_ctypes import (  # noqa: WPS433
+            abi_self_check,
+            persona_card_from_native,
+            ItsMePersonaCard,
+            resolve_itsme_lib,
+        )
+
+        abi = abi_self_check()
+        checks["itsme_native_abi_ok"] = bool(abi.get("ok"))
+        # Ensure mapper never exposes reid bytes into PersonaCard.extras
+        probe = ItsMePersonaCard()
+        probe.user_id = b"face_native_01"
+        probe.display_name = b"native_user"
+        probe.confidence = 0.91
+        probe.reid_valid = 1
+        probe.reid[0] = 0.5
+        mapped = persona_card_from_native(probe)
+        blob = str(mapped.extras).lower() if mapped else ""
+        checks["itsme_native_strip_biometrics"] = (
+            mapped is not None
+            and mapped.face_id == "face_native_01"
+            and "reid" not in blob
+            and "0.5" not in blob
+        )
+        try:
+            lib = resolve_itsme_lib()
+            checks["itsme_native_lib_present"] = lib.is_file()
+        except FileNotFoundError:
+            checks["itsme_native_lib_present"] = False
+        if checks["itsme_native_lib_present"]:
+            from itsme_plugins.native_ctypes import NativeItsmeBackend  # noqa: WPS433
+
+            eng = NativeItsmeBackend(load_models=False)
+            try:
+                # No frame → empty list (must not invent ids)
+                empty = eng.recognize(scene_hint="小丽")
+                checks["itsme_native_backend_ok"] = empty == []
+            finally:
+                eng.close()
+        else:
+            checks["itsme_native_backend_ok"] = True  # optional until dylib built
     except Exception:
         checks["itsme_backend_pluggable"] = False
         checks["itsme_vendor_plugin_ok"] = False
+        checks["itsme_native_abi_ok"] = False
+        checks["itsme_native_strip_biometrics"] = False
+        checks["itsme_native_lib_present"] = False
+        checks["itsme_native_backend_ok"] = False
     checks["itsme_vendor_plugin_module"] = (
         ROBOT / "itsme_plugins" / "example_vendor_sdk.py"
     ).is_file()
+    checks["itsme_native_plugin_module"] = (
+        ROBOT / "itsme_plugins" / "native_ctypes.py"
+    ).is_file()
+    checks["itsme_native_build_script"] = (
+        ROOT / "scripts" / "build_itsme_native_dylib.sh"
+    ).is_file()
+    checks["open_datasets_catalog_present"] = (
+        ROBOT / "datasets" / "open_datasets_catalog.json"
+    ).is_file()
+    checks["open_datasets_doc"] = (
+        ROOT / "docs" / "robot" / "31-Open-Datasets-Survey.md"
+    ).is_file()
+    checks["faceid_dataset_probe_script"] = (
+        ROOT / "scripts" / "run_robot_faceid_dataset_probe.sh"
+    ).is_file()
+    checks["faceid_pipeline_script"] = (
+        ROOT / "scripts" / "run_robot_faceid_pipeline.sh"
+    ).is_file()
+    checks["faceid_synth_generator"] = (
+        ROBOT / "generate_faceid_synthetic.py"
+    ).is_file()
+    try:
+        from itsme_plugins.dataset_harness import (  # noqa: WPS433
+            catalog_summary,
+            optional_env_probe,
+            self_test as faceid_dataset_self_test,
+        )
+
+        summary = catalog_summary()
+        checks["open_datasets_catalog_ok"] = (
+            summary.get("face_recognition", 0) >= 5
+            and summary.get("liveness", 0) >= 3
+            and summary.get("robot_memory", 0) >= 2
+        )
+        checks["faceid_dataset_harness_ok"] = bool(faceid_dataset_self_test().get("ok"))
+        env_probe = optional_env_probe()
+        checks["faceid_dataset_probe_optional"] = bool(env_probe.get("ok"))
+    except Exception:
+        checks["open_datasets_catalog_ok"] = False
+        checks["faceid_dataset_harness_ok"] = False
+        checks["faceid_dataset_probe_optional"] = False
+    try:
+        from itsme_plugins.faceid_pipeline import run_pipeline  # noqa: WPS433
+
+        pipe = run_pipeline(ensure=True)
+        pipe_path = OUT_DIR / "faceid_pipeline_report.json"
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        pipe_path.write_text(json.dumps(pipe, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        checks["faceid_pipeline_ok"] = bool(pipe.get("ok")) and int(pipe.get("n_patches") or 0) >= 2
+        checks["faceid_synth_manifest_ok"] = (
+            ROOT / "data" / "benchmarks" / "robot" / "faceid_synthetic" / "manifest.json"
+        ).is_file()
+        # Eval platform FaceID cases must list synthetic + open catalog entries
+        sys.path.insert(0, str(ROBOT / "platform"))
+        from case_catalog import list_faceid_cases  # noqa: WPS433
+
+        fcases = list_faceid_cases({"stages": {"contracts": {"checks": checks}}})
+        checks["eval_platform_faceid_cases"] = (
+            len(fcases) >= 5 and any(c.get("id") == "faceid_synthetic_pipeline" for c in fcases)
+        )
+    except Exception:
+        checks["faceid_pipeline_ok"] = False
+        checks["faceid_synth_manifest_ok"] = False
+        checks["eval_platform_faceid_cases"] = False
     ros_pkg = ROOT / "integrations" / "ros2" / "neuromem_robot_bridge"
     ros_node = ros_pkg / "neuromem_bridge_node.py"
     ros_pkg_node = ros_pkg / "neuromem_robot_bridge" / "bridge_node.py"

@@ -26,6 +26,7 @@
 | **itsme FaceID 适配** | [robot/28-Itsme-FaceID-Adapter.md](./robot/28-Itsme-FaceID-Adapter.md) | 身份 opaque face_id；向量不进 NeuroMem |
 | **ROS2 具身桥** | [robot/29-ROS2-NeuroMem-Bridge.md](./robot/29-ROS2-NeuroMem-Bridge.md) | 真机话题 → UpdateEmbodimentState（含 CI mock） |
 | **实验室 Runner** | [robot/30-Lab-Self-Hosted-Runner.md](./robot/30-Lab-Self-Hosted-Runner.md) | Self-hosted nightly LIVE + colcon / itsme 接线；`run_robot_lab_gate.sh` |
+| **开源数据集调研** | [robot/31-Open-Datasets-Survey.md](./robot/31-Open-Datasets-Survey.md) | FaceID/活体/家居记忆开源集；catalog + harness；合成管线 / 评测台 FaceID 页 |
 | **开源融合** | [robot/18-OpenSource-Memory-Fusion.md](./robot/18-OpenSource-Memory-Fusion.md) | Mem0/Graphiti/Letta/场景图/KnowRob 等所长映射 |
 | **机器人自动化测试** | [../benchmarks/robot/README.md](../benchmarks/robot/README.md) | automock 短入口；细节见 25 号文档 |
 | **迭代闭环** | [robot/19-Iterative-Dev-Loop.md](./robot/19-Iterative-Dev-Loop.md) | Plan→实现→测试→报告 Round 节奏 |

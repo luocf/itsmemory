@@ -49,6 +49,40 @@ print('vendor', patch)
 ) 2>&1 | tee -a "${LOG}"
 ok "itsme vendor plugin"
 
+# 4b) itsme native ctypes ABI + strip biometrics (dylib optional)
+(
+  cd "${ROOT}/benchmarks/robot"
+  "${PYTHON}" -c "
+from itsme_plugins.native_ctypes import abi_self_check, persona_card_from_native, ItsMePersonaCard, resolve_itsme_lib
+abi = abi_self_check()
+assert abi['ok'], abi
+c = ItsMePersonaCard()
+c.user_id = b'face_lab_01'
+c.display_name = b'lab'
+c.confidence = 0.88
+c.reid_valid = 1
+c.reid[0] = 1.0
+m = persona_card_from_native(c)
+assert m and m.face_id == 'face_lab_01'
+assert 'reid' not in str(m.extras).lower()
+try:
+    lib = resolve_itsme_lib()
+    print('native_lib', lib)
+except FileNotFoundError:
+    print('native_lib missing (run ./scripts/build_itsme_native_dylib.sh)')
+print('native_abi_ok', abi)
+"
+) 2>&1 | tee -a "${LOG}"
+ok "itsme native ctypes"
+
+# 4c) open datasets catalog + faceid harness (external root optional)
+./scripts/run_robot_faceid_dataset_probe.sh 2>&1 | tee -a "${LOG}"
+ok "faceid open datasets probe"
+
+# 4d) synthetic FaceID pipeline → opaque RCO
+./scripts/run_robot_faceid_pipeline.sh 2>&1 | tee -a "${LOG}"
+ok "faceid synthetic pipeline"
+
 # 5) Package layout / docs
 [[ -f integrations/ros2/neuromem_robot_bridge/setup.py ]] || fail "ros setup.py"
 [[ -f integrations/ros2/neuromem_robot_bridge/resource/neuromem_robot_bridge ]] || fail "ament resource"
@@ -86,6 +120,12 @@ checks = (d.get("stages") or {}).get("contracts", {}).get("checks") or {}
 required = [
     "eval_platform_server",
     "itsme_vendor_plugin_ok",
+    "itsme_native_abi_ok",
+    "itsme_native_strip_biometrics",
+    "itsme_native_plugin_module",
+    "open_datasets_catalog_ok",
+    "faceid_dataset_harness_ok",
+    "faceid_pipeline_ok",
     "ros2_bridge_mock_ok",
     "ros2_bridge_setup_py",
     "lab_prepare_script",
@@ -106,6 +146,8 @@ lines = [
     "- OPC offline OK",
     "- ROS bridge mock OK",
     "- itsme vendor plugin OK",
+    "- itsme native ctypes ABI / strip OK",
+    "- open FaceID datasets catalog + harness OK",
     "",
     "## Human / lab still required",
     "1. Register GitHub self-hosted runner (labels: self-hosted, neuromem)",

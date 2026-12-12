@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "doc": "docs/robot/31-Open-Datasets-Survey.md",
+  "policy": {
+    "never_commit_raw_faces": true,
+    "neuromem_accepts": ["opaque_face_id", "display_name", "relationship", "confidence"],
+    "neuromem_forbids": ["embedding", "feature_vector", "image_bytes", "reid", "keypoints"]
+  },
+  "categories": {
+    "face_recognition": [
+      {
+        "id": "lfw",
+        "name": "LFW",
+        "priority": "P0",
+        "layout": "identity_dirs_or_pairs",
+        "protocols": ["pairs.txt"],
+        "license_note": "research; verify official terms before download",
+        "homepage_hint": "http://vis-www.cs.umass.edu/lfw/",
+        "use": ["verify_1v1", "harness_smoke"]
+      },
+      {
+        "id": "digiface1m",
+        "name": "DigiFace-1M",
+        "priority": "P0",
+        "layout": "identity_dirs",
+        "protocols": ["open_set_id"],
+        "license_note": "synthetic faces; preferred for local CI-like loops",
+        "homepage_hint": "https://microsoft.github.io/DigiFace1M/",
+        "use": ["train_or_finetune_offline", "privacy_friendly_regression"]
+      },
+      {
+        "id": "calfw",
+        "name": "CALFW",
+        "priority": "P1",
+        "layout": "pairs",
+        "protocols": ["pairs"],
+        "license_note": "research",
+        "use": ["age_gap_verify"]
+      },
+      {
+        "id": "cplfw",
+        "name": "CPLFW",
+        "priority": "P1",
+        "layout": "pairs",
+        "protocols": ["pairs"],
+        "license_note": "research",
+        "use": ["pose_gap_verify"]
+      },
+      {
+        "id": "agedb",
+        "name": "AgeDB-30",
+        "priority": "P1",
+        "layout": "pairs",
+        "protocols": ["agedb_30"],
+        "license_note": "research",
+        "use": ["age_gap_verify"]
+      },
+      {
+        "id": "cfp_fp",
+        "name": "CFP-FP",
+        "priority": "P1",
+        "layout": "pairs",
+        "protocols": ["cfp_fp"],
+        "license_note": "research",
+        "use": ["profile_frontal"]
+      },
+      {
+        "id": "vggface2",
+        "name": "VGGFace2",
+        "priority": "P1",
+        "layout": "identity_dirs",
+        "protocols": ["open_set_id"],
+        "license_note": "Oxford VGG research registration",
+        "homepage_hint": "https://www.robots.ox.ac.uk/~vgg/data/vgg_face2/",
+        "use": ["gallery_1vn"]
+      },
+      {
+        "id": "ijb_c",
+        "name": "IJB-C",
+        "priority": "P1",
+        "layout": "protocol_pack",
+        "protocols": ["1v1", "1vn"],
+        "license_note": "NIST/IARPA application required",
+        "use": ["industrial_protocol"]
+      },
+      {
+        "id": "casia_webface",
+        "name": "CASIA-WebFace",
+        "priority": "P2",
+        "layout": "identity_dirs",
+        "license_note": "research",
+        "use": ["train_supplement"]
+      },
+      {
+        "id": "rfw",
+        "name": "RFW",
+        "priority": "P2",
+        "layout": "pairs_by_ethnicity",
+        "license_note": "research",
+        "use": ["fairness_spotcheck"]
+      }
+    ],
+    "liveness": [
+      {
+        "id": "celeba_spoof",
+        "name": "CelebA-Spoof",
+        "priority": "P0",
+        "license_note": "research",
+        "use": ["print_screen_paper"]
+      },
+      {
+        "id": "oulu_npu",
+        "name": "OULU-NPU",
+        "priority": "P0",
+        "license_note": "research application",
+        "use": ["protocol_print_replay"]
+      },
+      {
+        "id": "casia_fasd",
+        "name": "CASIA-FASD",
+        "priority": "P1",
+        "license_note": "research",
+        "use": ["classic_fas"]
+      },
+      {
+        "id": "replay_attack",
+        "name": "Replay-Attack",
+        "priority": "P1",
+        "license_note": "Idiap research",
+        "use": ["video_replay"]
+      },
+      {
+        "id": "siw",
+        "name": "SiW / SiW-M",
+        "priority": "P1",
+        "license_note": "research application",
+        "use": ["multi_material"]
+      }
+    ],
+    "robot_memory": [
+      {
+        "id": "neuromem_synthetic",
+        "name": "NeuroMem generate_robot_datasets",
+        "priority": "P0",
+        "license_note": "in-repo synthetic fixtures",
+        "use": ["ci_memory_e2e"],
+        "path_hint": "data/benchmarks/robot"
+      },
+      {
+        "id": "alfred",
+        "name": "ALFRED",
+        "priority": "P1",
+        "license_note": "research",
+        "use": ["household_instruction_events"]
+      },
+      {
+        "id": "teach",
+        "name": "TEACh",
+        "priority": "P2",
+        "license_note": "research",
+        "use": ["dialog_housework"]
+      },
+      {
+        "id": "ai2thor",
+        "name": "AI2-THOR",
+        "priority": "P2",
+        "license_note": "research",
+        "use": ["interactive_indoor_sim"]
+      },
+      {
+        "id": "habitat_mp3d",
+        "name": "Habitat + Matterport3D",
+        "priority": "P2",
+        "license_note": "MP3D application required",
+        "use": ["nav_scene_graph"]
+      }
+    ],
+    "avoid": [
+      {
+        "id": "msceleb1m",
+        "name": "MS-Celeb-1M",
+        "reason": "withdrawn / legal and likeness concerns"
+      },
+      {
+        "id": "unauthorized_scrapes",
+        "name": "Unauthorized social-media face scrapes",
+        "reason": "license and ethics"
+      }
+    ]
+  }
+}

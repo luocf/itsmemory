@@ -52,6 +52,11 @@ print('itsme vendor plugin OK')
 [[ -f integrations/ros2/neuromem_robot_bridge/resource/neuromem_robot_bridge ]] || { echo "missing ament resource"; exit 1; }
 echo "[lab] OK colcon package layout"
 
+# 6) FaceID synthetic pipeline + open-dataset checklist
+echo "[lab] faceid synthetic pipeline"
+./scripts/run_robot_faceid_pipeline.sh
+echo "[lab] open dataset fetch checklist: scripts/lab_fetch_faceid_datasets.md"
+
 cat <<EOF
 
 [lab] Next steps (manual):
@@ -62,6 +67,8 @@ cat <<EOF
   5. Test: ./scripts/run_robot_nightly_live.sh
   6. ROS workspace: ./scripts/setup_neuromem_ros_ws.sh
      (optional) NEUROMEM_ROS_WS=\$HOME/neuromem_ws ./scripts/setup_neuromem_ros_ws.sh
+  7. FaceID 开源集（勿入库）: scripts/lab_fetch_faceid_datasets.md
+     然后 FACEID_DATASET_ROOT=... ./scripts/run_robot_faceid_dataset_probe.sh
 
-Docs: docs/robot/30-Lab-Self-Hosted-Runner.md
+Docs: docs/robot/30-Lab-Self-Hosted-Runner.md · docs/robot/31-Open-Datasets-Survey.md
 EOF

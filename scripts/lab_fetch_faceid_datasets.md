@@ -1,0 +1,25 @@
+# 实验室：开源 FaceID 数据集拉取清单（人工）
+
+**不要**把人脸原图提交进 iMemStone git。下载到机器本地目录后设置：
+
+```bash
+export FACEID_DATASET_ROOT=/data/face/<dataset>
+export FACEID_DATASET_ID=<id>
+./scripts/run_robot_faceid_dataset_probe.sh
+```
+
+| 优先级 | ID | 建议本地路径 | 获取方式（复核官网许可） |
+|--------|-----|--------------|--------------------------|
+| P0 | `digiface1m` | `/data/face/digiface1m` | Microsoft DigiFace-1M 发布页（合成脸，首选） |
+| P0 | `lfw` | `/data/face/lfw` | UMass LFW 官网 `lfw.tgz` + `pairs.txt` |
+| P0 | `celeba_spoof` | `/data/face/celeba_spoof` | CelebA-Spoof 研究发布页 |
+| P0 | `oulu_npu` | `/data/face/oulu_npu` | OULU-NPU 申请后下载 |
+| P1 | `ijb_c` | `/data/face/ijb_c` | NIST/IARPA 申请 |
+
+CI / 无外网：只用合成树（无需下载）：
+
+```bash
+./scripts/run_robot_faceid_pipeline.sh
+```
+
+详见 `docs/robot/31-Open-Datasets-Survey.md`。
