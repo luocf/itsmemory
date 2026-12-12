@@ -55,6 +55,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 | **Round8** | 中间件状态发布器 + `session_id` 列双写 | ✅ `scripts/robot_state_publisher.py`；emu/conv/visual `session_id` 物理列 + trigger |
 | **Round9** | gRPC 具身状态注入（C++ 一等 API） | ✅ `UpdateEmbodimentState` / `GetEmbodimentState`；`robot_grpc_state_bridge.py` |
 | **Round10** | 量产就绪：prod 配置 / ready 探针 / 发布门禁 | ✅ 门禁绿；证据见 `docs/robot/evidence/` + `22-Evidence-and-Acceptance.md` |
+| **Round11** | 控制权文档 + 对话 Agent harness（记/召回）+ `persist_memory` | ✅ `23` 文档；`dialogue_agent` + scenarios；RCO `persist_memory=false` 不落库 |
 
 ---
 

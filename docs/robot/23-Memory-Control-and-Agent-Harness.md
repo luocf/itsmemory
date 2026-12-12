@@ -37,10 +37,10 @@
 
 | 职责 | 控制方 | 机制 |
 |------|--------|------|
-| **是否写入记忆** | **对话 Agent / 业务编排** | 调不调 `ProcessContext`；不调 = 本轮不记忆 |
+| **是否写入记忆** | **对话 Agent / 业务编排** | `remember`；或 `ProcessContext` + `persist_memory=false` 只路由不落库 |
 | **写入后如何编码** | **NeuroMem OS** | AttentionGate、EMU/Graph/Profile、强度 |
-| **是否显式召回** | **对话 Agent** | 调不调 `RetrieveMemory` |
-| **隐式是否检索** | **中央执行**（在 `ProcessContext` 内） | Skill 快路径 / 预测误差 / NORMAL_RETRIEVAL |
+| **是否显式召回** | **对话 Agent** | `recall=always` → `RetrieveMemory` |
+| **隐式是否检索** | **中央执行**（在 `ProcessContext` 内） | `recall=if_needed`（可配 `persist_memory=false`） |
 | **怎么检索** | **CAR** | 四路 + RRF；Agent 不拼管线 |
 | **用结果做什么** | **Agent / Planner** | 答话、规划；记忆只给建议与片段 |
 | **运动执行** | **Planner + 安全层** | 记忆禁止直出 motion |
@@ -59,9 +59,11 @@
 
 | 字段 | 取值 | 含义 |
 |------|------|------|
-| `remember` | bool | true → `ProcessContext` 写入；false → 本轮不写 |
-| `recall` | `never` / `always` / `if_needed` | 显式召回 / 不召回 / 仅靠 ProcessContext 隐式（需 remember 或单独隐式回合） |
+| `remember` | bool | true → `ProcessContext` 且 `persist_memory=true` |
+| `recall` | `never` / `always` / `if_needed` | `always`→`RetrieveMemory`；`if_needed`→`ProcessContext`（无 remember 时 `persist_memory=false`） |
 | `end_session` | bool | 可选 `OnSessionEnd` |
+
+RCO 字段：`persist_memory` / `memory.persist`（C++ `UnifiedContextObject::persistMemory`）。
 
 离线：校验场景 schema + 策略→RPC 映射（不启服务）。  
 在线：对 gRPC 执行脚本对话，断言片段命中 / 未写入 / 无 motion。
