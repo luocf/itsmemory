@@ -35,16 +35,18 @@ case "$MODE" in
     ;;
 esac
 
-# Optional C++ unit smoke
+# Optional C++ unit smoke (robot adapter + RCO enrich)
 if [[ -d build ]]; then
-  if cmake --build build --target test_platform_adapter -j8 >/dev/null 2>&1; then
-    echo "[robot-automock] C++ platform_adapter"
-    if [[ -x ./build/test/test_platform_adapter ]]; then
-      ./build/test/test_platform_adapter
-    elif [[ -x ./build/test_platform_adapter ]]; then
-      ./build/test_platform_adapter
+  for tgt in test_platform_adapter test_rco_platform_enrich; do
+    if cmake --build build --target "$tgt" -j8 >/dev/null 2>&1; then
+      echo "[robot-automock] C++ ${tgt}"
+      if [[ -x ./build/test/$tgt ]]; then
+        ./build/test/$tgt
+      elif [[ -x ./build/$tgt ]]; then
+        ./build/$tgt
+      fi
     fi
-  fi
+  done
 fi
 
 echo "[robot-automock] done"

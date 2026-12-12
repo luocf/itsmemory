@@ -68,6 +68,7 @@ flowchart TB
 - 默认：`config/neuromem_robot.conf` + `--adapter robot`
 - `domain.name = robot`
 - `attention_map_path` / `actions_profile_path` 必填
+- 可选：`NEUROMEM_ROBOT_STATE_FILE` → `DefaultRobotAdapter` 启动时加载 embodiment JSON；`ProcessContext` 对缺失字段做填补（不覆盖客户端已给值）
 
 ### 2.3 ADR 修订（相对 17）
 
@@ -91,6 +92,9 @@ flowchart TB
 | F | `OWNED_BY` 边 + Session 审计 + nightly 脚本/CI | ✅ |
 | G | 合规审计 MEMORY_ERASURE / GUEST_TTL_PURGE / DATA_PORTABILITY | ✅ |
 | H | RobotAdapter 状态注入（JSON/API）+ SCENE_ACTIVITY 别名 | ✅ |
+| I | `SessionId` 别名 + ProcessContext 用 Adapter 补全缺失 RCO 字段 | ✅ |
+
+**后续（非本轮阻塞）：** 真机传感器驱动；存储列 `trip_chain_id`→`session_id` 迁移。
 
 ---
 

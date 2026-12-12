@@ -26,7 +26,7 @@ python3 benchmarks/robot/automock/run_automock.py --offline-only
 | `automock/gates.yaml` | 门禁阈值 |
 | `automock/dataset_lint.py` | fixture 完整性检查 |
 | `generate_robot_datasets.py` | 扩展测试集生成 |
-| `rco_builder.py` | Robot-UCO ↔ 座舱 UCO 桥 |
+| `rco_builder.py` | 构造 RCO `robot-0.1`（及遗留 UCO 兼容导出） |
 | `robot_adapter.py` | 评测适配器 |
 | `../../config/profiles/robot_actions.json` | 动作本体（KnowRob/Voyager 启发） |
 

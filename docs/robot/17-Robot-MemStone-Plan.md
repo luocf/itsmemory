@@ -80,10 +80,12 @@ scripts/run_robot_tests.sh  # 一键自动化入口
 
 ---
 
-## 7. 下一步（R3 收口）
+## 7. 下一步
 
-1. Session API + RCO 直通（20 §3）  
-2. Attention / actions profile 去座舱字段  
-3. robot live 门禁 + 审计 nightly  
+R3 收口（20 §3 A–I）已完成。后续按优先级：
+
+1. **可选**：真机 / 中间件传感器 → `DefaultRobotAdapter` / `NEUROMEM_ROBOT_STATE_FILE`  
+2. **可选**：存储列 `trip_chain_id` → `session_id` 迁移（需 DB/索引双写窗口）  
+3. 保持 `scripts/run_robot_tests.sh offline` + nightly 为分支主门禁  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*
