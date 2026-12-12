@@ -99,12 +99,17 @@ def rco_to_uco_json(rco: Dict[str, Any]) -> str:
     action = ACTION_MAP.get(str(intent.get("parsed_action", "VOICE_COMMAND")), "VOICE_COMMAND")
 
     # Enrich raw_text with place/object hints so keyword/graph channels can latch.
+    # Always include context_id so fingerprints/content stay unique across events
+    # (avoids coarse VOICE_COMMAND|place collisions swallowing later preferences).
     raw = str(intent.get("raw_text", ""))
+    ctx = str(rco.get("context_id") or "")
     objects = spatial.get("nearby_objects") or []
     if objects and all(o not in raw for o in objects):
         raw = f"{raw}（地点:{place}；附近:{','.join(objects)}）"
     elif place and place not in raw:
         raw = f"{raw}（地点:{place}）"
+    if ctx and f"[ctx:{ctx}]" not in raw:
+        raw = f"{raw} [ctx:{ctx}]"
 
     hour = datetime.now(timezone.utc).hour
     if hour < 6:

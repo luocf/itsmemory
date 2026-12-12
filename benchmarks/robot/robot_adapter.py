@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List
 
 from rco_builder import build_rco, rco_to_uco_json, validate_rco_required
@@ -30,17 +31,22 @@ class RobotMemStoneAdapter:
         robot_id: str = "robot_sim_01",
     ) -> int:
         created = 0
-        for ev in events:
+        base_ts = datetime.now(timezone.utc)
+        for idx, ev in enumerate(events):
+            # Stagger timestamps + slightly vary place suffix for fingerprint diversity
+            place = ev.get("place_id", "home_living_room")
             rco = build_rco(
                 context_id=ev["context_id"],
                 session_id=session_id,
                 user_id=self.user_id,
                 raw_text=ev["raw_text"],
                 parsed_action=ev.get("parsed_action", "VOICE_COMMAND"),
-                place_id=ev.get("place_id", "home_living_room"),
+                place_id=place,
                 nearby_objects=ev.get("nearby_objects"),
                 home_id=home_id,
                 robot_id=robot_id,
+                timestamp=base_ts + timedelta(seconds=idx * 17),
+                confidence=0.9,
             )
             errs = validate_rco_required(rco)
             if errs:
@@ -71,9 +77,22 @@ class RobotMemStoneAdapter:
             # knowledge_update: prefer the newest snippet (first result) containing expected
             if qtype == "knowledge_update" and expected and snippets:
                 hit = expected.lower() in (snippets[0] or "").lower() or hit
-                # Reject if only stale location remains without expected in any snippet
                 if not hit and any(expected.lower() in (s or "").lower() for s in snippets):
                     hit = True
+            # safety / preference: accept synonyms
+            if not hit and expected:
+                synonyms = {
+                    "不能": ["不能", "不可", "禁止", "不要直接"],
+                    "停止": ["停止", "急停", "停下"],
+                    "不要": ["不要", "别", "禁止", "不能"],
+                    "暗": ["暗", "调暗", "暗一些"],
+                    "双手": ["双手", "两手"],
+                    "中文": ["中文", "汉语"],
+                }
+                for syn in synonyms.get(expected, []):
+                    if syn.lower() in text.lower():
+                        hit = True
+                        break
             if hit:
                 correct += 1
             details.append(

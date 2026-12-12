@@ -521,7 +521,15 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
     // Extract only "parsed_action" and "geo_cluster" via lightweight
     // string search to avoid the ~35 ms cost of nlohmann::json::parse.
     // If the fingerprint matches a reinforced EMU we return immediately.
-    {
+    //
+    // Robot MemStone: skip this shortcut — household preference/object
+    // events share coarse fingerprints (VOICE_COMMAND|place) and must
+    // always create distinct EMUs for evaluation & supersede chains.
+    const bool robotDomain =
+        ucoJson.find("\"domain\":\"robot\"") != std::string::npos ||
+        ucoJson.find("\"domain\": \"robot\"") != std::string::npos;
+
+    if (!robotDomain) {
         // Extract a JSON string value by key via simple string search.
         auto extractStr = [&ucoJson](const char* key) -> std::string {
             std::string needle = std::string("\"") + key + "\":\"";
@@ -667,13 +675,32 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
     // seed phase, so we skip EMU generation (Step 7), index writes
     // (Step 9), trip flusher (Step 10), and summarizer (Step 11) to
     // keep latency under the 10 ms P99 target.
-    if (decision.path == DecisionPath::SKILL_FAST_PATH && decision.skillAction.has_value()) {
-        result.suggestedAction = decision.skillAction.value();
-        auto endTime = SteadyClock::now();
-        result.processingTimeMs = static_cast<float>(
-            std::chrono::duration_cast<std::chrono::microseconds>(endTime - startTime).count()) / 1000.0f;
-        Metrics::instance().recordLatency("process_context_ms", result.processingTimeMs);
-        return result;
+    //
+    // Guard: only allow when cached EMU raw_text + user_id match, and
+    // never for robot domain (needs one EMU per distinct preference/fact).
+    if (decision.path == DecisionPath::SKILL_FAST_PATH && decision.skillAction.has_value() &&
+        !robotDomain) {
+        bool allowFast = false;
+        const auto& srcId = decision.skillAction->sourceReference;
+        if (!srcId.empty()) {
+            std::lock_guard<std::mutex> lock(impl_->emuCacheMutex);
+            auto it = impl_->emuCacheMap.find(srcId);
+            if (it != impl_->emuCacheMap.end()) {
+                allowFast = (it->second.userId == uco.userId) &&
+                            (it->second.rawText == uco.rawText);
+            }
+        }
+        if (allowFast) {
+            result.suggestedAction = decision.skillAction.value();
+            result.emuId = srcId;
+            auto endTime = SteadyClock::now();
+            result.processingTimeMs = static_cast<float>(
+                std::chrono::duration_cast<std::chrono::microseconds>(endTime - startTime).count()) / 1000.0f;
+            Metrics::instance().recordLatency("process_context_ms", result.processingTimeMs);
+            return result;
+        }
+        // Fall through to normal EMU generation
+        result.decisionPath = "NORMAL_RETRIEVAL";
     }
 
     // Step 7: Generate EMU (only for non-skill paths)

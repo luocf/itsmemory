@@ -148,6 +148,13 @@ def build_spatial_multihop() -> dict:
                         "place_id": "home_living_room",
                         "nearby_objects": ["绘本", "书架"],
                     },
+                    {
+                        "context_id": "sm_e5",
+                        "raw_text": "书房隔壁是儿童房",
+                        "parsed_action": "OBJECT_LOCATE",
+                        "place_id": "home_study",
+                        "nearby_objects": ["儿童房", "书房"],
+                    },
                 ],
                 [
                     {
@@ -166,6 +173,12 @@ def build_spatial_multihop() -> dict:
                         "id": "q3",
                         "question": "儿童绘本在哪",
                         "expected": "书架",
+                        "type": "spatial_multihop",
+                    },
+                    {
+                        "id": "q4",
+                        "question": "书房隔壁是什么",
+                        "expected": "儿童房",
                         "type": "spatial_multihop",
                     },
                 ],
