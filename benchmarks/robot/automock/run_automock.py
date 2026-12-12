@@ -211,6 +211,7 @@ def stage_contracts() -> Dict[str, Any]:
     platform_dir = ROOT / "benchmarks" / "robot" / "platform"
     checks["eval_platform_server"] = (platform_dir / "eval_platform_server.py").is_file()
     checks["eval_platform_html"] = (platform_dir / "eval_platform.html").is_file()
+    checks["eval_platform_case_catalog"] = (platform_dir / "case_catalog.py").is_file()
     checks["eval_platform_runner_script"] = (
         ROOT / "scripts" / "run_robot_eval_platform.sh"
     ).is_file()

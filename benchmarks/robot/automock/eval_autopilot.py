@@ -126,6 +126,7 @@ def triage(report: Dict[str, Any]) -> List[Finding]:
                 "grpc_bridge_script",
                 "eval_platform_server",
                 "eval_platform_html",
+                "eval_platform_case_catalog",
                 "eval_platform_runner_script",
                 "eval_platform_doc",
             }
