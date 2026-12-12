@@ -38,6 +38,9 @@ OPC_DIR = OUT_DIR / "opc_autopilot"
 OPC_LATEST = OPC_DIR / "LATEST.json"
 OPC_SUMMARY = OPC_DIR / "LATEST_SUMMARY.md"
 SIM_HIL_REPORT = OUT_DIR / "sim_hil_report.json"
+EVIDENCE_LATEST = OUT_DIR / "evidence" / "LATEST"
+NIGHTLY_LATEST = OUT_DIR / "nightly" / "LATEST"
+ROUNDS_DIR = OUT_DIR / "rounds"
 
 logger = logging.getLogger("neuromem.robot.eval_platform")
 
@@ -130,7 +133,41 @@ def _command_for_mode(mode: str) -> List[str]:
         return ["bash", str(ROOT / "scripts/run_robot_sim_hil.sh")]
     if mode == "precommit":
         return ["bash", str(ROOT / "scripts/run_robot_precommit_gate.sh")]
+    if mode == "nightly":
+        return ["bash", str(ROOT / "scripts/run_robot_nightly.sh")]
     raise ValueError(f"unknown mode: {mode}")
+
+
+def build_ops() -> Dict[str, Any]:
+    """Evidence / nightly / rounds pointers for UI ops strip."""
+    evidence = None
+    if EVIDENCE_LATEST.is_dir():
+        manifest = EVIDENCE_LATEST / "EVIDENCE_MANIFEST.json"
+        evidence = {
+            "path": str(EVIDENCE_LATEST),
+            "has_manifest": manifest.is_file(),
+            "manifest": _load_json(manifest) if manifest.is_file() else {},
+        }
+    nightly = None
+    if NIGHTLY_LATEST.is_dir():
+        summary = NIGHTLY_LATEST / "NIGHTLY_SUMMARY.md"
+        nightly = {
+            "path": str(NIGHTLY_LATEST),
+            "summary_md": summary.read_text(encoding="utf-8") if summary.is_file() else "",
+        }
+    rounds: List[Dict[str, Any]] = []
+    if ROUNDS_DIR.is_dir():
+        for p in sorted(ROUNDS_DIR.glob("round_*"), reverse=True)[:8]:
+            if p.is_dir():
+                report = p / "ROUND_REPORT.md"
+                rounds.append(
+                    {
+                        "id": p.name,
+                        "path": str(p),
+                        "has_report": report.is_file(),
+                    }
+                )
+    return {"evidence_latest": evidence, "nightly_latest": nightly, "rounds": rounds}
 
 
 def _run_job(mode: str) -> None:
@@ -255,6 +292,7 @@ def build_snapshot() -> Dict[str, Any]:
             "passed": hil.get("passed"),
             "missions": hil.get("missions") or hil.get("results"),
         },
+        "ops": build_ops(),
         "log_tail": _state["log_lines"][-200:],
         "endpoints": {
             "cockpit_dashboard": "http://127.0.0.1:8000",
@@ -315,10 +353,23 @@ async def api_case_detail(kind: str, case_id: str):
     return detail
 
 
+@app.get("/api/ops")
+async def api_ops():
+    return build_ops()
+
+
+@app.get("/api/ops/nightly/summary")
+async def api_nightly_summary():
+    path = NIGHTLY_LATEST / "NIGHTLY_SUMMARY.md"
+    if not path.is_file():
+        return JSONResponse({"error": "no nightly summary"}, status_code=404)
+    return {"markdown": path.read_text(encoding="utf-8"), "path": str(path)}
+
+
 @app.post("/api/run")
 async def start_run(payload: Dict[str, Any]):
     mode = str(payload.get("mode") or "offline")
-    allowed = {"offline", "live", "opc", "opc-all", "sim-hil", "precommit"}
+    allowed = {"offline", "live", "opc", "opc-all", "sim-hil", "precommit", "nightly"}
     if mode not in allowed:
         return JSONResponse({"error": f"mode must be one of {sorted(allowed)}"}, status_code=400)
     if not _run_lock.acquire(blocking=False):

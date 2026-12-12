@@ -71,7 +71,8 @@ CLI 仍保留给 CI / git hook；**日常 OPC 操作以浏览器平台为主入�
 | GET | `/api/cases` | 全部用例目录（可 `?kind=dataset\|agent\|sim_hil`） |
 | GET | `/api/cases/{kind}/{id}` | 单用例：definition + process + effects |
 | GET | `/api/report` | 原始 automock_report |
-| POST | `/api/run` | `{"mode":"opc\|offline\|sim-hil\|precommit\|live\|opc-all"}` |
+| POST | `/api/run` | `{"mode":"opc\|offline\|sim-hil\|precommit\|live\|opc-all\|nightly"}` |
+| GET | `/api/ops` | 证据 LATEST / nightly LATEST / rounds 指针 |
 | WS | `/ws` | 实时 log / run_finished / snapshot |
 
 ---

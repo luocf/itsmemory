@@ -75,12 +75,27 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Nightly offline automock
+      - name: Nightly OPC + automock (+ live if server available)
         run: bash scripts/run_robot_nightly.sh
       - name: Upload nightly archive
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: robot-nightly-report
-          path: benchmarks/benchmark_results/robot/nightly/**
+          path: |
+            benchmarks/benchmark_results/robot/nightly/**
+            benchmarks/benchmark_results/robot/opc_autopilot/LATEST.json
+            benchmarks/benchmark_results/robot/opc_autopilot/LATEST_SUMMARY.md
           if-no-files-found: warn
+
+  # Self-hosted runners with neuromem_server can enable live via repository variable.
+  robot-nightly-live-hint:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Live gate note
+        run: |
+          echo "GitHub-hosted runners skip live (no neuromem_server)."
+          echo "Local OPC: ./scripts/run_robot_opc_autopilot.sh all"
+          echo "Local nightly with binary: ./scripts/run_robot_nightly.sh"
+          echo "Eval UI: ./scripts/run_robot_eval_platform.sh → :8100"

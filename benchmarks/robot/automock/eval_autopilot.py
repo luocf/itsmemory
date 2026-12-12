@@ -129,6 +129,11 @@ def triage(report: Dict[str, Any]) -> List[Finding]:
                 "eval_platform_case_catalog",
                 "eval_platform_runner_script",
                 "eval_platform_doc",
+                "itsme_adapter_module",
+                "itsme_faceid_doc",
+                "faceid_scenario_present",
+                "rco_face_id_opaque",
+                "rco_no_face_embedding",
             }
         )
         # missing scripts/docs are not auto-created; mark manual unless empty fail due to import

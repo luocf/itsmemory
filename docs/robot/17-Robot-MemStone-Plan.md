@@ -90,5 +90,8 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 4. **可选**：真机 ROS 节点封装 gRPC bridge  
 5. **可选**：废弃 `trip_chain_id` 列  
 6. 发布前固定跑：`./scripts/run_robot_release_gate.sh`（可选 `--live`）  
+7. ~~OPC 评测平台 / Nightly~~ → Round14–16（`:8100` + `run_robot_nightly.sh`）  
+8. ~~itsme FaceID 骨架~~ → Round16（`itsme_adapter` + 文档 28；真 SDK 可替换 mock）  
+9. **下一步**：自托管 nightly live、ROS bridge 真机封装、itsme SDK 接线  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

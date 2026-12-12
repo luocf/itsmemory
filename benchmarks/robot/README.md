@@ -12,6 +12,9 @@
 ./scripts/run_robot_opc_autopilot.sh offline
 ./scripts/run_robot_opc_autopilot.sh all
 
+# 夜间门禁（归档 nightly/LATEST）
+./scripts/run_robot_nightly.sh
+
 # 提交前强制回归（防回退；本地可安装 hook）
 ./scripts/run_robot_precommit_gate.sh
 ./scripts/install_robot_git_hooks.sh   # 复制到 .git/hooks/pre-commit

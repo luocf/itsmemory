@@ -407,6 +407,7 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/dialogue_agent.py
 |------|------|
 | 日常评测（浏览器） | `./scripts/run_robot_eval_platform.sh` → :8100 |
 | 日常评测 / 发现问题（CLI） | `./scripts/run_robot_opc_autopilot.sh offline` |
+| 夜间门禁 | `./scripts/run_robot_nightly.sh`（OPC + offline + 可选 live） |
 | 改代码后、提交前 | `./scripts/run_robot_precommit_gate.sh` |
 | 体验模拟联调 | `./scripts/run_robot_opc_autopilot.sh sim-hil` 或 `./scripts/run_robot_sim_hil.sh` |
 | 发版 | `./scripts/run_robot_release_gate.sh` |

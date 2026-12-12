@@ -372,6 +372,10 @@
             <strong>OPC 全量</strong>
             <span>offline + live / 自动起服</span>
           </button>
+          <button class="action" data-mode="nightly" onclick="startRun(this.dataset.mode)">
+            <strong>Nightly 门禁</strong>
+            <span>OPC + offline + 可选 live，归档 LATEST</span>
+          </button>
         </div>
       </div>
       <div class="panel">
@@ -385,6 +389,12 @@
       <h2>用例过程与效果</h2>
       <p class="hint">浏览自动化测试数据：数据集 encode→query、Agent 回合策略/RPC、Sim HIL 时间线。点选用例查看过程与效果对照；跑完评测后状态与召回结果会刷新。</p>
       <div id="case-counts" class="counts"></div>
+      <div class="counts" style="margin-bottom:10px">
+        <label class="pill" style="cursor:pointer">
+          <input type="checkbox" id="fail-only" onchange="toggleFailOnly(this.checked)" />
+          仅显示失败 / 待跑
+        </label>
+      </div>
       <div class="tabs">
         <button class="tab active" data-kind="dataset" onclick="switchKind('dataset')">数据集</button>
         <button class="tab" data-kind="agent" onclick="switchKind('agent')">Agent 剧本</button>
@@ -394,6 +404,13 @@
         <div id="case-list" class="case-list"></div>
         <div id="case-detail" class="case-detail"><div class="empty">从左侧选择一个用例</div></div>
       </div>
+    </section>
+
+    <section class="panel cases-panel">
+      <h2>证据与 Nightly</h2>
+      <p class="hint">发版证据包与夜间门禁摘要（只读路径提示；完整文件在仓库 benchmark_results 下）。</p>
+      <div id="ops-strip" class="counts"></div>
+      <div id="ops-nightly" class="md empty">尚无 nightly LATEST</div>
     </section>
 
     <section class="grid2">
@@ -433,6 +450,7 @@
       kind: "dataset",
       selectedId: null,
       catalog: null,
+      failOnly: false,
     };
 
     function boolLabel(v) {
@@ -540,11 +558,54 @@
       document.getElementById("case-detail").innerHTML = '<div class="empty">从左侧选择一个用例</div>';
     }
 
+    function toggleFailOnly(on) {
+      state.failOnly = !!on;
+      renderCaseList();
+    }
+
+    function renderOps(ops) {
+      const strip = document.getElementById("ops-strip");
+      const nightlyEl = document.getElementById("ops-nightly");
+      if (!strip || !nightlyEl) return;
+      if (!ops) {
+        strip.innerHTML = "";
+        return;
+      }
+      const pills = [];
+      if (ops.evidence_latest) {
+        const m = ops.evidence_latest.manifest || {};
+        const passed = m.passed != null ? m.passed : (m.gate && m.gate.passed);
+        pills.push(`<div class="pill">证据 LATEST · passed=${esc(passed)} · ${esc((ops.evidence_latest.path || "").split("/").slice(-3).join("/"))}</div>`);
+      } else {
+        pills.push('<div class="pill">证据 LATEST · 尚未跑 release gate</div>');
+      }
+      if (ops.nightly_latest) {
+        pills.push(`<div class="pill">Nightly LATEST · ${esc((ops.nightly_latest.path || "").split("/").slice(-3).join("/"))}</div>`);
+      } else {
+        pills.push('<div class="pill">Nightly LATEST · 尚未跑 nightly</div>');
+      }
+      const rounds = ops.rounds || [];
+      if (rounds.length) {
+        pills.push(`<div class="pill">轮次 ${esc(rounds.map((r) => r.id).join(", "))}</div>`);
+      }
+      strip.innerHTML = pills.join("");
+      if (ops.nightly_latest && ops.nightly_latest.summary_md) {
+        nightlyEl.classList.remove("empty");
+        nightlyEl.textContent = ops.nightly_latest.summary_md;
+      } else {
+        nightlyEl.classList.add("empty");
+        nightlyEl.textContent = "尚无 nightly LATEST — 点「Nightly 门禁」或 ./scripts/run_robot_nightly.sh";
+      }
+    }
+
     function renderCaseList() {
       const root = document.getElementById("case-list");
-      const cases = (((state.catalog || {}).cases || {})[state.kind]) || [];
+      let cases = (((state.catalog || {}).cases || {})[state.kind]) || [];
+      if (state.failOnly) {
+        cases = cases.filter((c) => c.status === "fail" || c.status === "pending");
+      }
       if (!cases.length) {
-        root.innerHTML = '<div class="empty" style="padding:12px">暂无用例（先跑 Offline / OPC 生成数据）</div>';
+        root.innerHTML = '<div class="empty" style="padding:12px">暂无用例（先跑 offline / OPC，或关闭「仅失败」）</div>';
         return;
       }
       root.innerHTML = cases.map((c) => {
@@ -663,6 +724,7 @@
         renderCaseList();
         if (state.selectedId) selectCase(state.selectedId);
       }
+      renderOps(snap.ops);
       if (snap.opc && snap.opc.summary_md) {
         document.getElementById("summary").classList.remove("empty");
         document.getElementById("summary").textContent = snap.opc.summary_md;
