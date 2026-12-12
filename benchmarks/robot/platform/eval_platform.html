@@ -238,13 +238,103 @@
       gap: 12px;
     }
     a { color: var(--teal); }
+    .cases-panel { margin-bottom: 18px; animation: rise 0.85s ease both; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tab {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.7);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .case-layout {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 14px;
+    }
+    @media (max-width: 900px) {
+      .case-layout { grid-template-columns: 1fr; }
+    }
+    .case-list {
+      max-height: 420px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.55);
+    }
+    .case-item {
+      width: 100%;
+      text-align: left;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      padding: 12px 14px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .case-item:hover, .case-item.active { background: rgba(15,118,110,0.08); }
+    .case-item .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .case-item .title { font-weight: 600; font-size: 0.9rem; }
+    .case-item .desc { color: var(--muted); font-size: 0.75rem; margin-top: 4px; line-height: 1.35; }
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+    }
+    .badge.pass { color: var(--pass); background: rgba(21,128,61,0.1); }
+    .badge.fail { color: var(--fail); background: rgba(185,28,28,0.1); }
+    .badge.pending { color: var(--muted); background: rgba(148,163,184,0.15); }
+    .case-detail {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.65);
+      padding: 14px;
+      min-height: 420px;
+      max-height: 520px;
+      overflow: auto;
+    }
+    .case-detail h3 {
+      font-family: "Fraunces", Georgia, serif;
+      margin: 0 0 4px;
+      font-size: 1.15rem;
+    }
+    .timeline { margin-top: 12px; display: grid; gap: 8px; }
+    .tl-step {
+      border-left: 3px solid var(--teal);
+      padding: 8px 10px;
+      background: rgba(255,255,255,0.7);
+      border-radius: 0 10px 10px 0;
+      font-size: 0.82rem;
+    }
+    .tl-step.fail { border-left-color: var(--fail); }
+    .tl-step.pending { border-left-color: var(--idle); }
+    .tl-step .k { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .effect-grid { display: grid; gap: 8px; margin-top: 10px; }
+    .effect {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #fff;
+      font-size: 0.82rem;
+    }
+    .effect .q { font-weight: 600; }
+    .effect .meta { color: var(--muted); margin-top: 4px; font-size: 0.75rem; }
+    .counts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header class="hero">
       <h1 class="brand">MemStone <span>Eval</span></h1>
-      <p class="lede">机器人自动化测试与评测控制台：一键跑门禁、看阶段结果、自动分类问题，并对安全项执行自愈后再测——不是终端脚本清单，是可操作平台。</p>
+      <p class="lede">机器人自动化测试与评测控制台：一键跑门禁、查看每个用例的执行过程与效果、自动分类问题，并对安全项自愈再测——不是终端脚本清单，是可操作平台。</p>
       <div class="status-row">
         <div class="pill"><span id="conn-dot" class="dot"></span><span id="conn-text">连接中…</span></div>
         <div class="pill"><span id="run-dot" class="dot"></span><span id="run-text">空闲</span></div>
@@ -291,6 +381,21 @@
       </div>
     </section>
 
+    <section class="panel cases-panel">
+      <h2>用例过程与效果</h2>
+      <p class="hint">浏览自动化测试数据：数据集 encode→query、Agent 回合策略/RPC、Sim HIL 时间线。点选用例查看过程与效果对照；跑完评测后状态与召回结果会刷新。</p>
+      <div id="case-counts" class="counts"></div>
+      <div class="tabs">
+        <button class="tab active" data-kind="dataset" onclick="switchKind('dataset')">数据集</button>
+        <button class="tab" data-kind="agent" onclick="switchKind('agent')">Agent 剧本</button>
+        <button class="tab" data-kind="sim_hil" onclick="switchKind('sim_hil')">Sim HIL</button>
+      </div>
+      <div class="case-layout">
+        <div id="case-list" class="case-list"></div>
+        <div id="case-detail" class="case-detail"><div class="empty">从左侧选择一个用例</div></div>
+      </div>
+    </section>
+
     <section class="grid2">
       <div class="panel">
         <h2>发现问题</h2>
@@ -322,12 +427,26 @@
   </div>
 
   <script>
-    const state = { running: false, ws: null };
+    const state = {
+      running: false,
+      ws: null,
+      kind: "dataset",
+      selectedId: null,
+      catalog: null,
+    };
 
     function boolLabel(v) {
       if (v === true) return "PASS";
       if (v === false) return "FAIL";
       return "—";
+    }
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function setConn(ok) {
@@ -376,9 +495,9 @@
       root.innerHTML = findings.map((f) => {
         const cls = f.healable ? "healable" : "manual";
         return `<div class="finding ${cls}">
-          <div class="code">${f.code || "?"} · ${f.severity || ""}</div>
-          <div>${f.summary || ""}</div>
-          <div class="meta">${f.stage || ""} · healable=${f.healable} → ${f.heal_action || ""}</div>
+          <div class="code">${esc(f.code || "?")} · ${esc(f.severity || "")}</div>
+          <div>${esc(f.summary || "")}</div>
+          <div class="meta">${esc(f.stage || "")} · healable=${f.healable} → ${esc(f.heal_action || "")}</div>
         </div>`;
       }).join("");
     }
@@ -391,14 +510,132 @@
       }
       root.innerHTML = history.map((h) => {
         const heals = (h.heals || []).map((x) =>
-          `<div class="meta">· ${x.action} · ok=${x.ok} — ${x.detail || ""}</div>`
+          `<div class="meta">· ${esc(x.action)} · ok=${x.ok} — ${esc(x.detail || "")}</div>`
         ).join("") || '<div class="meta">· （本轮无 heal）</div>';
         const findings = (h.findings || []).length;
         return `<div class="finding">
-          <div class="code">attempt ${h.attempt} · runner_rc=${h.runner_rc} · findings=${findings}</div>
+          <div class="code">attempt ${esc(h.attempt)} · runner_rc=${esc(h.runner_rc)} · findings=${findings}</div>
           ${heals}
         </div>`;
       }).join("");
+    }
+
+    function renderCaseCounts(counts) {
+      const root = document.getElementById("case-counts");
+      if (!counts) { root.innerHTML = ""; return; }
+      const parts = ["dataset", "agent", "sim_hil"].map((k) => {
+        const c = counts[k] || {};
+        return `<div class="pill"><strong>${k}</strong>&nbsp;${c.total || 0} · pass ${c.pass || 0} · fail ${c.fail || 0} · pending ${c.pending || 0}</div>`;
+      });
+      root.innerHTML = parts.join("");
+    }
+
+    function switchKind(kind) {
+      state.kind = kind;
+      state.selectedId = null;
+      document.querySelectorAll(".tab").forEach((t) => {
+        t.classList.toggle("active", t.dataset.kind === kind);
+      });
+      renderCaseList();
+      document.getElementById("case-detail").innerHTML = '<div class="empty">从左侧选择一个用例</div>';
+    }
+
+    function renderCaseList() {
+      const root = document.getElementById("case-list");
+      const cases = (((state.catalog || {}).cases || {})[state.kind]) || [];
+      if (!cases.length) {
+        root.innerHTML = '<div class="empty" style="padding:12px">暂无用例（先跑 Offline / OPC 生成数据）</div>';
+        return;
+      }
+      root.innerHTML = cases.map((c) => {
+        const active = c.id === state.selectedId ? "active" : "";
+        const st = c.status || "pending";
+        const sum = c.summary || {};
+        let meta = "";
+        if (state.kind === "dataset") meta = `events ${sum.events || 0} · queries ${sum.queries || 0}` + (sum.overall_score != null ? ` · score ${sum.overall_score}` : "");
+        if (state.kind === "agent") meta = `turns ${sum.turns || 0}`;
+        if (state.kind === "sim_hil") meta = `steps ${sum.steps || 0}`;
+        return `<button class="case-item ${active}" onclick='selectCase(${JSON.stringify(c.id)})'>
+          <div class="row"><span class="title">${esc(c.title || c.id)}</span><span class="badge ${st}">${st}</span></div>
+          <div class="desc">${esc(c.description || meta)}</div>
+          <div class="desc">${esc(meta)}</div>
+        </button>`;
+      }).join("");
+    }
+
+    async function selectCase(id) {
+      state.selectedId = id;
+      renderCaseList();
+      const detail = document.getElementById("case-detail");
+      detail.innerHTML = '<div class="empty">加载中…</div>';
+      try {
+        const res = await fetch(`/api/cases/${encodeURIComponent(state.kind)}/${encodeURIComponent(id)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          detail.innerHTML = `<div class="empty">${esc(data.error || "加载失败")}</div>`;
+          return;
+        }
+        renderCaseDetail(data);
+      } catch (e) {
+        detail.innerHTML = `<div class="empty">${esc(e)}</div>`;
+      }
+    }
+
+    function renderCaseDetail(data) {
+      const detail = document.getElementById("case-detail");
+      const st = data.status || "pending";
+      const process = data.process || [];
+      const effects = data.effects || [];
+      const processHtml = process.length
+        ? process.map((p) => {
+            const fail = p.live_ok === false || p.offline_ok === false;
+            const pending = p.live_ok == null && p.offline_ok == null && !p.emus_created && p.phase !== "encode" && p.phase !== "encode_guest" && p.phase !== "live_session_result";
+            const cls = fail ? "fail" : (pending && data.kind !== "dataset" ? "pending" : "");
+            const body = Object.entries(p)
+              .filter(([k]) => !["phase"].includes(k))
+              .map(([k, v]) => `<div><strong>${esc(k)}</strong>: ${esc(typeof v === "object" ? JSON.stringify(v) : v)}</div>`)
+              .join("");
+            return `<div class="tl-step ${cls}"><div class="k">${esc(p.phase || "step")}</div>${body}</div>`;
+          }).join("")
+        : '<div class="empty">无过程步骤</div>';
+
+      const effectsHtml = effects.length
+        ? effects.map((e) => {
+            let status = "pending";
+            if (e.hit === true || e.live_ok === true || e.offline_ok === true || e.ok === true) status = "pass";
+            if (e.hit === false || e.live_ok === false || e.offline_ok === false || e.ok === false) status = "fail";
+            const title = e.question || e.step_id || e.query_id || "effect";
+            const expect = e.expected != null ? e.expected : (e.expect ? JSON.stringify(e.expect) : "");
+            const got = e.retrieved != null ? e.retrieved : (e.detail ? JSON.stringify(e.detail) : "");
+            const errs = [].concat(e.offline_errors || [], e.live_errors || [], e.errors || []);
+            return `<div class="effect">
+              <div class="row" style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+                <div class="q">${esc(title)}</div>
+                <span class="badge ${status}">${status}</span>
+              </div>
+              <div class="meta">期望: ${esc(expect)}</div>
+              <div class="meta">实际/召回: ${esc(got || (e.ran || e.ran_live || e.ran_offline ? "(空)" : "尚未执行 live — 先跑 Live / OPC 全量"))}</div>
+              ${e.decision_path ? `<div class="meta">decision_path: ${esc(e.decision_path)}</div>` : ""}
+              ${e.emu_id ? `<div class="meta">emu_id: ${esc(e.emu_id)}</div>` : ""}
+              ${errs.length ? `<div class="meta">errors: ${esc(errs.join("; "))}</div>` : ""}
+            </div>`;
+          }).join("")
+        : '<div class="empty">无效果断言</div>';
+
+      detail.innerHTML = `
+        <div class="row" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+          <div>
+            <h3>${esc(data.title || data.id)}</h3>
+            <div class="desc" style="color:var(--muted);font-size:0.82rem">${esc(data.description || "")}</div>
+          </div>
+          <span class="badge ${st}">${st}</span>
+        </div>
+        <div class="meta" style="margin-top:8px;color:var(--muted);font-size:0.78rem">${esc(data.kind)} · ${esc(data.file || "")}</div>
+        <h4 style="margin:16px 0 6px;font-size:0.95rem">执行过程</h4>
+        <div class="timeline">${processHtml}</div>
+        <h4 style="margin:16px 0 6px;font-size:0.95rem">效果对照</h4>
+        <div class="effect-grid">${effectsHtml}</div>
+      `;
     }
 
     function appendLog(line) {
@@ -420,6 +657,12 @@
       renderStages(snap.stages || []);
       renderFindings((snap.opc && snap.opc.findings) || []);
       renderHeals((snap.opc && snap.opc.history) || []);
+      if (snap.catalog) {
+        state.catalog = snap.catalog;
+        renderCaseCounts(snap.catalog.counts);
+        renderCaseList();
+        if (state.selectedId) selectCase(state.selectedId);
+      }
       if (snap.opc && snap.opc.summary_md) {
         document.getElementById("summary").classList.remove("empty");
         document.getElementById("summary").textContent = snap.opc.summary_md;

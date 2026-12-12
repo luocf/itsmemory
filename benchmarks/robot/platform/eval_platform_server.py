@@ -28,6 +28,9 @@ import uvicorn
 
 ROOT = Path(__file__).resolve().parents[3]
 PLATFORM_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(PLATFORM_DIR))
+from case_catalog import build_catalog, get_case  # noqa: E402
+
 HTML_PATH = PLATFORM_DIR / "eval_platform.html"
 OUT_DIR = ROOT / "benchmarks" / "benchmark_results" / "robot"
 REPORT_PATH = OUT_DIR / "automock_report.json"
@@ -220,6 +223,8 @@ def build_snapshot() -> Dict[str, Any]:
         for p in sorted(OPC_DIR.glob("autopilot_*.json"), reverse=True)[:12]:
             packs.append({"name": p.name, "mtime": p.stat().st_mtime})
 
+    catalog = build_catalog(report if report else {})
+
     return {
         "server_time": _now(),
         "running": _state["running"],
@@ -232,6 +237,10 @@ def build_snapshot() -> Dict[str, Any]:
         "report_path": str(REPORT_PATH) if REPORT_PATH.is_file() else None,
         "stages": stage_cards,
         "raw_stages": stages,
+        "catalog": {
+            "counts": catalog.get("counts"),
+            "cases": catalog.get("cases"),
+        },
         "opc": {
             "passed": opc.get("passed"),
             "attempts": opc.get("attempts"),
@@ -284,6 +293,26 @@ async def opc_summary():
     if not OPC_SUMMARY.is_file():
         return JSONResponse({"error": "no summary"}, status_code=404)
     return {"markdown": OPC_SUMMARY.read_text(encoding="utf-8")}
+
+
+@app.get("/api/cases")
+async def api_cases(kind: Optional[str] = None):
+    """List test/eval cases (dataset / agent / sim_hil), merged with latest results."""
+    catalog = build_catalog(_load_json(REPORT_PATH) or {})
+    if kind:
+        if kind not in catalog["cases"]:
+            return JSONResponse({"error": f"unknown kind {kind}"}, status_code=400)
+        return {"kind": kind, "counts": catalog["counts"].get(kind), "cases": catalog["cases"][kind]}
+    return catalog
+
+
+@app.get("/api/cases/{kind}/{case_id}")
+async def api_case_detail(kind: str, case_id: str):
+    """Case definition + execution process + effects for UI drill-down."""
+    detail = get_case(kind, case_id, _load_json(REPORT_PATH) or {})
+    if not detail:
+        return JSONResponse({"error": "case not found"}, status_code=404)
+    return detail
 
 
 @app.post("/api/run")
