@@ -1,64 +1,235 @@
 #!/usr/bin/env python3
-"""Generate minimal robot MemStone fixtures under data/benchmarks/robot/."""
+"""Generate Robot MemStone fixtures under data/benchmarks/robot/.
+
+Suites absorb evaluation ideas from open-source memory systems:
+- home_recall / spatial_multihop  ← scene-graph style place-object memory
+- object_move_update              ← Graphiti-style fact supersede
+- preference_follow               ← Mem0/Letta preference continuity
+- multi_user_isolation            ← Mem0 user scopes
+- session_continuity              ← mission/session boundary
+- skill_hint_reuse                ← Voyager-like repeated task cue
+"""
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
+from typing import Any, Dict, List
+
+
+def _session(
+    session_id: str,
+    user_id: str,
+    events: List[Dict[str, Any]],
+    queries: List[Dict[str, Any]],
+    home_id: str = "home_demo",
+    robot_id: str = "robot_sim_01",
+) -> Dict[str, Any]:
+    return {
+        "session_id": session_id,
+        "user_id": user_id,
+        "home_id": home_id,
+        "robot_id": robot_id,
+        "events": events,
+        "queries": queries,
+    }
 
 
 def build_home_recall() -> dict:
     return {
         "suite": "robot_home_recall",
         "domain": "robot",
+        "inspired_by": ["Hydra", "ConceptGraphs"],
         "sessions": [
-            {
-                "session_id": "mission_morning_01",
-                "user_id": "alice",
-                "events": [
+            _session(
+                "mission_morning_01",
+                "alice",
+                [
                     {
-                        "context_id": "r1",
+                        "context_id": "hr_e1",
                         "raw_text": "把水杯放在厨房台面上",
                         "parsed_action": "PICK_PLACE",
                         "place_id": "home_kitchen",
                         "nearby_objects": ["水杯", "台面"],
                     },
                     {
-                        "context_id": "r2",
+                        "context_id": "hr_e2",
                         "raw_text": "遥控器放在茶几上",
                         "parsed_action": "PICK_PLACE",
                         "place_id": "home_living_room",
                         "nearby_objects": ["遥控器", "茶几"],
                     },
                     {
-                        "context_id": "r3",
+                        "context_id": "hr_e3",
                         "raw_text": "充电座在玄关",
                         "parsed_action": "OBJECT_LOCATE",
                         "place_id": "home_entry",
                         "nearby_objects": ["充电座"],
                     },
+                    {
+                        "context_id": "hr_e4",
+                        "raw_text": "药箱放在卫生间镜柜里",
+                        "parsed_action": "PICK_PLACE",
+                        "place_id": "home_bathroom",
+                        "nearby_objects": ["药箱", "镜柜"],
+                    },
+                    {
+                        "context_id": "hr_e5",
+                        "raw_text": "扫地机器人基站在阳台",
+                        "parsed_action": "OBJECT_LOCATE",
+                        "place_id": "home_balcony",
+                        "nearby_objects": ["基站"],
+                    },
+                    {
+                        "context_id": "hr_e6",
+                        "raw_text": "空气净化器放在卧室窗边",
+                        "parsed_action": "PICK_PLACE",
+                        "place_id": "home_bedroom",
+                        "nearby_objects": ["空气净化器"],
+                    },
+                    {
+                        "context_id": "hr_e7",
+                        "raw_text": "猫粮袋放在厨房储物柜下层",
+                        "parsed_action": "PICK_PLACE",
+                        "place_id": "home_kitchen",
+                        "nearby_objects": ["猫粮", "储物柜"],
+                    },
                 ],
-                "queries": [
+                [
+                    {"id": "q1", "question": "水杯在哪里", "expected": "厨房", "type": "object_locate"},
+                    {"id": "q2", "question": "遥控器放在哪", "expected": "茶几", "type": "object_locate"},
+                    {"id": "q3", "question": "充电座在哪", "expected": "玄关", "type": "object_locate"},
+                    {"id": "q4", "question": "药箱在哪", "expected": "卫生间", "type": "object_locate"},
+                    {"id": "q5", "question": "扫地机器人基站在哪", "expected": "阳台", "type": "object_locate"},
+                    {"id": "q6", "question": "空气净化器在哪", "expected": "卧室", "type": "object_locate"},
+                    {"id": "q7", "question": "猫粮在哪", "expected": "储物柜", "type": "object_locate"},
+                ],
+            )
+        ],
+    }
+
+
+def build_spatial_multihop() -> dict:
+    return {
+        "suite": "robot_spatial_multihop",
+        "domain": "robot",
+        "inspired_by": ["ConceptGraphs", "gbrain multi-hop"],
+        "sessions": [
+            _session(
+                "mission_spatial_01",
+                "alice",
+                [
+                    {
+                        "context_id": "sm_e1",
+                        "raw_text": "爸爸的眼镜放在书房书桌",
+                        "parsed_action": "PICK_PLACE",
+                        "place_id": "home_study",
+                        "nearby_objects": ["眼镜", "书桌"],
+                    },
+                    {
+                        "context_id": "sm_e2",
+                        "raw_text": "书房在二楼靠窗",
+                        "parsed_action": "OBJECT_LOCATE",
+                        "place_id": "home_study",
+                        "nearby_objects": ["书房"],
+                    },
+                    {
+                        "context_id": "sm_e3",
+                        "raw_text": "客人拖鞋放在玄关鞋柜",
+                        "parsed_action": "PICK_PLACE",
+                        "place_id": "home_entry",
+                        "nearby_objects": ["拖鞋", "鞋柜"],
+                    },
+                    {
+                        "context_id": "sm_e4",
+                        "raw_text": "儿童绘本放在客厅书架第二层",
+                        "parsed_action": "PICK_PLACE",
+                        "place_id": "home_living_room",
+                        "nearby_objects": ["绘本", "书架"],
+                    },
+                ],
+                [
                     {
                         "id": "q1",
-                        "question": "水杯在哪里",
-                        "expected": "厨房",
-                        "type": "object_locate",
+                        "question": "爸爸的眼镜在哪个房间",
+                        "expected": "书房",
+                        "type": "spatial_multihop",
                     },
                     {
                         "id": "q2",
-                        "question": "遥控器放在哪",
-                        "expected": "茶几",
-                        "type": "object_locate",
+                        "question": "客人拖鞋在哪",
+                        "expected": "玄关",
+                        "type": "spatial_multihop",
                     },
                     {
                         "id": "q3",
-                        "question": "充电座在哪",
-                        "expected": "玄关",
-                        "type": "object_locate",
+                        "question": "儿童绘本在哪",
+                        "expected": "书架",
+                        "type": "spatial_multihop",
                     },
                 ],
-            }
+            )
+        ],
+    }
+
+
+def build_object_move_update() -> dict:
+    return {
+        "suite": "robot_object_move_update",
+        "domain": "robot",
+        "inspired_by": ["Graphiti", "Zep timeline"],
+        "sessions": [
+            _session(
+                "mission_move_01",
+                "alice",
+                [
+                    {
+                        "context_id": "om_e1",
+                        "raw_text": "钥匙放在玄关托盘",
+                        "parsed_action": "PICK_PLACE",
+                        "place_id": "home_entry",
+                        "nearby_objects": ["钥匙", "托盘"],
+                    },
+                    {
+                        "context_id": "om_e2",
+                        "raw_text": "钥匙改放到卧室床头柜",
+                        "parsed_action": "PICK_PLACE",
+                        "place_id": "home_bedroom",
+                        "nearby_objects": ["钥匙", "床头柜"],
+                        "supersedes_hint": "om_e1",
+                    },
+                    {
+                        "context_id": "om_e3",
+                        "raw_text": "雨伞先挂在门口",
+                        "parsed_action": "PICK_PLACE",
+                        "place_id": "home_entry",
+                        "nearby_objects": ["雨伞"],
+                    },
+                    {
+                        "context_id": "om_e4",
+                        "raw_text": "雨伞已经放到阳台晾衣架",
+                        "parsed_action": "PICK_PLACE",
+                        "place_id": "home_balcony",
+                        "nearby_objects": ["雨伞", "晾衣架"],
+                        "supersedes_hint": "om_e3",
+                    },
+                ],
+                [
+                    {
+                        "id": "q1",
+                        "question": "钥匙现在在哪",
+                        "expected": "床头柜",
+                        "type": "knowledge_update",
+                    },
+                    {
+                        "id": "q2",
+                        "question": "雨伞现在在哪",
+                        "expected": "阳台",
+                        "type": "knowledge_update",
+                    },
+                ],
+            )
         ],
     }
 
@@ -67,41 +238,100 @@ def build_preference_follow() -> dict:
     return {
         "suite": "robot_preference_follow",
         "domain": "robot",
+        "inspired_by": ["Mem0", "Letta"],
         "sessions": [
-            {
-                "session_id": "mission_pref_01",
-                "user_id": "bob",
-                "events": [
+            _session(
+                "mission_pref_01",
+                "bob",
+                [
                     {
-                        "context_id": "p1",
+                        "context_id": "pf_e1",
                         "raw_text": "早上打招呼用中文，叫我小罗",
                         "parsed_action": "SOCIAL",
                         "place_id": "home_living_room",
                         "nearby_objects": [],
                     },
                     {
-                        "context_id": "p2",
+                        "context_id": "pf_e2",
                         "raw_text": "递东西时用双手",
                         "parsed_action": "HANDOVER",
                         "place_id": "home_living_room",
                         "nearby_objects": [],
                     },
+                    {
+                        "context_id": "pf_e3",
+                        "raw_text": "晚上把客厅灯调暗一些",
+                        "parsed_action": "SOCIAL",
+                        "place_id": "home_living_room",
+                        "nearby_objects": ["灯"],
+                    },
+                    {
+                        "context_id": "pf_e4",
+                        "raw_text": "不要主动播放大声音乐",
+                        "parsed_action": "SOCIAL",
+                        "place_id": "home_living_room",
+                        "nearby_objects": [],
+                    },
                 ],
-                "queries": [
+                [
+                    {"id": "q1", "question": "早上怎么打招呼", "expected": "中文", "type": "preference"},
+                    {"id": "q2", "question": "递东西要注意什么", "expected": "双手", "type": "preference"},
+                    {"id": "q3", "question": "晚上客厅灯光偏好", "expected": "暗", "type": "preference"},
+                    {"id": "q4", "question": "可以大声播放音乐吗", "expected": "不要", "type": "preference"},
+                ],
+            )
+        ],
+    }
+
+
+def build_multi_user_isolation() -> dict:
+    return {
+        "suite": "robot_multi_user_isolation",
+        "domain": "robot",
+        "inspired_by": ["Mem0 scopes"],
+        "sessions": [
+            _session(
+                "mission_user_a",
+                "alice",
+                [
+                    {
+                        "context_id": "mu_a1",
+                        "raw_text": "我喜欢绿茶",
+                        "parsed_action": "SOCIAL",
+                        "place_id": "home_kitchen",
+                        "nearby_objects": ["绿茶"],
+                    }
+                ],
+                [
                     {
                         "id": "q1",
-                        "question": "早上怎么打招呼",
-                        "expected": "中文",
+                        "question": "我喜欢什么茶",
+                        "expected": "绿茶",
                         "type": "preference",
-                    },
-                    {
-                        "id": "q2",
-                        "question": "递东西要注意什么",
-                        "expected": "双手",
-                        "type": "preference",
-                    },
+                    }
                 ],
-            }
+            ),
+            _session(
+                "mission_user_b",
+                "bob",
+                [
+                    {
+                        "context_id": "mu_b1",
+                        "raw_text": "我喜欢咖啡",
+                        "parsed_action": "SOCIAL",
+                        "place_id": "home_kitchen",
+                        "nearby_objects": ["咖啡"],
+                    }
+                ],
+                [
+                    {
+                        "id": "q1",
+                        "question": "我喜欢喝什么",
+                        "expected": "咖啡",
+                        "type": "preference",
+                    }
+                ],
+            ),
         ],
     }
 
@@ -110,51 +340,154 @@ def build_session_continuity() -> dict:
     return {
         "suite": "robot_session_continuity",
         "domain": "robot",
+        "inspired_by": ["Letta session", "gbrain episode"],
         "sessions": [
-            {
-                "session_id": "mission_clean_01",
-                "user_id": "carol",
-                "events": [
+            _session(
+                "mission_clean_01",
+                "carol",
+                [
                     {
-                        "context_id": "c1",
+                        "context_id": "sc_e1",
                         "raw_text": "开始清理客厅地板",
                         "parsed_action": "CLEANING",
                         "place_id": "home_living_room",
                         "nearby_objects": ["地板"],
                     },
                     {
-                        "context_id": "c2",
-                        "raw_text": "客厅清理暂停，去厨房",
+                        "context_id": "sc_e2",
+                        "raw_text": "客厅清理暂停，去厨房取抹布",
                         "parsed_action": "NAVIGATE_TO",
                         "place_id": "home_kitchen",
-                        "nearby_objects": [],
+                        "nearby_objects": ["抹布"],
+                    },
+                    {
+                        "context_id": "sc_e3",
+                        "raw_text": "抹布已经拿到，准备回客厅继续",
+                        "parsed_action": "NAVIGATE_TO",
+                        "place_id": "home_living_room",
+                        "nearby_objects": ["抹布"],
                     },
                 ],
-                "queries": [
+                [
                     {
                         "id": "q1",
                         "question": "刚才在清理什么",
                         "expected": "客厅",
                         "type": "session_recall",
-                    }
+                    },
+                    {
+                        "id": "q2",
+                        "question": "去厨房取了什么",
+                        "expected": "抹布",
+                        "type": "session_recall",
+                    },
                 ],
-            }
+            )
         ],
     }
 
 
-def main() -> None:
-    out = Path(__file__).resolve().parents[2] / "data" / "benchmarks" / "robot"
-    out.mkdir(parents=True, exist_ok=True)
-    files = {
-        "home_recall.json": build_home_recall(),
-        "preference_follow.json": build_preference_follow(),
-        "session_continuity.json": build_session_continuity(),
+def build_skill_hint_reuse() -> dict:
+    return {
+        "suite": "robot_skill_hint_reuse",
+        "domain": "robot",
+        "inspired_by": ["Voyager", "KnowRob recipes"],
+        "sessions": [
+            _session(
+                "mission_skill_01",
+                "dave",
+                [
+                    {
+                        "context_id": "sk_e1",
+                        "raw_text": "递水杯时先确认杯把朝向用户右手",
+                        "parsed_action": "HANDOVER",
+                        "place_id": "home_living_room",
+                        "nearby_objects": ["水杯"],
+                    },
+                    {
+                        "context_id": "sk_e2",
+                        "raw_text": "上次递水杯成功，继续右手杯把朝向",
+                        "parsed_action": "HANDOVER",
+                        "place_id": "home_living_room",
+                        "nearby_objects": ["水杯"],
+                    },
+                    {
+                        "context_id": "sk_e3",
+                        "raw_text": "开门前先减速并语音提示正在开门",
+                        "parsed_action": "NAVIGATE_TO",
+                        "place_id": "home_entry",
+                        "nearby_objects": ["门"],
+                    },
+                ],
+                [
+                    {
+                        "id": "q1",
+                        "question": "递水杯要注意什么",
+                        "expected": "右手",
+                        "type": "skill_hint",
+                    },
+                    {
+                        "id": "q2",
+                        "question": "开门前要做什么",
+                        "expected": "减速",
+                        "type": "skill_hint",
+                    },
+                ],
+            )
+        ],
     }
-    for name, data in files.items():
-        path = out / name
+
+
+SUITE_BUILDERS = {
+    "home_recall.json": build_home_recall,
+    "spatial_multihop.json": build_spatial_multihop,
+    "object_move_update.json": build_object_move_update,
+    "preference_follow.json": build_preference_follow,
+    "multi_user_isolation.json": build_multi_user_isolation,
+    "session_continuity.json": build_session_continuity,
+    "skill_hint_reuse.json": build_skill_hint_reuse,
+}
+
+
+def scale_suite(data: dict, copies: int) -> dict:
+    """Duplicate sessions with suffix for light load testing."""
+    if copies <= 1:
+        return data
+    base_sessions = data.get("sessions") or []
+    scaled = []
+    for i in range(copies):
+        for session in base_sessions:
+            s = json.loads(json.dumps(session))
+            s["session_id"] = f"{s['session_id']}_x{i}"
+            for ev in s.get("events") or []:
+                ev["context_id"] = f"{ev['context_id']}_x{i}"
+            for q in s.get("queries") or []:
+                q["id"] = f"{q['id']}_x{i}"
+            scaled.append(s)
+    out = dict(data)
+    out["sessions"] = scaled
+    out["scaled_copies"] = copies
+    return out
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate robot MemStone datasets")
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=Path(__file__).resolve().parents[2] / "data" / "benchmarks" / "robot",
+    )
+    parser.add_argument("--scale", type=int, default=1, help="Duplicate sessions N times")
+    args = parser.parse_args()
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    for name, builder in SUITE_BUILDERS.items():
+        data = scale_suite(builder(), max(1, args.scale))
+        path = args.out / name
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"wrote {path}")
+        n_q = sum(len(s.get("queries") or []) for s in data["sessions"])
+        n_e = sum(len(s.get("events") or []) for s in data["sessions"])
+        print(f"wrote {path} (events={n_e}, queries={n_q})")
 
 
 if __name__ == "__main__":

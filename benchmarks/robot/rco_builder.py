@@ -8,18 +8,40 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 
+from pathlib import Path
+
+
+def _load_action_map() -> Dict[str, str]:
+    """Prefer config/profiles/robot_actions.json; fall back to built-in map."""
+    default = {
+        "NAVIGATE_TO": "NAVIGATION",
+        "PICK_PLACE": "ITEM_PLACEMENT",
+        "HANDOVER": "VOICE_COMMAND",
+        "PREFERENCE_QUERY": "VOICE_COMMAND",
+        "OBJECT_LOCATE": "VOICE_COMMAND",
+        "CLEANING": "VOICE_COMMAND",
+        "CHARGE": "SYSTEM_ALERT",
+        "SOCIAL": "VOICE_COMMAND",
+        "VOICE_COMMAND": "VOICE_COMMAND",
+        "EMERGENCY_STOP": "SYSTEM_ALERT",
+    }
+    profile = Path(__file__).resolve().parents[2] / "config" / "profiles" / "robot_actions.json"
+    if not profile.is_file():
+        return default
+    try:
+        data = json.loads(profile.read_text(encoding="utf-8"))
+        for item in data.get("actions") or []:
+            aid = item.get("id")
+            mapped = item.get("maps_to")
+            if aid and mapped:
+                default[str(aid)] = str(mapped)
+    except (OSError, json.JSONDecodeError):
+        pass
+    return default
+
+
 # R0: map robot actions onto existing ParsedAction strings the C++ validator accepts.
-ACTION_MAP = {
-    "NAVIGATE_TO": "NAVIGATION",
-    "PICK_PLACE": "ITEM_PLACEMENT",
-    "HANDOVER": "VOICE_COMMAND",
-    "PREFERENCE_QUERY": "VOICE_COMMAND",
-    "OBJECT_LOCATE": "VOICE_COMMAND",
-    "CLEANING": "VOICE_COMMAND",
-    "CHARGE": "SYSTEM_ALERT",
-    "SOCIAL": "VOICE_COMMAND",
-    "VOICE_COMMAND": "VOICE_COMMAND",
-}
+ACTION_MAP = _load_action_map()
 
 
 def build_rco(

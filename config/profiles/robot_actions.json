@@ -1,0 +1,20 @@
+{
+  "domain": "robot",
+  "version": "0.1",
+  "inspired_by": ["KnowRob", "Voyager", "CRAM"],
+  "actions": [
+    {"id": "NAVIGATE_TO", "maps_to": "NAVIGATION", "attention_fields": ["place_id", "map_id"]},
+    {"id": "PICK_PLACE", "maps_to": "ITEM_PLACEMENT", "attention_fields": ["place_id", "nearby_objects"]},
+    {"id": "HANDOVER", "maps_to": "VOICE_COMMAND", "attention_fields": ["human_count", "nearby_objects"]},
+    {"id": "OBJECT_LOCATE", "maps_to": "VOICE_COMMAND", "attention_fields": ["place_id", "nearby_objects"]},
+    {"id": "CLEANING", "maps_to": "VOICE_COMMAND", "attention_fields": ["place_id"]},
+    {"id": "CHARGE", "maps_to": "SYSTEM_ALERT", "attention_fields": ["battery_pct", "place_id"]},
+    {"id": "SOCIAL", "maps_to": "VOICE_COMMAND", "attention_fields": ["user_id", "place_id"]},
+    {"id": "PREFERENCE_QUERY", "maps_to": "VOICE_COMMAND", "attention_fields": ["user_id"]},
+    {"id": "EMERGENCY_STOP", "maps_to": "SYSTEM_ALERT", "attention_fields": ["emergency_stop"]}
+  ],
+  "safety": {
+    "memory_emits_motion": false,
+    "require_planner_gate": true
+  }
+}

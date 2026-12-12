@@ -33,7 +33,7 @@
 
 | 阶段 | 范围 | 验收 | 状态 |
 |------|------|------|------|
-| **R0** | PlatformAdapter、Robot-UCO v0、robot 配置、测试脚手架与 CI | 冒烟：构建 + robot 单元/契约测试绿 | 🔶 进行中（本分支） |
+| **R0** | PlatformAdapter、Robot-UCO v0、robot 配置、automock 测试平台与扩展数据集 | 冒烟：构建 + offline automock 绿 | ✅（本分支） |
 | **R1** | ParsedAction/Scene 机器人本体、AttentionGate 外置、画像角色迁移 | 家居对话/任务小集 `--disable-fallback` 可跑 | 📋 |
 | **R2** | Place/Object 空间记忆、VMU v2、GraphBoost 空间边 | 「东西在哪」类 case 稳定 | 📋 |
 | **R3** | 安全合规（机器人）、多租户 home/robot_id、proto v2 Session API | 审计可追溯 + nightly | 📋 |
@@ -62,6 +62,9 @@ scripts/run_robot_tests.sh  # 一键自动化入口
 - [x] `PlatformAdapter` + `DefaultRobotAdapter`
 - [x] `neuromem_robot.conf` + Robot-UCO schema
 - [x] `benchmarks/robot/` 数据集生成、适配器、runner
+- [x] `benchmarks/robot/automock/` 自动化测试平台（lint/gates/JUnit）
+- [x] 扩展 7 套机器人 fixture + `robot_actions.json`
+- [x] 开源融合调研 [18-OpenSource-Memory-Fusion.md](./18-OpenSource-Memory-Fusion.md)
 - [x] `scripts/run_robot_tests.sh` + GitHub Actions 工作流
 
 ---

@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""
+Robot MemStone automated test platform (automock).
+
+Stages:
+  1) generate datasets
+  2) RCO/UCO contract checks
+  3) dataset lint + gate thresholds
+  4) optional live gRPC E2E
+  5) JSON + JUnit reports
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import socket
+import sys
+import time
+from pathlib import Path
+from typing import Any, Dict, List
+
+ROOT = Path(__file__).resolve().parents[3]
+ROBOT = Path(__file__).resolve().parents[1]
+AUTO = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROBOT))
+sys.path.insert(0, str(ROBOT.parent))
+sys.path.insert(0, str(AUTO))
+
+from dataset_lint import lint_dir  # noqa: E402
+from generate_robot_datasets import main as generate_main  # noqa: E402
+from junit_report import write_junit  # noqa: E402
+from rco_builder import ACTION_MAP, build_rco, rco_to_uco_json, validate_rco_required  # noqa: E402
+
+DATA_DIR = ROOT / "data" / "benchmarks" / "robot"
+OUT_DIR = ROOT / "benchmarks" / "benchmark_results" / "robot"
+GATES_PATH = AUTO / "gates.yaml"
+ACTIONS_PATH = ROOT / "config" / "profiles" / "robot_actions.json"
+
+
+def load_gates() -> Dict[str, Any]:
+    # Minimal YAML subset loader (avoid PyYAML dependency): key: value and nested by indent 2.
+    text = GATES_PATH.read_text(encoding="utf-8")
+    root: Dict[str, Any] = {}
+    stack: List[tuple[int, Dict[str, Any]]] = [(0, root)]
+    for raw in text.splitlines():
+        line = raw.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        key, _, val = line.strip().partition(":")
+        key = key.strip()
+        val = val.strip()
+        while stack and indent < stack[-1][0]:
+            stack.pop()
+        cur = stack[-1][1]
+        if val == "":
+            nxt: Dict[str, Any] = {}
+            cur[key] = nxt
+            stack.append((indent + 2, nxt))
+        else:
+            if val.lower() in ("true", "false"):
+                cur[key] = val.lower() == "true"
+            else:
+                try:
+                    if "." in val:
+                        cur[key] = float(val)
+                    else:
+                        cur[key] = int(val)
+                except ValueError:
+                    cur[key] = val.strip('"').strip("'")
+    return root
+
+
+def port_open(host: str, port: int) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=0.5):
+            return True
+    except OSError:
+        return False
+
+
+def stage_generate(scale: int) -> Dict[str, Any]:
+    sys.argv = ["generate_robot_datasets.py", "--out", str(DATA_DIR), "--scale", str(scale)]
+    generate_main()
+    files = list(DATA_DIR.glob("*.json"))
+    return {"passed": len(files) > 0, "files": len(files)}
+
+
+def stage_contracts() -> Dict[str, Any]:
+    rco = build_rco(
+        context_id="auto_contract_1",
+        session_id="session_automock",
+        user_id="alice",
+        raw_text="把钥匙放在玄关托盘",
+        parsed_action="PICK_PLACE",
+        place_id="home_entry",
+        nearby_objects=["钥匙", "托盘"],
+        home_id="home_demo",
+        robot_id="robot_sim_01",
+    )
+    errors = validate_rco_required(rco)
+    uco = json.loads(rco_to_uco_json(rco))
+    action_profile = json.loads(ACTIONS_PATH.read_text(encoding="utf-8"))
+    profile_ids = {a["id"] for a in action_profile.get("actions", [])}
+    checks = {
+        "rco_valid": not errors,
+        "trip_chain_mapped": uco.get("trip_chain_id") == "session_automock",
+        "place_as_geo_cluster": uco.get("environment", {}).get("location", {}).get("geo_cluster")
+        == "home_entry",
+        "domain_extension": (uco.get("oem_extensions") or {}).get("domain") == "robot",
+        "action_map_covers_pick_place": "PICK_PLACE" in ACTION_MAP,
+        "action_profile_loaded": "PICK_PLACE" in profile_ids,
+        "safety_no_motion": action_profile.get("safety", {}).get("memory_emits_motion") is False,
+    }
+    return {"passed": all(checks.values()), "checks": checks, "rco_errors": errors}
+
+
+def stage_lint(gates: Dict[str, Any]) -> Dict[str, Any]:
+    ok, stats = lint_dir(DATA_DIR)
+    off = gates.get("offline", {})
+    gate_ok = (
+        ok
+        and stats["files"] >= int(off.get("min_fixture_suites", 1))
+        and stats["total_queries"] >= int(off.get("min_total_queries", 1))
+        and stats["total_events"] >= int(off.get("min_total_events", 1))
+    )
+    return {
+        "passed": gate_ok,
+        "lint_ok": ok,
+        "stats": stats,
+        "thresholds": {
+            "min_fixture_suites": off.get("min_fixture_suites"),
+            "min_total_queries": off.get("min_total_queries"),
+            "min_total_events": off.get("min_total_events"),
+        },
+    }
+
+
+def stage_live(endpoint: str, disable_fallback: bool, gates: Dict[str, Any]) -> Dict[str, Any]:
+    host, port_s = endpoint.split(":")
+    if not port_open(host, int(port_s)):
+        return {"passed": True, "skipped": True, "reason": f"no listener on {endpoint}"}
+
+    from neuromem_client import NeuroMemClient
+    from robot_adapter import RobotMemStoneAdapter
+
+    client = NeuroMemClient(endpoint=endpoint, allow_fallback=not disable_fallback)
+    adapter = RobotMemStoneAdapter(client)
+    suites: Dict[str, Any] = {}
+    total_created = 0
+    total_events = 0
+    for path in sorted(DATA_DIR.glob("*.json")):
+        dataset = json.loads(path.read_text(encoding="utf-8"))
+        result = adapter.run_suite(dataset)
+        suites[path.name] = result
+        for s in result.get("sessions") or []:
+            total_created += int(s.get("emus_created") or 0)
+            # approximate events from details length is wrong; recount from dataset
+        for session in dataset.get("sessions") or []:
+            total_events += len(session.get("events") or [])
+    client.close()
+
+    scores = [float(v.get("overall_score") or 0.0) for v in suites.values()]
+    mean = sum(scores) / max(len(scores), 1)
+    live_gates = gates.get("live", {})
+    ratio = (total_created / total_events) if total_events else 0.0
+    passed = mean >= float(live_gates.get("min_mean_score", 0.0)) and ratio >= float(
+        live_gates.get("min_emus_created_ratio", 0.0)
+    )
+    return {
+        "passed": passed,
+        "skipped": False,
+        "endpoint": endpoint,
+        "disable_fallback": disable_fallback,
+        "mean_score": mean,
+        "emus_created": total_created,
+        "events": total_events,
+        "emus_created_ratio": ratio,
+        "suites": suites,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Robot MemStone automock platform")
+    parser.add_argument("--endpoint", default="localhost:50051")
+    parser.add_argument("--offline-only", action="store_true")
+    parser.add_argument("--live", action="store_true", help="Require live stage (fail if no server)")
+    parser.add_argument("--allow-fallback", action="store_true")
+    parser.add_argument("--scale", type=int, default=1)
+    parser.add_argument("--output-dir", type=Path, default=OUT_DIR)
+    args = parser.parse_args()
+
+    gates = load_gates()
+    cases: List[Dict[str, Any]] = []
+    report: Dict[str, Any] = {
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "platform": "robot-automock",
+        "fusion_doc": "docs/robot/18-OpenSource-Memory-Fusion.md",
+        "stages": {},
+    }
+
+    gen = stage_generate(args.scale)
+    report["stages"]["generate"] = gen
+    cases.append({"name": "generate_datasets", "passed": gen["passed"], "message": str(gen)})
+
+    contracts = stage_contracts()
+    report["stages"]["contracts"] = contracts
+    cases.append(
+        {
+            "name": "rco_uco_contracts",
+            "passed": contracts["passed"],
+            "message": json.dumps(contracts.get("checks"), ensure_ascii=False),
+        }
+    )
+
+    lint = stage_lint(gates)
+    report["stages"]["dataset_lint"] = lint
+    cases.append(
+        {
+            "name": "dataset_lint_gates",
+            "passed": lint["passed"],
+            "message": json.dumps(lint.get("stats"), ensure_ascii=False),
+        }
+    )
+
+    offline_ok = gen["passed"] and contracts["passed"] and lint["passed"]
+    report["offline_passed"] = offline_ok
+
+    if not args.offline_only:
+        live = stage_live(args.endpoint, disable_fallback=not args.allow_fallback, gates=gates)
+        report["stages"]["live"] = live
+        if live.get("skipped"):
+            cases.append(
+                {
+                    "name": "live_grpc",
+                    "passed": not args.live,
+                    "message": live.get("reason", "skipped"),
+                }
+            )
+            if args.live:
+                offline_ok = False
+        else:
+            cases.append(
+                {
+                    "name": "live_grpc",
+                    "passed": live.get("passed", False),
+                    "message": f"mean={live.get('mean_score')} ratio={live.get('emus_created_ratio')}",
+                }
+            )
+            if not live.get("passed"):
+                offline_ok = False
+
+    report["passed"] = offline_ok
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    json_path = args.output_dir / "automock_report.json"
+    junit_path = args.output_dir / "junit.xml"
+    json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    write_junit(junit_path, "robot-automock", cases)
+
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    print(f"\nWrote {json_path}")
+    print(f"Wrote {junit_path}")
+    return 0 if report["passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

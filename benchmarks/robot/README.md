@@ -1,28 +1,59 @@
-# Robot MemStone 测试集（R0）
+# Robot MemStone 自动化测试平台
 
-## 快速开始
+## 一键入口
 
 ```bash
-# 仅契约 + fixture（无需服务）
-python3 benchmarks/robot/run_robot_suite.py --offline-only
-
-# 或一键脚本
-./scripts/run_robot_tests.sh
+./scripts/run_robot_tests.sh offline   # 契约 + 数据集 lint + 门禁（默认）
+./scripts/run_robot_tests.sh live      # 要求 gRPC 服务在线
+./scripts/run_robot_tests.sh all       # offline，若 :50051 可用再 live
 ```
 
-## 服务端原生（可选）
+或直接：
+
+```bash
+python3 benchmarks/robot/automock/run_automock.py --offline-only
+```
+
+## 平台结构
+
+| 路径 | 作用 |
+|------|------|
+| `automock/run_automock.py` | 总控：生成→契约→lint→可选 live→JSON/JUnit |
+| `automock/gates.yaml` | 门禁阈值 |
+| `automock/dataset_lint.py` | fixture 完整性检查 |
+| `generate_robot_datasets.py` | 扩展测试集生成 |
+| `rco_builder.py` | Robot-UCO ↔ 座舱 UCO 桥 |
+| `robot_adapter.py` | 评测适配器 |
+| `../../config/profiles/robot_actions.json` | 动作本体（KnowRob/Voyager 启发） |
+
+报告：
+
+- `benchmarks/benchmark_results/robot/automock_report.json`
+- `benchmarks/benchmark_results/robot/junit.xml`
+
+## 测试集（自动生成）
+
+| Suite | 灵感来源 | 测什么 |
+|-------|----------|--------|
+| `home_recall` | Hydra / ConceptGraphs | 物品-地点回忆 |
+| `spatial_multihop` | 场景图多跳 | 关系推理 |
+| `object_move_update` | Graphiti / Zep | 位置事实更新 |
+| `preference_follow` | Mem0 / Letta | 交互偏好 |
+| `multi_user_isolation` | Mem0 scopes | 用户隔离 |
+| `session_continuity` | Letta session | 任务会话连续 |
+| `skill_hint_reuse` | Voyager / KnowRob | 技能提示复用 |
+
+扩量：
+
+```bash
+python3 benchmarks/robot/generate_robot_datasets.py --scale 3
+```
+
+## 服务端 live
 
 ```bash
 ./build/neuromem_server -c config/neuromem_robot.conf -a robot
-python3 benchmarks/robot/run_robot_suite.py --endpoint localhost:50051 --disable-fallback
+python3 benchmarks/robot/automock/run_automock.py --live
 ```
 
-## 套件
-
-| 文件 | 目的 |
-|------|------|
-| `home_recall.json` | 物品位置回忆 |
-| `preference_follow.json` | 交互偏好 |
-| `session_continuity.json` | 任务会话连续 |
-
-报告输出：`benchmarks/benchmark_results/robot/robot_suite_report.json`
+融合调研见：`docs/robot/18-OpenSource-Memory-Fusion.md`

@@ -22,7 +22,13 @@ class RobotMemStoneAdapter:
         self.emu_ids.clear()
         self.client.on_trip_start(session_id, self.user_id)
 
-    def ingest_events(self, session_id: str, events: List[Dict[str, Any]]) -> int:
+    def ingest_events(
+        self,
+        session_id: str,
+        events: List[Dict[str, Any]],
+        home_id: str = "home_demo",
+        robot_id: str = "robot_sim_01",
+    ) -> int:
         created = 0
         for ev in events:
             rco = build_rco(
@@ -33,6 +39,8 @@ class RobotMemStoneAdapter:
                 parsed_action=ev.get("parsed_action", "VOICE_COMMAND"),
                 place_id=ev.get("place_id", "home_living_room"),
                 nearby_objects=ev.get("nearby_objects"),
+                home_id=home_id,
+                robot_id=robot_id,
             )
             errs = validate_rco_required(rco)
             if errs:
@@ -84,7 +92,12 @@ class RobotMemStoneAdapter:
             uid = session.get("user_id", self.user_id)
             self.user_id = uid
             self.reset(sid)
-            created = self.ingest_events(sid, session.get("events", []))
+            created = self.ingest_events(
+                sid,
+                session.get("events", []),
+                home_id=session.get("home_id", "home_demo"),
+                robot_id=session.get("robot_id", "robot_sim_01"),
+            )
             eval_result = self.evaluate_queries(session.get("queries", []))
             session_scores.append(
                 {

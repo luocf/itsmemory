@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Robot MemStone automated entry (R0)
+# Robot MemStone automated test platform entry
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -10,25 +10,41 @@ if [[ ! -x "$PYTHON" ]]; then
   PYTHON="${PYTHON3:-python3}"
 fi
 
-echo "[robot] offline contracts + fixtures"
-"$PYTHON" benchmarks/robot/run_robot_suite.py --offline-only
+MODE="${1:-offline}"  # offline | live | all
 
-# Optional: build platform unit test if build tree exists
+echo "[robot-automock] mode=${MODE}"
+
+case "$MODE" in
+  offline)
+    "$PYTHON" benchmarks/robot/automock/run_automock.py --offline-only --scale 1
+    ;;
+  live)
+    "$PYTHON" benchmarks/robot/automock/run_automock.py --live --scale 1
+    ;;
+  all)
+    "$PYTHON" benchmarks/robot/automock/run_automock.py --scale 1
+    if nc -z 127.0.0.1 50051 2>/dev/null; then
+      "$PYTHON" benchmarks/robot/automock/run_automock.py --live --scale 1
+    else
+      echo "[robot-automock] server not on :50051 — live skipped after offline"
+    fi
+    ;;
+  *)
+    echo "Usage: $0 [offline|live|all]"
+    exit 2
+    ;;
+esac
+
+# Optional C++ unit smoke
 if [[ -d build ]]; then
-  if cmake --build build --target test_platform_adapter -j8 2>/dev/null; then
-    echo "[robot] C++ platform_adapter unit tests"
-    ./build/test/test_platform_adapter || ./build/test_platform_adapter
-  else
-    echo "[robot] skip C++ unit test (target not configured yet — reconfigure with -DNEUROMEM_BUILD_TESTS=ON)"
+  if cmake --build build --target test_platform_adapter -j8 >/dev/null 2>&1; then
+    echo "[robot-automock] C++ platform_adapter"
+    if [[ -x ./build/test/test_platform_adapter ]]; then
+      ./build/test/test_platform_adapter
+    elif [[ -x ./build/test_platform_adapter ]]; then
+      ./build/test_platform_adapter
+    fi
   fi
 fi
 
-# Live gRPC if server already listening
-if nc -z 127.0.0.1 50051 2>/dev/null; then
-  echo "[robot] live gRPC suite on :50051"
-  "$PYTHON" benchmarks/robot/run_robot_suite.py --endpoint localhost:50051 --disable-fallback
-else
-  echo "[robot] no server on :50051 — live suite skipped (offline passed)"
-fi
-
-echo "[robot] done"
+echo "[robot-automock] done"

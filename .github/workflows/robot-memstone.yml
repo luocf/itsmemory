@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  robot-offline:
+  robot-automock-offline:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,18 +17,19 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Offline robot suite
+      - name: Run automock offline platform
         run: |
-          python3 benchmarks/robot/generate_robot_datasets.py
-          python3 benchmarks/robot/run_robot_suite.py --offline-only
+          python3 benchmarks/robot/automock/run_automock.py --offline-only --scale 1
 
-      - name: Upload report
+      - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: robot-suite-report
-          path: benchmarks/benchmark_results/robot/robot_suite_report.json
-          if-no-files-found: ignore
+          name: robot-automock-report
+          path: |
+            benchmarks/benchmark_results/robot/automock_report.json
+            benchmarks/benchmark_results/robot/junit.xml
+          if-no-files-found: warn
 
   robot-cpp-smoke:
     runs-on: ubuntu-latest

@@ -1,0 +1,23 @@
+# Robot MemStone automated gate thresholds (R0/R1)
+version: 1
+domain: robot
+
+offline:
+  require_rco_valid: true
+  require_fixtures: true
+  require_dataset_lint: true
+  min_fixture_suites: 7
+  min_total_queries: 20
+  min_total_events: 25
+
+live:
+  enabled_by_default: false
+  require_server: true
+  disable_fallback: true
+  # Raise in R1 once server ingest is stable for robot fixtures
+  min_mean_score: 0.35
+  min_emus_created_ratio: 0.5
+
+report:
+  junit_path: benchmarks/benchmark_results/robot/junit.xml
+  json_path: benchmarks/benchmark_results/robot/automock_report.json
