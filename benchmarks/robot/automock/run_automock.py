@@ -33,6 +33,8 @@ from dialogue_agent import run_live_suite, run_offline_suite  # noqa: E402
 from generate_robot_datasets import main as generate_main  # noqa: E402
 from junit_report import write_junit  # noqa: E402
 from rco_builder import ACTION_MAP, build_rco, rco_to_uco_json, validate_rco_required  # noqa: E402
+from sim_hil import run_live_suite as run_sim_hil_live  # noqa: E402
+from sim_hil import run_offline_suite as run_sim_hil_offline  # noqa: E402
 from tenant_policy import scoped_user_id  # noqa: E402
 
 DATA_DIR = ROOT / "data" / "benchmarks" / "robot"
@@ -202,6 +204,10 @@ def stage_contracts() -> Dict[str, Any]:
     checks["dialogue_agent_module"] = (AUTO / "dialogue_agent.py").is_file()
     agent_scenarios = list((AUTO / "agent_scenarios").glob("*.json"))
     checks["agent_scenarios_present"] = len(agent_scenarios) >= 3
+    checks["sim_hil_module"] = (AUTO / "sim_hil.py").is_file()
+    checks["sim_hil_missions_present"] = len(list((AUTO / "sim_hil_missions").glob("*.json"))) >= 1
+    checks["sim_hil_doc"] = (ROOT / "docs" / "robot" / "24-Sim-HIL-Integration.md").is_file()
+    checks["sim_hil_runner_script"] = (ROOT / "scripts" / "run_robot_sim_hil.sh").is_file()
     persist_rco = build_rco(
         context_id="persist_probe",
         session_id="s_persist",
@@ -239,6 +245,20 @@ def stage_agent_harness(gates: Dict[str, Any]) -> Dict[str, Any]:
         "count_ok": count_ok,
         "min_scenarios": min_sc,
         "decision_path_asserts_ok": dp_ok,
+        "offline": offline,
+    }
+
+
+def stage_sim_hil(gates: Dict[str, Any]) -> Dict[str, Any]:
+    offline = run_sim_hil_offline()
+    sh = gates.get("sim_hil", {})
+    min_m = int(sh.get("min_missions", 1))
+    count_ok = int(offline.get("mission_count") or 0) >= min_m
+    passed = bool(offline.get("passed")) and count_ok
+    return {
+        "passed": passed,
+        "count_ok": count_ok,
+        "min_missions": min_m,
         "offline": offline,
     }
 
@@ -289,6 +309,7 @@ def stage_live(endpoint: str, disable_fallback: bool, gates: Dict[str, Any]) -> 
             total_events += len(session.get("guest_events") or [])
 
     agent_live = run_live_suite(client)
+    sim_hil_live = run_sim_hil_live(client)
     client.close()
 
     scores = [float(v.get("overall_score") or 0.0) for v in suites.values()]
@@ -296,11 +317,14 @@ def stage_live(endpoint: str, disable_fallback: bool, gates: Dict[str, Any]) -> 
     live_gates = gates.get("live", {})
     ratio = (total_created / total_events) if total_events else 0.0
     require_agent = bool(live_gates.get("require_agent_harness", True))
+    require_hil = bool(live_gates.get("require_sim_hil", True))
     agent_ok = bool(agent_live.get("passed")) if require_agent else True
+    hil_ok = bool(sim_hil_live.get("passed")) if require_hil else True
     passed = (
         mean >= float(live_gates.get("min_mean_score", 0.0))
         and ratio >= float(live_gates.get("min_emus_created_ratio", 0.0))
         and agent_ok
+        and hil_ok
     )
     return {
         "passed": passed,
@@ -314,6 +338,8 @@ def stage_live(endpoint: str, disable_fallback: bool, gates: Dict[str, Any]) -> 
         "suites": suites,
         "agent_harness": agent_live,
         "agent_harness_passed": agent_ok,
+        "sim_hil": sim_hil_live,
+        "sim_hil_passed": hil_ok,
     }
 
 
@@ -376,7 +402,29 @@ def main() -> int:
         }
     )
 
-    offline_ok = gen["passed"] and contracts["passed"] and lint["passed"] and agent["passed"]
+    hil = stage_sim_hil(gates)
+    report["stages"]["sim_hil"] = hil
+    cases.append(
+        {
+            "name": "sim_hil_missions",
+            "passed": hil["passed"],
+            "message": json.dumps(
+                {
+                    "mission_count": (hil.get("offline") or {}).get("mission_count"),
+                    "min_missions": hil.get("min_missions"),
+                },
+                ensure_ascii=False,
+            ),
+        }
+    )
+
+    offline_ok = (
+        gen["passed"]
+        and contracts["passed"]
+        and lint["passed"]
+        and agent["passed"]
+        and hil["passed"]
+    )
     report["offline_passed"] = offline_ok
 
     if not args.offline_only:

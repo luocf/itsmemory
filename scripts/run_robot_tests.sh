@@ -10,7 +10,7 @@ if [[ ! -x "$PYTHON" ]]; then
   PYTHON="${PYTHON3:-python3}"
 fi
 
-MODE="${1:-offline}"  # offline | live | all
+MODE="${1:-offline}"  # offline | live | all | sim-hil
 
 echo "[robot-automock] mode=${MODE}"
 
@@ -21,16 +21,21 @@ case "$MODE" in
   live)
     "$PYTHON" benchmarks/robot/automock/run_automock.py --live --scale 1
     ;;
+  sim-hil)
+    ./scripts/run_robot_sim_hil.sh
+    ;;
   all)
     "$PYTHON" benchmarks/robot/automock/run_automock.py --scale 1
     if nc -z 127.0.0.1 50051 2>/dev/null; then
       "$PYTHON" benchmarks/robot/automock/run_automock.py --live --scale 1
     else
       echo "[robot-automock] server not on :50051 — live skipped after offline"
+      echo "[robot-automock] launching sim-hil helper (may start local server)"
+      ./scripts/run_robot_sim_hil.sh
     fi
     ;;
   *)
-    echo "Usage: $0 [offline|live|all]"
+    echo "Usage: $0 [offline|live|all|sim-hil]"
     exit 2
     ;;
 esac

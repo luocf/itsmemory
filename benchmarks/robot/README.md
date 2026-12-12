@@ -11,9 +11,10 @@
 ./scripts/run_robot_iteration.sh 1
 ./scripts/run_robot_iteration.sh 2 --scale 2 --live
 
-./scripts/run_robot_tests.sh offline   # 生成数据集 + 契约 + lint + Agent harness + C++ smoke
-./scripts/run_robot_tests.sh live      # 要求 gRPC 服务在线
-./scripts/run_robot_tests.sh all       # offline，若 :50051 可用再 live
+./scripts/run_robot_tests.sh offline   # 生成数据集 + 契约 + lint + Agent + Sim HIL offline + C++ smoke
+./scripts/run_robot_tests.sh live      # 要求 gRPC 服务在线（含 Sim HIL live）
+./scripts/run_robot_tests.sh sim-hil   # 模拟真机联调（可自动拉起本地 server）
+./scripts/run_robot_tests.sh all       # offline，若 :50051 可用再 live / 否则跑 sim-hil
 
 # 量产/发布门禁（推荐发版前；成功后归档证据包）
 ./scripts/run_robot_release_gate.sh
@@ -37,6 +38,9 @@ python3 benchmarks/robot/automock/run_automock.py --offline-only
 | `automock/dataset_lint.py` | fixture 完整性检查 |
 | `automock/dialogue_agent.py` | 脚本化对话 Agent：`remember` / `recall` 策略→RPC |
 | `automock/agent_scenarios/` | Agent 场景（记/不记、显式/隐式召回） |
+| `automock/sim_hil.py` | **模拟真机联调**：具身注入 + Session + Agent 时间线 |
+| `automock/sim_hil_missions/` | HIL mission 剧本 |
+| `scripts/run_robot_sim_hil.sh` | 一键 Sim HIL（可自动起 `neuromem_server`） |
 | `generate_robot_datasets.py` | 扩展测试集生成 |
 | `rco_builder.py` | 构造 RCO `robot-0.1`（及遗留 UCO 兼容导出） |
 | `robot_adapter.py` | 评测适配器 |

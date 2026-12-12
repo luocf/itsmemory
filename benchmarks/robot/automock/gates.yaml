@@ -15,6 +15,10 @@ agent_harness:
   require_policy_rpc_match: true
   require_decision_path_asserts: true
 
+sim_hil:
+  min_missions: 2
+  require_mission_schema: true
+
 live:
   enabled_by_default: false
   require_server: true
@@ -23,6 +27,7 @@ live:
   min_mean_score: 0.70
   min_emus_created_ratio: 0.85
   require_agent_harness: true
+  require_sim_hil: true
 
 report:
   junit_path: benchmarks/benchmark_results/robot/junit.xml

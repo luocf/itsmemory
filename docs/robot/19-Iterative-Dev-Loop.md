@@ -57,6 +57,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 | **Round10** | 量产就绪：prod 配置 / ready 探针 / 发布门禁 | ✅ 门禁绿；证据见 `docs/robot/evidence/` + `22-Evidence-and-Acceptance.md` |
 | **Round11** | 控制权文档 + 对话 Agent harness（记/召回）+ `persist_memory` | ✅ `23` 文档；`dialogue_agent` + scenarios；RCO `persist_memory=false` 不落库 |
 | **Round12** | 强化数据集 lint + live Agent（多用户 / decision_path） | ✅ lint 严校验；7 Agent 场景 live 绿；mean=1.0 |
+| **Round13** | Sim HIL 模拟真机联调（具身+Session+Agent 时间线） | ✅ `sim_hil` + 2 missions；`./scripts/run_robot_sim_hil.sh`；接入 automock |
 
 ---
 

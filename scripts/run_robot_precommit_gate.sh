@@ -30,7 +30,7 @@ if not report.get("passed"):
     print("[precommit-gate] FAIL: automock report passed=false", file=sys.stderr)
     sys.exit(1)
 stages = report.get("stages") or {}
-for name in ("generate", "contracts", "dataset_lint", "agent_harness"):
+for name in ("generate", "contracts", "dataset_lint", "agent_harness", "sim_hil"):
     st = stages.get(name) or {}
     if not st.get("passed"):
         print(f"[precommit-gate] FAIL: stage {name} not passed", file=sys.stderr)
