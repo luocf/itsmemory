@@ -20,8 +20,10 @@
 
 | 路径 | 角色 |
 |------|------|
-| `integrations/ros2/neuromem_robot_bridge/neuromem_bridge_node.py` | 节点 + mock loop |
-| `integrations/ros2/neuromem_robot_bridge/package.xml` | ament 元数据（可选 colcon） |
+| `neuromem_robot_bridge/bridge_node.py` | 节点实现 + mock loop |
+| `neuromem_bridge_node.py` | 兼容启动 shim |
+| `setup.py` / `package.xml` / `resource/` | ament_python（可 colcon） |
+| `launch/bridge.launch.py` | `ros2 launch` 入口 |
 | `scripts/run_robot_ros_bridge_mock.sh` | CI mock（无 rclpy） |
 
 默认话题：
@@ -45,10 +47,12 @@
 # 有 neuromem_server：mock 时间线但真实 gRPC
 python3 integrations/ros2/neuromem_robot_bridge/neuromem_bridge_node.py --mock-live
 
-# 真机（需 rclpy）
-python3 integrations/ros2/neuromem_robot_bridge/neuromem_bridge_node.py \
-  --endpoint 127.0.0.1:50051 --hz 2
+# 真机（需 rclpy；colcon 安装后）
+ros2 run neuromem_robot_bridge bridge_node -- --endpoint 127.0.0.1:50051 --hz 2
+ros2 launch neuromem_robot_bridge bridge.launch.py endpoint:=127.0.0.1:50051
 ```
+
+colcon 进工作空间见 [30 实验室 Runner](./30-Lab-Self-Hosted-Runner.md) §5。
 
 ---
 

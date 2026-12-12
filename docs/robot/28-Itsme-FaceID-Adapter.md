@@ -32,10 +32,14 @@ patch = persona_to_rco_user_patch(cards[0])
 # 默认 mock
 export NEUROMEM_ITSME_BACKEND=mock
 
+# 仓库内厂商示例（可直接跑）
+export NEUROMEM_ITSME_BACKEND=module:itsme_plugins.example_vendor_sdk:create_backend
+
 # 生产：指向工厂函数，返回带 recognize() 的对象
 export NEUROMEM_ITSME_BACKEND=module:my_company.itsme_plugin:create_backend
 ```
 
+示例实现：`benchmarks/robot/itsme_plugins/example_vendor_sdk.py`  
 工厂必须产出 `PersonaCard` 列表；`recognize_persons` 会再跑 `assert_no_embeddings`。
 
 RCO：`rco_builder.build_rco(..., face_id=..., passenger_details=...)`  
