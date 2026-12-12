@@ -1,0 +1,53 @@
+{
+  "id": "remember_then_recall",
+  "description": "Agent 决定记忆位置事实，随后显式召回",
+  "session_id": "agent_sess_remember_recall",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "encode_keys",
+      "utterance": "我把钥匙放在玄关托盘了",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_entry",
+      "nearby_objects": ["钥匙", "托盘"],
+      "visual_objects": [
+        {
+          "object_type": "keys",
+          "display_name": "钥匙",
+          "location": "玄关托盘",
+          "confidence": 0.95
+        }
+      ],
+      "policy": {
+        "remember": true,
+        "recall": "never"
+      },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true,
+        "verify_recall_after_write": true,
+        "verify_query": "钥匙在哪里",
+        "contains": "玄关"
+      }
+    },
+    {
+      "id": "ask_keys",
+      "utterance": "钥匙放在哪里了？",
+      "place_id": "home_living_room",
+      "policy": {
+        "remember": false,
+        "recall": "always"
+      },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "玄关"
+      }
+    }
+  ]
+}

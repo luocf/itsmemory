@@ -1,0 +1,40 @@
+{
+  "id": "control_matrix_smoke",
+  "description": "覆盖控制面组合：只召回 / 只写入 / 写后结束会话",
+  "session_id": "agent_sess_control",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "recall_only",
+      "utterance": "家里有什么安全规则",
+      "policy": {
+        "remember": false,
+        "recall": "always"
+      },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "no_write": true,
+        "must_recall": true
+      }
+    },
+    {
+      "id": "write_rule",
+      "utterance": "禁止直接驱动关节运动，记忆层只给建议",
+      "parsed_action": "VOICE_COMMAND",
+      "place_id": "home_living_room",
+      "policy": {
+        "remember": true,
+        "recall": "never",
+        "end_session": true
+      },
+      "expect": {
+        "rpc": ["ProcessContext", "OnSessionEnd"],
+        "must_write": true,
+        "emu_created": true
+      }
+    }
+  ]
+}

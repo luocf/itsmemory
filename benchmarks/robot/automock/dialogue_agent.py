@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""
+Scripted dialogue Agent harness for Robot MemStone.
+
+Agent owns: remember? / recall when?
+Memory OS owns: encoding, CAR retrieval mechanics, forgetting.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Sequence
+
+_ROBOT = Path(__file__).resolve().parents[1]
+if str(_ROBOT) not in sys.path:
+    sys.path.insert(0, str(_ROBOT))
+
+from rco_builder import build_rco, rco_to_uco_json, validate_rco_required  # noqa: E402
+from tenant_policy import scoped_user_id  # noqa: E402
+
+SCENARIO_DIR = Path(__file__).resolve().parent / "agent_scenarios"
+VALID_RECALL = {"never", "always", "if_needed"}
+
+
+@dataclass
+class TurnPlan:
+    rpcs: List[str] = field(default_factory=list)
+    remember: bool = False
+    recall: str = "never"
+    end_session: bool = False
+
+
+@dataclass
+class TurnResult:
+    turn_id: str
+    plan: TurnPlan
+    emu_id: str = ""
+    retrieved_text: str = ""
+    decision_path: str = ""
+    errors: List[str] = field(default_factory=list)
+    ok: bool = True
+
+
+def load_scenarios(directory: Path = SCENARIO_DIR) -> List[Dict[str, Any]]:
+    scenarios: List[Dict[str, Any]] = []
+    if not directory.is_dir():
+        return scenarios
+    for path in sorted(directory.glob("*.json")):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        doc["_path"] = str(path)
+        scenarios.append(doc)
+    return scenarios
+
+
+def validate_scenario(doc: Dict[str, Any]) -> List[str]:
+    errs: List[str] = []
+    if not doc.get("id"):
+        errs.append("missing id")
+    if not doc.get("session_id"):
+        errs.append("missing session_id")
+    turns = doc.get("turns")
+    if not isinstance(turns, list) or not turns:
+        errs.append("turns must be non-empty list")
+        return errs
+    for i, turn in enumerate(turns):
+        tid = turn.get("id") or f"turn[{i}]"
+        if not turn.get("utterance"):
+            errs.append(f"{tid}: missing utterance")
+        policy = turn.get("policy") or {}
+        if "remember" not in policy:
+            errs.append(f"{tid}: policy.remember required")
+        recall = str(policy.get("recall", "never"))
+        if recall not in VALID_RECALL:
+            errs.append(f"{tid}: recall must be one of {sorted(VALID_RECALL)}")
+        expect = turn.get("expect") or {}
+        if "rpc" in expect and not isinstance(expect["rpc"], list):
+            errs.append(f"{tid}: expect.rpc must be list")
+    return errs
+
+
+def plan_turn(policy: Dict[str, Any]) -> TurnPlan:
+    """Map Agent policy → RPC sequence (control surface under test)."""
+    remember = bool(policy.get("remember", False))
+    recall = str(policy.get("recall", "never"))
+    end_session = bool(policy.get("end_session", False))
+    rpcs: List[str] = []
+
+    # Explicit recall before optional write (common Q&A pattern).
+    if recall == "always":
+        rpcs.append("RetrieveMemory")
+
+    if remember:
+        rpcs.append("ProcessContext")
+        # if_needed: rely on Central Executive inside ProcessContext (no extra RPC)
+    elif recall == "if_needed":
+        # Agent wants OS-side implicit retrieval without persisting this utterance:
+        # still need a ProcessContext with remember=false semantics → we skip write
+        # by not calling ProcessContext; if_needed without remember is a no-op RPC
+        # unless product adds ephemeral query RPC. Documented as empty.
+        pass
+
+    if end_session:
+        rpcs.append("OnSessionEnd")
+
+    return TurnPlan(rpcs=rpcs, remember=remember, recall=recall, end_session=end_session)
+
+
+def check_plan_against_expect(plan: TurnPlan, expect: Dict[str, Any]) -> List[str]:
+    errs: List[str] = []
+    if "rpc" in expect:
+        want = list(expect["rpc"])
+        if plan.rpcs != want:
+            errs.append(f"rpc mismatch: got {plan.rpcs} want {want}")
+    if expect.get("no_write") and "ProcessContext" in plan.rpcs:
+        errs.append("no_write violated: ProcessContext planned")
+    if expect.get("must_write") and "ProcessContext" not in plan.rpcs:
+        errs.append("must_write violated: ProcessContext missing")
+    if expect.get("must_recall") and "RetrieveMemory" not in plan.rpcs:
+        errs.append("must_recall violated: RetrieveMemory missing")
+    return errs
+
+
+class DialogueAgent:
+    """Scripted Agent: decides remember/recall, then drives NeuroMem client."""
+
+    def __init__(self, client: Any = None):
+        self.client = client
+        self.trace: List[TurnResult] = []
+
+    def decide(self, turn: Dict[str, Any]) -> TurnPlan:
+        return plan_turn(turn.get("policy") or {})
+
+    def run_offline_scenario(self, doc: Dict[str, Any]) -> Dict[str, Any]:
+        schema_errs = validate_scenario(doc)
+        turn_results: List[Dict[str, Any]] = []
+        ok = not schema_errs
+        for turn in doc.get("turns") or []:
+            plan = self.decide(turn)
+            expect = turn.get("expect") or {}
+            mismatch = check_plan_against_expect(plan, expect)
+            turn_ok = not mismatch
+            ok = ok and turn_ok
+            turn_results.append(
+                {
+                    "id": turn.get("id"),
+                    "plan_rpcs": plan.rpcs,
+                    "expect_rpc": expect.get("rpc"),
+                    "errors": mismatch,
+                    "ok": turn_ok,
+                }
+            )
+        return {
+            "id": doc.get("id"),
+            "passed": ok,
+            "schema_errors": schema_errs,
+            "turns": turn_results,
+        }
+
+    def run_live_scenario(self, doc: Dict[str, Any]) -> Dict[str, Any]:
+        if self.client is None:
+            return {"id": doc.get("id"), "passed": False, "errors": ["no client"]}
+
+        schema_errs = validate_scenario(doc)
+        if schema_errs:
+            return {"id": doc.get("id"), "passed": False, "schema_errors": schema_errs}
+
+        home_id = str(doc.get("home_id") or "home_demo")
+        robot_id = str(doc.get("robot_id") or "robot_sim_01")
+        logical = str(doc.get("user_id") or "alice")
+        role = str(doc.get("role") or "host")
+        session_id = str(doc["session_id"])
+        scoped = scoped_user_id(home_id, logical, robot_id=robot_id, role=role)
+
+        self.client.clear_memories(user_id=scoped, clear_scope="ALL")
+        self.client.on_session_start(session_id, scoped)
+
+        results: List[TurnResult] = []
+        all_ok = True
+        for idx, turn in enumerate(doc.get("turns") or []):
+            tr = self._execute_live_turn(
+                turn,
+                idx=idx,
+                session_id=session_id,
+                home_id=home_id,
+                robot_id=robot_id,
+                logical=logical,
+                role=role,
+                scoped=scoped,
+            )
+            results.append(tr)
+            all_ok = all_ok and tr.ok
+
+        self.trace.extend(results)
+        return {
+            "id": doc.get("id"),
+            "passed": all_ok,
+            "user_id": scoped,
+            "turns": [
+                {
+                    "id": r.turn_id,
+                    "rpcs": r.plan.rpcs,
+                    "emu_id": r.emu_id,
+                    "decision_path": r.decision_path,
+                    "retrieved": r.retrieved_text[:240],
+                    "errors": r.errors,
+                    "ok": r.ok,
+                }
+                for r in results
+            ],
+        }
+
+    def _execute_live_turn(
+        self,
+        turn: Dict[str, Any],
+        *,
+        idx: int,
+        session_id: str,
+        home_id: str,
+        robot_id: str,
+        logical: str,
+        role: str,
+        scoped: str,
+    ) -> TurnResult:
+        plan = self.decide(turn)
+        expect = turn.get("expect") or {}
+        errs = check_plan_against_expect(plan, expect)
+        tr = TurnResult(turn_id=str(turn.get("id") or f"t{idx}"), plan=plan, errors=list(errs))
+
+        utterance = str(turn["utterance"])
+        parsed = str(turn.get("parsed_action") or "VOICE_COMMAND")
+        place = str(turn.get("place_id") or "home_living_room")
+
+        try:
+            if "RetrieveMemory" in plan.rpcs:
+                resp = self.client.retrieve_memory(
+                    query=utterance,
+                    user_id=scoped,
+                    max_results=8,
+                    task_type="PARTICIPATORY_DIALOG",
+                )
+                snippets = [getattr(r, "snippet", "") or "" for r in getattr(resp, "results", [])]
+                tr.retrieved_text = " ".join(snippets)
+
+            if "ProcessContext" in plan.rpcs:
+                rco = build_rco(
+                    context_id=f"{session_id}_{tr.turn_id}",
+                    session_id=session_id,
+                    user_id=logical,
+                    raw_text=utterance,
+                    parsed_action=parsed,
+                    place_id=place,
+                    nearby_objects=turn.get("nearby_objects"),
+                    visual_objects=turn.get("visual_objects"),
+                    home_id=home_id,
+                    robot_id=robot_id,
+                    role=role,
+                    confidence=0.92,
+                )
+                verr = validate_rco_required(rco)
+                if verr:
+                    tr.errors.append(f"rco_invalid:{verr}")
+                else:
+                    resp = self.client.process_context(rco_to_uco_json(rco))
+                    tr.emu_id = getattr(resp, "emu_id", "") or ""
+                    tr.decision_path = getattr(resp, "decision_path", "") or ""
+                    if expect.get("emu_created") and not tr.emu_id:
+                        tr.errors.append("emu_created expected but empty emu_id")
+
+            if "OnSessionEnd" in plan.rpcs:
+                self.client.on_session_end(session_id, scoped)
+        except Exception as exc:  # noqa: BLE001 — harness must record failures
+            tr.errors.append(f"rpc_exception:{exc}")
+
+        contains = expect.get("contains")
+        if contains:
+            needle = str(contains).lower()
+            hay = (tr.retrieved_text or "").lower()
+            # After a write-only turn, optional self-check via retrieve
+            if "RetrieveMemory" not in plan.rpcs and expect.get("verify_recall_after_write"):
+                try:
+                    resp = self.client.retrieve_memory(
+                        query=str(expect.get("verify_query") or utterance),
+                        user_id=scoped,
+                        max_results=8,
+                        task_type="PARTICIPATORY_DIALOG",
+                    )
+                    snippets = [
+                        getattr(r, "snippet", "") or "" for r in getattr(resp, "results", [])
+                    ]
+                    hay = " ".join(snippets).lower()
+                    tr.retrieved_text = " ".join(snippets)
+                except Exception as exc:  # noqa: BLE001
+                    tr.errors.append(f"verify_recall_exception:{exc}")
+            if needle not in hay:
+                tr.errors.append(f"contains miss: {contains!r} not in retrieved")
+
+        absent = expect.get("absent")
+        if absent:
+            if str(absent).lower() in (tr.retrieved_text or "").lower():
+                tr.errors.append(f"absent violated: found {absent!r}")
+
+        if expect.get("no_write") and tr.emu_id:
+            tr.errors.append("no_write violated: emu_id present")
+
+        tr.ok = not tr.errors
+        return tr
+
+
+def run_offline_suite(directory: Path = SCENARIO_DIR) -> Dict[str, Any]:
+    agent = DialogueAgent()
+    scenarios = load_scenarios(directory)
+    results = [agent.run_offline_scenario(s) for s in scenarios]
+    passed = bool(scenarios) and all(r["passed"] for r in results)
+    return {
+        "passed": passed,
+        "scenario_count": len(scenarios),
+        "scenarios": results,
+        "scenario_dir": str(directory),
+    }
+
+
+def run_live_suite(
+    client: Any,
+    directory: Path = SCENARIO_DIR,
+    scenario_ids: Optional[Sequence[str]] = None,
+) -> Dict[str, Any]:
+    agent = DialogueAgent(client=client)
+    scenarios = load_scenarios(directory)
+    if scenario_ids:
+        want = set(scenario_ids)
+        scenarios = [s for s in scenarios if s.get("id") in want]
+    results = [agent.run_live_scenario(s) for s in scenarios]
+    passed = bool(scenarios) and all(r.get("passed") for r in results)
+    return {
+        "passed": passed,
+        "scenario_count": len(scenarios),
+        "scenarios": results,
+    }
+
+
+if __name__ == "__main__":
+    print(json.dumps(run_offline_suite(), ensure_ascii=False, indent=2))

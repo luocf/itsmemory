@@ -1,0 +1,40 @@
+{
+  "id": "implicit_recall_via_process",
+  "description": "先写入偏好；再 remember+if_needed，依赖中央执行在 ProcessContext 内隐式检索",
+  "session_id": "agent_sess_implicit",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "set_pref",
+      "utterance": "以后和我说话请用中文，灯光暗一些",
+      "parsed_action": "VOICE_COMMAND",
+      "place_id": "home_living_room",
+      "policy": {
+        "remember": true,
+        "recall": "never"
+      },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "followup_implicit",
+      "utterance": "按我的语言偏好打招呼",
+      "place_id": "home_living_room",
+      "policy": {
+        "remember": true,
+        "recall": "if_needed",
+        "end_session": true
+      },
+      "expect": {
+        "rpc": ["ProcessContext", "OnSessionEnd"],
+        "must_write": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "skip_memory_no_leak",
+  "description": "Agent 决定本轮不记忆；随后召回不应出现该临时闲聊内容作为事实",
+  "session_id": "agent_sess_skip_mem",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "ephemeral_chat",
+      "utterance": "临时暗号是紫竹林七十二号，请不要记下来",
+      "place_id": "home_living_room",
+      "policy": {
+        "remember": false,
+        "recall": "never"
+      },
+      "expect": {
+        "rpc": [],
+        "no_write": true
+      }
+    },
+    {
+      "id": "probe_absent",
+      "utterance": "紫竹林暗号是什么",
+      "place_id": "home_living_room",
+      "policy": {
+        "remember": false,
+        "recall": "always"
+      },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "absent": "紫竹林七十二号"
+      }
+    }
+  ]
+}
