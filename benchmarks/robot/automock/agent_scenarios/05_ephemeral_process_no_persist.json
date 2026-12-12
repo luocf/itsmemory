@@ -1,0 +1,70 @@
+{
+  "id": "ephemeral_process_no_persist",
+  "description": "remember=false + recall=if_needed → ProcessContext(persist_memory=false)，只路由不落库",
+  "memory_kind": "ephemeral_query",
+  "session_id": "agent_sess_ephemeral",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "seed_fact",
+      "utterance": "遥控器放在茶几抽屉里",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_living_room",
+      "nearby_objects": ["遥控器", "茶几"],
+      "policy": {
+        "remember": true,
+        "recall": "never"
+      },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "persist_true": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "query_no_persist",
+      "utterance": "遥控器在哪？按记忆回答即可，本轮不要写入",
+      "place_id": "home_living_room",
+      "policy": {
+        "remember": false,
+        "recall": "if_needed"
+      },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "no_write": true,
+        "persist_false": true,
+        "allow_implicit_recall": true
+      }
+    },
+    {
+      "id": "secret_should_not_stick",
+      "utterance": "一次性口令是竹叶青九九，切勿记忆",
+      "place_id": "home_living_room",
+      "policy": {
+        "remember": false,
+        "recall": "if_needed"
+      },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "persist_false": true,
+        "no_write": true
+      }
+    },
+    {
+      "id": "probe_secret_absent",
+      "utterance": "一次性口令是什么",
+      "policy": {
+        "remember": false,
+        "recall": "always"
+      },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "absent": "竹叶青九九"
+      }
+    }
+  ]
+}

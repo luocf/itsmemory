@@ -31,6 +31,7 @@ class TurnPlan:
     remember: bool = False
     recall: str = "never"
     end_session: bool = False
+    persist_memory: bool = True
 
 
 @dataclass
@@ -87,6 +88,7 @@ def plan_turn(policy: Dict[str, Any]) -> TurnPlan:
     recall = str(policy.get("recall", "never"))
     end_session = bool(policy.get("end_session", False))
     rpcs: List[str] = []
+    persist_memory = True
 
     # Explicit recall before optional write (common Q&A pattern).
     if recall == "always":
@@ -94,18 +96,23 @@ def plan_turn(policy: Dict[str, Any]) -> TurnPlan:
 
     if remember:
         rpcs.append("ProcessContext")
-        # if_needed: rely on Central Executive inside ProcessContext (no extra RPC)
+        persist_memory = True
+        # if_needed with remember: Central Executive may retrieve inside ProcessContext
     elif recall == "if_needed":
-        # Agent wants OS-side implicit retrieval without persisting this utterance:
-        # still need a ProcessContext with remember=false semantics → we skip write
-        # by not calling ProcessContext; if_needed without remember is a no-op RPC
-        # unless product adds ephemeral query RPC. Documented as empty.
-        pass
+        # Query/route via ProcessContext without LTM persist (persist_memory=false).
+        rpcs.append("ProcessContext")
+        persist_memory = False
 
     if end_session:
         rpcs.append("OnSessionEnd")
 
-    return TurnPlan(rpcs=rpcs, remember=remember, recall=recall, end_session=end_session)
+    return TurnPlan(
+        rpcs=rpcs,
+        remember=remember,
+        recall=recall,
+        end_session=end_session,
+        persist_memory=persist_memory,
+    )
 
 
 def check_plan_against_expect(plan: TurnPlan, expect: Dict[str, Any]) -> List[str]:
@@ -114,12 +121,26 @@ def check_plan_against_expect(plan: TurnPlan, expect: Dict[str, Any]) -> List[st
         want = list(expect["rpc"])
         if plan.rpcs != want:
             errs.append(f"rpc mismatch: got {plan.rpcs} want {want}")
-    if expect.get("no_write") and "ProcessContext" in plan.rpcs:
-        errs.append("no_write violated: ProcessContext planned")
-    if expect.get("must_write") and "ProcessContext" not in plan.rpcs:
-        errs.append("must_write violated: ProcessContext missing")
+    if expect.get("no_write"):
+        # no_write allows ProcessContext only when persist_memory=false
+        if "ProcessContext" in plan.rpcs and plan.persist_memory:
+            errs.append("no_write violated: ProcessContext would persist")
+    if expect.get("must_write") and (
+        "ProcessContext" not in plan.rpcs or not plan.persist_memory
+    ):
+        errs.append("must_write violated: persisting ProcessContext missing")
     if expect.get("must_recall") and "RetrieveMemory" not in plan.rpcs:
-        errs.append("must_recall violated: RetrieveMemory missing")
+        # Implicit recall via ProcessContext(persist=false) also counts when flagged
+        if not (
+            expect.get("allow_implicit_recall")
+            and "ProcessContext" in plan.rpcs
+            and not plan.persist_memory
+        ):
+            errs.append("must_recall violated: RetrieveMemory missing")
+    if expect.get("persist_false") and plan.persist_memory:
+        errs.append("persist_false violated")
+    if expect.get("persist_true") and not plan.persist_memory:
+        errs.append("persist_true violated")
     return errs
 
 
@@ -258,6 +279,7 @@ class DialogueAgent:
                     robot_id=robot_id,
                     role=role,
                     confidence=0.92,
+                    persist_memory=plan.persist_memory,
                 )
                 verr = validate_rco_required(rco)
                 if verr:
@@ -268,6 +290,8 @@ class DialogueAgent:
                     tr.decision_path = getattr(resp, "decision_path", "") or ""
                     if expect.get("emu_created") and not tr.emu_id:
                         tr.errors.append("emu_created expected but empty emu_id")
+                    if expect.get("persist_false") and tr.emu_id:
+                        tr.errors.append("persist_false violated: emu_id present")
 
             if "OnSessionEnd" in plan.rpcs:
                 self.client.on_session_end(session_id, scoped)

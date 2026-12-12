@@ -202,6 +202,15 @@ def stage_contracts() -> Dict[str, Any]:
     checks["dialogue_agent_module"] = (AUTO / "dialogue_agent.py").is_file()
     agent_scenarios = list((AUTO / "agent_scenarios").glob("*.json"))
     checks["agent_scenarios_present"] = len(agent_scenarios) >= 3
+    persist_rco = build_rco(
+        context_id="persist_probe",
+        session_id="s_persist",
+        user_id="alice",
+        raw_text="probe",
+        persist_memory=False,
+    )
+    checks["persist_memory_field"] = persist_rco.get("persist_memory") is False
+    checks["memory_persist_nested"] = (persist_rco.get("memory") or {}).get("persist") is False
 
     return {"passed": all(checks.values()), "checks": checks, "rco_errors": errors}
 

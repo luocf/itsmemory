@@ -1,0 +1,80 @@
+{
+  "id": "spatial_and_preference_kinds",
+  "description": "覆盖空间事实与交互偏好两类记忆的 Agent 写入/召回",
+  "memory_kind": ["spatial_fact", "preference"],
+  "session_id": "agent_sess_kinds",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "spatial_encode",
+      "utterance": "雨伞挂在门后挂钩",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_entry",
+      "nearby_objects": ["雨伞", "挂钩"],
+      "visual_objects": [
+        {
+          "object_type": "umbrella",
+          "display_name": "雨伞",
+          "location": "门后挂钩",
+          "confidence": 0.93
+        }
+      ],
+      "policy": {
+        "remember": true,
+        "recall": "never"
+      },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true,
+        "verify_recall_after_write": true,
+        "verify_query": "雨伞在哪",
+        "contains": "挂钩"
+      }
+    },
+    {
+      "id": "preference_encode",
+      "utterance": "和我说话请用中文，晚上灯光暗一些",
+      "parsed_action": "VOICE_COMMAND",
+      "place_id": "home_living_room",
+      "policy": {
+        "remember": true,
+        "recall": "never"
+      },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "spatial_recall",
+      "utterance": "雨伞放在哪里",
+      "policy": {
+        "remember": false,
+        "recall": "always"
+      },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "contains": "挂钩",
+        "no_write": true
+      }
+    },
+    {
+      "id": "preference_recall",
+      "utterance": "我的语言偏好是什么",
+      "policy": {
+        "remember": false,
+        "recall": "always"
+      },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "contains": "中文",
+        "no_write": true
+      }
+    }
+  ]
+}
