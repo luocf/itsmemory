@@ -6,8 +6,9 @@ Stages:
   1) generate datasets
   2) RCO/UCO contract checks
   3) dataset lint + gate thresholds
-  4) optional live gRPC E2E
-  5) JSON + JUnit reports
+  4) dialogue Agent harness (remember / recall policy) offline
+  5) optional live gRPC E2E (+ Agent scenarios)
+  6) JSON + JUnit reports
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ sys.path.insert(0, str(ROBOT.parent))
 sys.path.insert(0, str(AUTO))
 
 from dataset_lint import lint_dir  # noqa: E402
+from dialogue_agent import run_live_suite, run_offline_suite  # noqa: E402
 from generate_robot_datasets import main as generate_main  # noqa: E402
 from junit_report import write_junit  # noqa: E402
 from rco_builder import ACTION_MAP, build_rco, rco_to_uco_json, validate_rco_required  # noqa: E402
@@ -194,8 +196,28 @@ def stage_contracts() -> Dict[str, Any]:
     checks["evidence_acceptance_doc"] = (
         ROOT / "docs" / "robot" / "22-Evidence-and-Acceptance.md"
     ).is_file()
+    checks["memory_control_doc"] = (
+        ROOT / "docs" / "robot" / "23-Memory-Control-and-Agent-Harness.md"
+    ).is_file()
+    checks["dialogue_agent_module"] = (AUTO / "dialogue_agent.py").is_file()
+    agent_scenarios = list((AUTO / "agent_scenarios").glob("*.json"))
+    checks["agent_scenarios_present"] = len(agent_scenarios) >= 3
 
     return {"passed": all(checks.values()), "checks": checks, "rco_errors": errors}
+
+
+def stage_agent_harness(gates: Dict[str, Any]) -> Dict[str, Any]:
+    offline = run_offline_suite()
+    ag = gates.get("agent_harness", {})
+    min_sc = int(ag.get("min_scenarios", 3))
+    count_ok = int(offline.get("scenario_count") or 0) >= min_sc
+    passed = bool(offline.get("passed")) and count_ok
+    return {
+        "passed": passed,
+        "count_ok": count_ok,
+        "min_scenarios": min_sc,
+        "offline": offline,
+    }
 
 
 def stage_lint(gates: Dict[str, Any]) -> Dict[str, Any]:
@@ -242,14 +264,20 @@ def stage_live(endpoint: str, disable_fallback: bool, gates: Dict[str, Any]) -> 
         for session in dataset.get("sessions") or []:
             total_events += len(session.get("events") or [])
             total_events += len(session.get("guest_events") or [])
+
+    agent_live = run_live_suite(client)
     client.close()
 
     scores = [float(v.get("overall_score") or 0.0) for v in suites.values()]
     mean = sum(scores) / max(len(scores), 1)
     live_gates = gates.get("live", {})
     ratio = (total_created / total_events) if total_events else 0.0
-    passed = mean >= float(live_gates.get("min_mean_score", 0.0)) and ratio >= float(
-        live_gates.get("min_emus_created_ratio", 0.0)
+    require_agent = bool(live_gates.get("require_agent_harness", True))
+    agent_ok = bool(agent_live.get("passed")) if require_agent else True
+    passed = (
+        mean >= float(live_gates.get("min_mean_score", 0.0))
+        and ratio >= float(live_gates.get("min_emus_created_ratio", 0.0))
+        and agent_ok
     )
     return {
         "passed": passed,
@@ -261,6 +289,8 @@ def stage_live(endpoint: str, disable_fallback: bool, gates: Dict[str, Any]) -> 
         "events": total_events,
         "emus_created_ratio": ratio,
         "suites": suites,
+        "agent_harness": agent_live,
+        "agent_harness_passed": agent_ok,
     }
 
 
@@ -307,7 +337,23 @@ def main() -> int:
         }
     )
 
-    offline_ok = gen["passed"] and contracts["passed"] and lint["passed"]
+    agent = stage_agent_harness(gates)
+    report["stages"]["agent_harness"] = agent
+    cases.append(
+        {
+            "name": "dialogue_agent_harness",
+            "passed": agent["passed"],
+            "message": json.dumps(
+                {
+                    "scenario_count": (agent.get("offline") or {}).get("scenario_count"),
+                    "min_scenarios": agent.get("min_scenarios"),
+                },
+                ensure_ascii=False,
+            ),
+        }
+    )
+
+    offline_ok = gen["passed"] and contracts["passed"] and lint["passed"] and agent["passed"]
     report["offline_passed"] = offline_ok
 
     if not args.offline_only:

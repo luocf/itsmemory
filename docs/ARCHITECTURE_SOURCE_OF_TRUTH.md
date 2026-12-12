@@ -18,8 +18,9 @@
 | **机器人-only 架构** | [robot/20-Robot-Only-Architecture.md](./robot/20-Robot-Only-Architecture.md) | 本分支去座舱化：RCO 一等、Session API、字段映射 |
 | **机器人量产就绪** | [robot/21-Production-Readiness.md](./robot/21-Production-Readiness.md) | prod 配置、ready 探针、发布门禁脚本 |
 | **机器人证据与验收** | [robot/22-Evidence-and-Acceptance.md](./robot/22-Evidence-and-Acceptance.md) | 需求→实现→门禁→报告的可核验对照；证据清单 |
+| **记忆控制权 / Agent 台** | [robot/23-Memory-Control-and-Agent-Harness.md](./robot/23-Memory-Control-and-Agent-Harness.md) | 短中长期、记什么、谁控制记/召回；对话 Agent 测试台 |
 | **开源融合** | [robot/18-OpenSource-Memory-Fusion.md](./robot/18-OpenSource-Memory-Fusion.md) | Mem0/Graphiti/Letta/场景图/KnowRob 等所长映射 |
-| **机器人自动化测试** | [../benchmarks/robot/README.md](../benchmarks/robot/README.md) | automock 平台、数据集、gates、JUnit |
+| **机器人自动化测试** | [../benchmarks/robot/README.md](../benchmarks/robot/README.md) | automock、Agent harness、数据集、gates、JUnit |
 | **迭代闭环** | [robot/19-Iterative-Dev-Loop.md](./robot/19-Iterative-Dev-Loop.md) | Plan→实现→测试→报告 Round 节奏 |
 
 ---

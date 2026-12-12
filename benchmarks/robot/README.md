@@ -28,13 +28,22 @@ python3 benchmarks/robot/automock/run_automock.py --offline-only
 
 | 路径 | 作用 |
 |------|------|
-| `automock/run_automock.py` | 总控：生成→契约→lint→可选 live→JSON/JUnit |
+| `automock/run_automock.py` | 总控：生成→契约→lint→**Agent harness**→可选 live→JSON/JUnit |
 | `automock/gates.yaml` | 门禁阈值 |
 | `automock/dataset_lint.py` | fixture 完整性检查 |
+| `automock/dialogue_agent.py` | 脚本化对话 Agent：`remember` / `recall` 策略→RPC |
+| `automock/agent_scenarios/` | Agent 场景（记/不记、显式/隐式召回） |
 | `generate_robot_datasets.py` | 扩展测试集生成 |
 | `rco_builder.py` | 构造 RCO `robot-0.1`（及遗留 UCO 兼容导出） |
 | `robot_adapter.py` | 评测适配器 |
 | `../../config/profiles/robot_actions.json` | 动作本体（KnowRob/Voyager 启发） |
+
+控制权与记忆分层说明：`docs/robot/23-Memory-Control-and-Agent-Harness.md`
+
+```bash
+# 仅跑 Agent 策略离线校验
+python3 benchmarks/robot/automock/dialogue_agent.py
+```
 
 报告：
 

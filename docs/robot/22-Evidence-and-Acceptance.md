@@ -11,6 +11,7 @@
 | 认知科学 | [01](../01-NeuroMem-AI-Ultimate-Architecture-Design.md) | 为什么是三层记忆 / 印迹 / 巩固 / 遗忘 |
 | Memory OS 工程 | [16 §1.3](../16-Memory-OS-Fusion-Architecture.md) | 理论概念 ↔ 模块 ↔ `src/` 锚点 ↔ ✅/🔶/📋 |
 | 开源对照 | [18](./18-OpenSource-Memory-Fusion.md) | Mem0/Graphiti/Letta/场景图等吸收边界 |
+| 控制权 / 分层 | [23](./23-Memory-Control-and-Agent-Harness.md) | 记什么、短中长期、Agent vs OS 谁控记/召回 |
 | 本表 | 下文 §2–§5 | 机器人交付是否「有据可依」 |
 
 ---
@@ -50,6 +51,7 @@ cat benchmarks/benchmark_results/robot/evidence/LATEST/EVIDENCE_MANIFEST.json
 | PRD-1 | 具身状态可注入 | Round7–9 | `PlatformAdapter`；`UpdateEmbodimentState`；bridge 脚本 | `test_platform_adapter` / `test_embodiment_service`；`grpc_*` 契约 |
 | PRD-2 | 量产配置与就绪 | Round10 / [21](./21-Production-Readiness.md) | `neuromem_robot_prod.conf`；`SystemStatus.ready` | `prod_conf_*`；release gate PASSED；manifest |
 | PRD-3 | session 存储可追溯 | ADR-R03′ 迁移窗口 | `session_id` 双写 + `*_by_session` 视图 | emu/conv/visual store 代码；导出 JSON `session_id` |
+| PRD-4 | Agent 可控记/召回可测 | [23](./23-Memory-Control-and-Agent-Harness.md) | `automock/dialogue_agent.py` + `agent_scenarios/` | automock `dialogue_agent_harness`；live `agent_harness` |
 
 非目标（明确不做，避免无验收）：稠密 3D 场景图、座舱 LoCoMo 作本分支主门禁。
 
