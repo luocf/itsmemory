@@ -42,6 +42,8 @@ EVIDENCE_LATEST = OUT_DIR / "evidence" / "LATEST"
 NIGHTLY_LATEST = OUT_DIR / "nightly" / "LATEST"
 NIGHTLY_LIVE_LATEST = OUT_DIR / "nightly_live" / "LATEST"
 SOFTWARE_READY_LATEST = OUT_DIR / "software_ready" / "LATEST"
+RC_FREEZE_LATEST = OUT_DIR / "rc_freeze" / "LATEST"
+RM_ACCEPTANCE = OUT_DIR / "RM_ACCEPTANCE.md"
 LAB_GATE_LATEST = OUT_DIR / "lab_gate" / "LATEST"
 ROUNDS_DIR = OUT_DIR / "rounds"
 
@@ -148,6 +150,8 @@ def _command_for_mode(mode: str) -> List[str]:
         return ["bash", str(ROOT / "scripts/run_robot_software_ready.sh")]
     if mode == "faceid-pipeline":
         return ["bash", str(ROOT / "scripts/run_robot_faceid_pipeline.sh")]
+    if mode == "rc-freeze":
+        return ["bash", str(ROOT / "scripts/run_robot_rc_freeze.sh")]
     raise ValueError(f"unknown mode: {mode}")
 
 
@@ -189,6 +193,16 @@ def build_ops() -> Dict[str, Any]:
             "path": str(SOFTWARE_READY_LATEST),
             "ready_md": sw.read_text(encoding="utf-8") if sw.is_file() else "",
         }
+    rc_freeze = None
+    if RC_FREEZE_LATEST.is_dir():
+        rc = RC_FREEZE_LATEST / "RC_FREEZE.md"
+        rc_freeze = {
+            "path": str(RC_FREEZE_LATEST),
+            "ready_md": rc.read_text(encoding="utf-8") if rc.is_file() else "",
+        }
+    rm_acceptance_md = ""
+    if RM_ACCEPTANCE.is_file():
+        rm_acceptance_md = RM_ACCEPTANCE.read_text(encoding="utf-8")
     rounds: List[Dict[str, Any]] = []
     if ROUNDS_DIR.is_dir():
         for p in sorted(ROUNDS_DIR.glob("round_*"), reverse=True)[:8]:
@@ -207,6 +221,8 @@ def build_ops() -> Dict[str, Any]:
         "nightly_live_latest": nightly_live,
         "lab_gate_latest": lab_gate,
         "software_ready_latest": software_ready,
+        "rc_freeze_latest": rc_freeze,
+        "rm_acceptance_md": rm_acceptance_md,
         "rounds": rounds,
     }
 
@@ -423,6 +439,7 @@ async def start_run(payload: Dict[str, Any]):
         "lab-gate",
         "software-ready",
         "faceid-pipeline",
+        "rc-freeze",
     }
     if mode not in allowed:
         return JSONResponse({"error": f"mode must be one of {sorted(allowed)}"}, status_code=400)

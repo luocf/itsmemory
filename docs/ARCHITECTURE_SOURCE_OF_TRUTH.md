@@ -29,6 +29,7 @@
 | **实验室 Runner** | [robot/30-Lab-Self-Hosted-Runner.md](./robot/30-Lab-Self-Hosted-Runner.md) | Self-hosted nightly LIVE + colcon / itsme 接线；`run_robot_lab_gate.sh` |
 | **开源数据集调研** | [robot/31-Open-Datasets-Survey.md](./robot/31-Open-Datasets-Survey.md) | FaceID/活体/家居记忆开源集；catalog + harness；合成管线 / 评测台 FaceID 页 |
 | **软件实验室就绪** | [robot/32-Software-Lab-Ready.md](./robot/32-Software-Lab-Ready.md) | 无 Runner 的 SOFTWARE_READY；`trip_chain_id` 软废弃 |
+| **软件 RC 冻结** | [robot/34-Software-RC-Freeze.md](./robot/34-Software-RC-Freeze.md) | 打标签前 RC_FREEZE；活体协议脚手架 |
 | **开源融合** | [robot/18-OpenSource-Memory-Fusion.md](./robot/18-OpenSource-Memory-Fusion.md) | Mem0/Graphiti/Letta/场景图/KnowRob 等所长映射 |
 | **机器人自动化测试** | [../benchmarks/robot/README.md](../benchmarks/robot/README.md) | automock 短入口；细节见 25 号文档 |
 | **迭代闭环** | [robot/19-Iterative-Dev-Loop.md](./robot/19-Iterative-Dev-Loop.md) | Plan→实现→测试→报告 Round 节奏 |

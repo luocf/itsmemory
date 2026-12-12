@@ -26,6 +26,11 @@
       "id": "software_ready_offline",
       "title": "无外网软件就绪",
       "covered_by": ["faceid_pipeline", "software_ready_script"]
+    },
+    {
+      "id": "embodiment_inject",
+      "title": "中间件推送电量/房间",
+      "covered_by": ["guest_isolation_hil", "morning_patrol_hil"]
     }
   ]
 }

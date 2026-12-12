@@ -213,7 +213,7 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 厂商 itsme SDK 替换 example | P2 | 厂商交付 |
 | colcon 真机包 | P2 | ROS2 主机 |
 | 存储层 DROP `trip_chain_id` | P3 | 迁移窗口 |
-| 公平性 / 活体协议抽样自动化 | P3 | 数据集 |
+| 公平性 / 活体协议抽样自动化 | P3 | 数据集；脚手架 ✅ `liveness_harness` |
 
 ---
 
@@ -223,5 +223,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 |------|------|
 | 2026-12-12 | 初版：自 17/20/22/23/28–32 重梳为统一 RM-* PRD |
 | 2026-12-12 | Round24：用户故事 → Agent 09/10；`RM_ACCEPTANCE.md` 进发版证据包 |
+| 2026-12-12 | Round25：RC Freeze 门禁；活体协议 metadata harness；CI 归档 RM 矩阵 |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

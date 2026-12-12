@@ -411,6 +411,21 @@ def stage_contracts() -> Dict[str, Any]:
     checks["software_ready_doc"] = (
         ROOT / "docs" / "robot" / "32-Software-Lab-Ready.md"
     ).is_file()
+    checks["rc_freeze_script"] = (
+        ROOT / "scripts" / "run_robot_rc_freeze.sh"
+    ).is_file()
+    checks["rc_freeze_doc"] = (
+        ROOT / "docs" / "robot" / "34-Software-RC-Freeze.md"
+    ).is_file()
+    checks["liveness_harness_module"] = (
+        ROBOT / "itsme_plugins" / "liveness_harness.py"
+    ).is_file()
+    try:
+        from itsme_plugins.liveness_harness import self_test as liveness_self_test  # noqa: WPS433
+
+        checks["liveness_harness_ok"] = bool(liveness_self_test().get("ok"))
+    except Exception:
+        checks["liveness_harness_ok"] = False
     checks["ros_ws_setup_script"] = (
         ROOT / "scripts" / "setup_neuromem_ros_ws.sh"
     ).is_file()

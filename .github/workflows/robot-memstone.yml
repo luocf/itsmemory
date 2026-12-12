@@ -24,6 +24,9 @@ jobs:
         run: |
           python3 benchmarks/robot/automock/run_automock.py --offline-only --scale 1
 
+      - name: FaceID synthetic pipeline
+        run: bash scripts/run_robot_faceid_pipeline.sh
+
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -32,6 +35,8 @@ jobs:
           path: |
             benchmarks/benchmark_results/robot/automock_report.json
             benchmarks/benchmark_results/robot/junit.xml
+            benchmarks/benchmark_results/robot/RM_ACCEPTANCE.md
+            benchmarks/benchmark_results/robot/faceid_pipeline_report.json
           if-no-files-found: warn
 
   robot-cpp-smoke:

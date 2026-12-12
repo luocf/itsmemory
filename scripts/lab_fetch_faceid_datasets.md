@@ -22,4 +22,12 @@ CI / 无外网：只用合成树（无需下载）：
 ./scripts/run_robot_faceid_pipeline.sh
 ```
 
-详见 `docs/robot/31-Open-Datasets-Survey.md`。
+活体协议（可选）：在数据集根目录放置 `liveness_protocol.json`（可用模板）：
+
+```bash
+PYTHONPATH=benchmarks/robot python3 -m itsme_plugins.liveness_harness \
+  --write-template /data/face/oulu_npu/liveness_protocol.json
+export LIVENESS_DATASET_ROOT=/data/face/oulu_npu
+```
+
+详见 `docs/robot/31-Open-Datasets-Survey.md` · `docs/robot/34-Software-RC-Freeze.md`。

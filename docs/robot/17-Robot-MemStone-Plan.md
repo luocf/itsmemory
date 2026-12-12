@@ -99,6 +99,7 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 13. ~~合成 FaceID 管线 + 评测台 FaceID~~ → Round22（`faceid_pipeline`；UI tab；lab 拉取清单）  
 14. ~~软件实验室就绪 + session 软废弃~~ → Round23（`run_robot_software_ready.sh`；文档 32；nightly 含 FaceID）  
 15. ~~PRD 故事覆盖 + RM 验收矩阵~~ → Round24（Agent 09/10；`rm_acceptance`；证据包挂 PRD）  
-16. **下一步（需实验室账号/真机）**：注册 self-hosted runner；按 `scripts/lab_fetch_faceid_datasets.md` 备 DigiFace/LFW/OULU（勿入库）；厂商 SDK；`colcon build` + `nightly_live` 绿  
+16. ~~软件 RC 冻结 + 活体协议脚手架~~ → Round25（`run_robot_rc_freeze.sh`；`liveness_harness`）  
+17. **下一步（需实验室账号/真机）**：注册 self-hosted runner；按 `scripts/lab_fetch_faceid_datasets.md` 备 DigiFace/LFW/OULU（勿入库）；厂商 SDK；`colcon build` + `nightly_live` 绿  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

@@ -396,6 +396,10 @@
             <strong>FaceID 管线</strong>
             <span>合成 opaque face_id → RCO（无真人）</span>
           </button>
+          <button class="action" data-mode="rc-freeze" onclick="startRun(this.dataset.mode)">
+            <strong>RC Freeze</strong>
+            <span>软件发版冻结 → RC_FREEZE（无真机）</span>
+          </button>
         </div>
       </div>
       <div class="panel">
@@ -614,17 +618,30 @@
       if (ops.software_ready_latest) {
         pills.push(`<div class="pill">Software Ready · ${esc((ops.software_ready_latest.path || "").split("/").slice(-3).join("/"))}</div>`);
       }
+      if (ops.rc_freeze_latest) {
+        pills.push(`<div class="pill">RC Freeze · ${esc((ops.rc_freeze_latest.path || "").split("/").slice(-3).join("/"))}</div>`);
+      }
       const rounds = ops.rounds || [];
       if (rounds.length) {
         pills.push(`<div class="pill">轮次 ${esc(rounds.map((r) => r.id).join(", "))}</div>`);
       }
       strip.innerHTML = pills.join("");
-      if (ops.nightly_latest && ops.nightly_latest.summary_md) {
+      let md = "";
+      if (ops.rc_freeze_latest && ops.rc_freeze_latest.ready_md) {
+        md = ops.rc_freeze_latest.ready_md;
+      } else if (ops.software_ready_latest && ops.software_ready_latest.ready_md) {
+        md = ops.software_ready_latest.ready_md;
+      } else if (ops.rm_acceptance_md) {
+        md = ops.rm_acceptance_md.split("\n").slice(0, 40).join("\n");
+      } else if (ops.nightly_latest && ops.nightly_latest.summary_md) {
+        md = ops.nightly_latest.summary_md;
+      }
+      if (md) {
         nightlyEl.classList.remove("empty");
-        nightlyEl.textContent = ops.nightly_latest.summary_md;
+        nightlyEl.textContent = md;
       } else {
         nightlyEl.classList.add("empty");
-        nightlyEl.textContent = "尚无 nightly LATEST — 点「Nightly 门禁」或 ./scripts/run_robot_nightly.sh";
+        nightlyEl.textContent = "尚无 RC/Software Ready/Nightly — 点「RC Freeze」或 ./scripts/run_robot_rc_freeze.sh";
       }
     }
 

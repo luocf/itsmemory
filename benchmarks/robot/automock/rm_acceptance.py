@@ -92,6 +92,7 @@ def _scenario_ids() -> Set[str]:
     # virtual coverage tokens
     ids.add("faceid_pipeline")
     ids.add("software_ready_script")
+    # HIL missions also listed by id via HIL_DIR above
     return ids
 
 
