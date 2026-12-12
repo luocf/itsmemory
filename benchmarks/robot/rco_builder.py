@@ -57,6 +57,7 @@ def build_rco(
     confidence: float = 0.9,
     timestamp: Optional[datetime] = None,
     role: str = "host",
+    persist_memory: bool = True,
 ) -> Dict[str, Any]:
     ts = timestamp or datetime.now(timezone.utc)
     resolved_role = role or "host"
@@ -80,6 +81,8 @@ def build_rco(
         "session_id": session_id,
         "home_id": home_id,
         "robot_id": robot_id,
+        "persist_memory": bool(persist_memory),
+        "memory": {"persist": bool(persist_memory)},
         "user": {
             "user_id": user_id,
             "role": resolved_role,
