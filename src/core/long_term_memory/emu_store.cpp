@@ -166,6 +166,8 @@ ErrorCode EmuStore::createIndexes() {
     const char* indexes[] = {
         "CREATE INDEX IF NOT EXISTS idx_emu_fingerprint ON emu(context_fingerprint);",
         "CREATE INDEX IF NOT EXISTS idx_emu_trip_chain ON emu(trip_chain_id);",
+        // Robot-facing alias name for the same column (session_id ≡ trip_chain_id).
+        "CREATE INDEX IF NOT EXISTS idx_emu_session_id ON emu(trip_chain_id);",
         "CREATE INDEX IF NOT EXISTS idx_emu_state ON emu(state);",
         "CREATE INDEX IF NOT EXISTS idx_emu_strength ON emu(engram_strength);",
         "CREATE INDEX IF NOT EXISTS idx_emu_timestamp ON emu(timestamp);",
@@ -180,6 +182,20 @@ ErrorCode EmuStore::createIndexes() {
             NM_LOG_WARN("Failed to create index: %s", errorMessage);
             sqlite3_free(errorMessage);
         }
+    }
+
+    // Read-only robot view: session_id mirrors trip_chain_id during migration window.
+    const char* sessionView = R"SQL(
+        CREATE VIEW IF NOT EXISTS emu_by_session AS
+        SELECT emu_id, timestamp, trip_chain_id AS session_id, trip_chain_id,
+               user_id, event_type, context_fingerprint, context_snapshot,
+               action_record, raw_text, engram_strength, state, access_count,
+               last_access_time, created_time
+        FROM emu;
+    )SQL";
+    if (sqlite3_exec(impl_->database, sessionView, nullptr, nullptr, &errorMessage) != SQLITE_OK) {
+        NM_LOG_WARN("Failed to create emu_by_session view: %s", errorMessage);
+        sqlite3_free(errorMessage);
     }
 
     return ErrorCode::OK;

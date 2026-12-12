@@ -14,7 +14,7 @@ namespace neuromem {
 struct EventMemoryUnit {
     EmuId emuId;
     Timestamp timestamp;
-    TripChainId tripChainId;
+    TripChainId tripChainId;  // robot: SessionId (compat column name)
     UserId userId;
     ParsedAction eventType = ParsedAction::UNKNOWN;
     Fingerprint contextFingerprint;

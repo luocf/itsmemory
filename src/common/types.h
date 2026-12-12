@@ -612,6 +612,8 @@ struct CabinObjectDetection {
     Confidence confidence = 0.0f;
     std::string associatedPersonFaceId;
 };
+// Robot-preferred alias (storage/struct name remains CabinObjectDetection).
+using SceneObjectDetection = CabinObjectDetection;
 
 // Cabin activity detected by visual perception
 struct CabinActivityDetection {

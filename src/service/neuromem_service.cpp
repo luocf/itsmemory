@@ -2360,9 +2360,11 @@ ClearResult NeuroMemService::clearMemories(
 
 std::string NeuroMemService::exportSnapshot(const std::string& userId, bool anonymize) {
     // Build JSON export of user data, filtered by userId
+    const bool robotDomain = impl_->config.domain.name == "robot";
     std::ostringstream json;
     json << "{\"user_id\":\"" << (anonymize ? impl_->privacyController->anonymizeUserId(userId) : userId)
          << "\",\"export_time\":\"" << std::chrono::system_clock::now().time_since_epoch().count()
+         << "\",\"domain\":\"" << (robotDomain ? "robot" : impl_->config.domain.name)
          << "\",\"memories\":[";
 
     std::lock_guard<std::mutex> lock(impl_->emuCacheMutex);
@@ -2375,7 +2377,15 @@ std::string NeuroMemService::exportSnapshot(const std::string& userId, bool anon
         json << "{\"id\":\"" << emu.emuId
              << "\",\"type\":\"" << parsedActionToString(emu.eventType)
              << "\",\"strength\":" << emu.engramStrength
-             << ",\"state\":\"" << memoryStateToString(emu.state) << "\"}";
+             << ",\"state\":\"" << memoryStateToString(emu.state) << "\"";
+        if (!emu.tripChainId.empty()) {
+            // Robot portability: expose session_id; keep trip_chain_id for compat.
+            if (robotDomain) {
+                json << ",\"session_id\":\"" << emu.tripChainId << "\"";
+            }
+            json << ",\"trip_chain_id\":\"" << emu.tripChainId << "\"";
+        }
+        json << "}";
         first = false;
     }
     json << "]";

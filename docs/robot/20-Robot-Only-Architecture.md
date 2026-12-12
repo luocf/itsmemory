@@ -94,7 +94,8 @@ flowchart TB
 | H | RobotAdapter 状态注入（JSON/API）+ SCENE_ACTIVITY 别名 | ✅ |
 | I | `SessionId` 别名 + ProcessContext 用 Adapter 补全缺失 RCO 字段 | ✅ |
 
-**后续（非本轮阻塞）：** 真机传感器驱动；存储列 `trip_chain_id`→`session_id` 迁移。
+**后续（非本轮阻塞）：** 真机传感器驱动；物理列重命名 `trip_chain_id`→`session_id`。  
+软过渡已落地：`emu_by_session` 视图、`idx_emu_session_id`、导出 JSON 在 robot 域带 `session_id`。
 
 ---
 
