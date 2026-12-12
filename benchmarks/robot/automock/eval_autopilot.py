@@ -140,6 +140,13 @@ def triage(report: Dict[str, Any]) -> List[Finding]:
                 "ros2_bridge_doc",
                 "ros2_bridge_mock_ok",
                 "nightly_live_script",
+                "itsme_vendor_plugin_ok",
+                "itsme_vendor_plugin_module",
+                "ros2_bridge_setup_py",
+                "ros2_bridge_ament_resource",
+                "ros2_bridge_launch",
+                "lab_prepare_script",
+                "lab_runner_doc",
             }
         )
         # missing scripts/docs are not auto-created; mark manual unless empty fail due to import

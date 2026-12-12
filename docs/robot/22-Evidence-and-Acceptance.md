@@ -17,6 +17,7 @@
 | 评测平台 UI | [27](./27-Eval-Platform-UI.md) | 浏览器控制台操作评测/Findings |
 | itsme FaceID | [28](./28-Itsme-FaceID-Adapter.md) | opaque face_id；禁止 embedding |
 | ROS2 具身桥 | [29](./29-ROS2-NeuroMem-Bridge.md) | 话题→gRPC；CI mock 可复现 |
+| 实验室 Runner | [30](./30-Lab-Self-Hosted-Runner.md) | Self-hosted live 证据路径 |
 | 本表 | 下文 §2–§5 | 机器人交付是否「有据可依」 |
 
 ---

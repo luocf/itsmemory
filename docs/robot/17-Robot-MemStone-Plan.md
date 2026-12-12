@@ -93,6 +93,7 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 7. ~~OPC 评测平台 / Nightly~~ → Round14–16（`:8100` + `run_robot_nightly.sh`）  
 8. ~~itsme FaceID 骨架 / 可插拔~~ → Round16–17（`NEUROMEM_ITSME_BACKEND`）  
 9. ~~自托管 nightly live~~ → Round17（`run_robot_nightly_live.sh` + CI `ROBOT_NIGHTLY_LIVE`）  
-10. **下一步**：实验室挂 self-hosted runner；itsme 厂商 SDK 工厂函数；colcon 进整机工作空间  
+10. ~~实验室 runner / 厂商插件 / colcon~~ → Round18（文档 30 + `example_vendor_sdk` + ament 包）  
+11. **下一步**：真实 runner 上线；厂商 itsme SDK 替换示例工厂；整机 `colcon build` 联调  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

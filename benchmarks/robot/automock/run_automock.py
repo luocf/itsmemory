@@ -251,16 +251,26 @@ def stage_contracts() -> Dict[str, Any]:
         cards = recognize_persons(scene_hint="小丽", backend=backend)
         patch = persona_to_rco_user_patch(cards[0])
         checks["itsme_backend_pluggable"] = bool(cards) and patch.get("face_id") == "face_spouse_01"
+        vendor = load_itsme_backend(
+            "module:itsme_plugins.example_vendor_sdk:create_backend"
+        )
+        vcards = recognize_persons(scene_hint="小丽", backend=vendor)
+        checks["itsme_vendor_plugin_ok"] = bool(vcards) and vcards[0].face_id == "face_spouse_01"
     except Exception:
         checks["itsme_backend_pluggable"] = False
-    ros_node = (
-        ROOT
-        / "integrations"
-        / "ros2"
-        / "neuromem_robot_bridge"
-        / "neuromem_bridge_node.py"
-    )
-    checks["ros2_bridge_node"] = ros_node.is_file()
+        checks["itsme_vendor_plugin_ok"] = False
+    checks["itsme_vendor_plugin_module"] = (
+        ROBOT / "itsme_plugins" / "example_vendor_sdk.py"
+    ).is_file()
+    ros_pkg = ROOT / "integrations" / "ros2" / "neuromem_robot_bridge"
+    ros_node = ros_pkg / "neuromem_bridge_node.py"
+    ros_pkg_node = ros_pkg / "neuromem_robot_bridge" / "bridge_node.py"
+    checks["ros2_bridge_node"] = ros_node.is_file() and ros_pkg_node.is_file()
+    checks["ros2_bridge_setup_py"] = (ros_pkg / "setup.py").is_file()
+    checks["ros2_bridge_ament_resource"] = (
+        ros_pkg / "resource" / "neuromem_robot_bridge"
+    ).is_file()
+    checks["ros2_bridge_launch"] = (ros_pkg / "launch" / "bridge.launch.py").is_file()
     checks["ros2_bridge_mock_script"] = (
         ROOT / "scripts" / "run_robot_ros_bridge_mock.sh"
     ).is_file()
@@ -269,6 +279,12 @@ def stage_contracts() -> Dict[str, Any]:
     ).is_file()
     checks["nightly_live_script"] = (
         ROOT / "scripts" / "run_robot_nightly_live.sh"
+    ).is_file()
+    checks["lab_prepare_script"] = (
+        ROOT / "scripts" / "lab_prepare_self_hosted.sh"
+    ).is_file()
+    checks["lab_runner_doc"] = (
+        ROOT / "docs" / "robot" / "30-Lab-Self-Hosted-Runner.md"
     ).is_file()
     if ros_node.is_file():
         import subprocess
