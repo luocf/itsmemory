@@ -16,6 +16,7 @@
 | OPC 评测闭环 | [26](./26-OPC-Eval-Autopilot.md) | 一人公司：自动发现/自愈/再测 |
 | 评测平台 UI | [27](./27-Eval-Platform-UI.md) | 浏览器控制台操作评测/Findings |
 | itsme FaceID | [28](./28-Itsme-FaceID-Adapter.md) | opaque face_id；禁止 embedding |
+| ROS2 具身桥 | [29](./29-ROS2-NeuroMem-Bridge.md) | 话题→gRPC；CI mock 可复现 |
 | 本表 | 下文 §2–§5 | 机器人交付是否「有据可依」 |
 
 ---

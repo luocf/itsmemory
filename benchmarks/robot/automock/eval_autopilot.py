@@ -134,6 +134,12 @@ def triage(report: Dict[str, Any]) -> List[Finding]:
                 "faceid_scenario_present",
                 "rco_face_id_opaque",
                 "rco_no_face_embedding",
+                "itsme_backend_pluggable",
+                "ros2_bridge_node",
+                "ros2_bridge_mock_script",
+                "ros2_bridge_doc",
+                "ros2_bridge_mock_ok",
+                "nightly_live_script",
             }
         )
         # missing scripts/docs are not auto-created; mark manual unless empty fail due to import
@@ -372,6 +378,9 @@ def heal(findings: List[Finding], *, endpoint: str, allow_start_server: bool) ->
         "scripts/run_robot_opc_autopilot.sh",
         "scripts/run_robot_release_gate.sh",
         "scripts/run_robot_eval_platform.sh",
+        "scripts/run_robot_nightly.sh",
+        "scripts/run_robot_nightly_live.sh",
+        "scripts/run_robot_ros_bridge_mock.sh",
     ):
         p = ROOT / rel
         if p.is_file():

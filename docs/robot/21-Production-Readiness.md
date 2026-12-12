@@ -69,7 +69,7 @@ python3 scripts/robot_grpc_state_bridge.py \
 | 合规审计 / 导出 | ✅ | audit lifecycle；导出含 `session_id` |
 | 具身注入（文件 / gRPC） | ✅ | Round7–9 单测 + `grpc_*` 契约 |
 | `session_id` 存储双写 | ✅ | store 迁移代码 + 视图 |
-| 真机 ROS 节点 | 可选 | 可封装 `robot_grpc_state_bridge.py` |
+| 真机 ROS 节点 | ✅ 骨架 | `integrations/ros2/neuromem_robot_bridge` + 文档 29；CI mock |
 | 稠密 3D 场景图 | 非目标 | 见 20 文档非目标 |
 
 ---

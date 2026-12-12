@@ -14,6 +14,10 @@
 
 # 夜间门禁（归档 nightly/LATEST）
 ./scripts/run_robot_nightly.sh
+# 自托管强制 live
+./scripts/run_robot_nightly_live.sh
+# ROS bridge 映射冒烟（无 rclpy）
+./scripts/run_robot_ros_bridge_mock.sh
 
 # 提交前强制回归（防回退；本地可安装 hook）
 ./scripts/run_robot_precommit_gate.sh

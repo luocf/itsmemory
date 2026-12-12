@@ -87,11 +87,12 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 1. ~~中间件传感器 JSON 注入~~ → 热加载 / publisher / gRPC（R7–R9）  
 2. ~~`session_id` 双写~~ → emu/conversation/visual（R8）  
 3. ~~量产门禁~~ → `neuromem_robot_prod.conf` + `run_robot_release_gate.sh` + `GetSystemStatus.ready`（R10）  
-4. **可选**：真机 ROS 节点封装 gRPC bridge  
+4. ~~真机 ROS 节点封装 gRPC bridge~~ → Round17（`integrations/ros2/neuromem_robot_bridge`；CI mock）  
 5. **可选**：废弃 `trip_chain_id` 列  
 6. 发布前固定跑：`./scripts/run_robot_release_gate.sh`（可选 `--live`）  
 7. ~~OPC 评测平台 / Nightly~~ → Round14–16（`:8100` + `run_robot_nightly.sh`）  
-8. ~~itsme FaceID 骨架~~ → Round16（`itsme_adapter` + 文档 28；真 SDK 可替换 mock）  
-9. **下一步**：自托管 nightly live、ROS bridge 真机封装、itsme SDK 接线  
+8. ~~itsme FaceID 骨架 / 可插拔~~ → Round16–17（`NEUROMEM_ITSME_BACKEND`）  
+9. ~~自托管 nightly live~~ → Round17（`run_robot_nightly_live.sh` + CI `ROBOT_NIGHTLY_LIVE`）  
+10. **下一步**：实验室挂 self-hosted runner；itsme 厂商 SDK 工厂函数；colcon 进整机工作空间  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

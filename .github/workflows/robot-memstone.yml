@@ -88,14 +88,31 @@ jobs:
             benchmarks/benchmark_results/robot/opc_autopilot/LATEST_SUMMARY.md
           if-no-files-found: warn
 
-  # Self-hosted runners with neuromem_server can enable live via repository variable.
-  robot-nightly-live-hint:
-    if: github.event_name == 'schedule'
+  robot-ros-bridge-mock:
     runs-on: ubuntu-latest
     steps:
-      - name: Live gate note
-        run: |
-          echo "GitHub-hosted runners skip live (no neuromem_server)."
-          echo "Local OPC: ./scripts/run_robot_opc_autopilot.sh all"
-          echo "Local nightly with binary: ./scripts/run_robot_nightly.sh"
-          echo "Eval UI: ./scripts/run_robot_eval_platform.sh → :8100"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ROS bridge mock (no rclpy)
+        run: bash scripts/run_robot_ros_bridge_mock.sh
+
+  # Opt-in live on self-hosted runners: set repo variable ROBOT_NIGHTLY_LIVE=1
+  # and attach a self-hosted runner labeled [self-hosted, neuromem].
+  robot-nightly-live:
+    if: |
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
+      vars.ROBOT_NIGHTLY_LIVE == '1'
+    runs-on: [self-hosted, neuromem]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nightly LIVE gate
+        run: bash scripts/run_robot_nightly_live.sh
+      - name: Upload nightly-live archive
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: robot-nightly-live-report
+          path: benchmarks/benchmark_results/robot/nightly_live/**
+          if-no-files-found: warn

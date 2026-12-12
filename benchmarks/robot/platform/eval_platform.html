@@ -376,6 +376,14 @@
             <strong>Nightly 门禁</strong>
             <span>OPC + offline + 可选 live，归档 LATEST</span>
           </button>
+          <button class="action" data-mode="nightly-live" onclick="startRun(this.dataset.mode)">
+            <strong>Nightly LIVE</strong>
+            <span>自托管：强制 live + OPC all</span>
+          </button>
+          <button class="action" data-mode="ros-bridge-mock" onclick="startRun(this.dataset.mode)">
+            <strong>ROS Bridge Mock</strong>
+            <span>无 rclpy 话题映射冒烟</span>
+          </button>
         </div>
       </div>
       <div class="panel">
@@ -583,6 +591,9 @@
         pills.push(`<div class="pill">Nightly LATEST · ${esc((ops.nightly_latest.path || "").split("/").slice(-3).join("/"))}</div>`);
       } else {
         pills.push('<div class="pill">Nightly LATEST · 尚未跑 nightly</div>');
+      }
+      if (ops.nightly_live_latest) {
+        pills.push(`<div class="pill">Nightly LIVE · ${esc((ops.nightly_live_latest.path || "").split("/").slice(-3).join("/"))}</div>`);
       }
       const rounds = ops.rounds || [];
       if (rounds.length) {

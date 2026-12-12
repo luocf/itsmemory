@@ -61,6 +61,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 | **Round14** | OPC 评测自动驾驶（发现→自愈→再测） | ✅ `eval_autopilot` + `run_robot_opc_autopilot.sh` + 文档 26 |
 | **Round15** | 浏览器评测平台 UI | ✅ `platform/eval_platform_*` + `:8100` + 文档 27 |
 | **Round16** | Nightly/OPC 硬化 + HIL 扩容 + itsme FaceID 骨架 + UI 运营 | ✅ nightly LATEST；HIL×4；`itsme_adapter`；fail-only/证据条 |
+| **Round17** | ROS2 bridge + nightly-live + itsme 可插拔后端 | ✅ `integrations/ros2/...`；`run_robot_nightly_live.sh`；`NEUROMEM_ITSME_BACKEND` |
 
 ---
 

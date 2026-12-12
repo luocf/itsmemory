@@ -40,6 +40,7 @@ OPC_SUMMARY = OPC_DIR / "LATEST_SUMMARY.md"
 SIM_HIL_REPORT = OUT_DIR / "sim_hil_report.json"
 EVIDENCE_LATEST = OUT_DIR / "evidence" / "LATEST"
 NIGHTLY_LATEST = OUT_DIR / "nightly" / "LATEST"
+NIGHTLY_LIVE_LATEST = OUT_DIR / "nightly_live" / "LATEST"
 ROUNDS_DIR = OUT_DIR / "rounds"
 
 logger = logging.getLogger("neuromem.robot.eval_platform")
@@ -135,6 +136,10 @@ def _command_for_mode(mode: str) -> List[str]:
         return ["bash", str(ROOT / "scripts/run_robot_precommit_gate.sh")]
     if mode == "nightly":
         return ["bash", str(ROOT / "scripts/run_robot_nightly.sh")]
+    if mode == "nightly-live":
+        return ["bash", str(ROOT / "scripts/run_robot_nightly_live.sh")]
+    if mode == "ros-bridge-mock":
+        return ["bash", str(ROOT / "scripts/run_robot_ros_bridge_mock.sh")]
     raise ValueError(f"unknown mode: {mode}")
 
 
@@ -155,6 +160,13 @@ def build_ops() -> Dict[str, Any]:
             "path": str(NIGHTLY_LATEST),
             "summary_md": summary.read_text(encoding="utf-8") if summary.is_file() else "",
         }
+    nightly_live = None
+    if NIGHTLY_LIVE_LATEST.is_dir():
+        summary_l = NIGHTLY_LIVE_LATEST / "NIGHTLY_LIVE_SUMMARY.md"
+        nightly_live = {
+            "path": str(NIGHTLY_LIVE_LATEST),
+            "summary_md": summary_l.read_text(encoding="utf-8") if summary_l.is_file() else "",
+        }
     rounds: List[Dict[str, Any]] = []
     if ROUNDS_DIR.is_dir():
         for p in sorted(ROUNDS_DIR.glob("round_*"), reverse=True)[:8]:
@@ -167,7 +179,12 @@ def build_ops() -> Dict[str, Any]:
                         "has_report": report.is_file(),
                     }
                 )
-    return {"evidence_latest": evidence, "nightly_latest": nightly, "rounds": rounds}
+    return {
+        "evidence_latest": evidence,
+        "nightly_latest": nightly,
+        "nightly_live_latest": nightly_live,
+        "rounds": rounds,
+    }
 
 
 def _run_job(mode: str) -> None:
@@ -369,7 +386,17 @@ async def api_nightly_summary():
 @app.post("/api/run")
 async def start_run(payload: Dict[str, Any]):
     mode = str(payload.get("mode") or "offline")
-    allowed = {"offline", "live", "opc", "opc-all", "sim-hil", "precommit", "nightly"}
+    allowed = {
+        "offline",
+        "live",
+        "opc",
+        "opc-all",
+        "sim-hil",
+        "precommit",
+        "nightly",
+        "nightly-live",
+        "ros-bridge-mock",
+    }
     if mode not in allowed:
         return JSONResponse({"error": f"mode must be one of {sorted(allowed)}"}, status_code=400)
     if not _run_lock.acquire(blocking=False):

@@ -240,6 +240,55 @@ def stage_contracts() -> Dict[str, Any]:
     face_user = face_rco.get("user") or {}
     checks["rco_face_id_opaque"] = face_user.get("face_id") == "face_probe_01"
     checks["rco_no_face_embedding"] = "embedding" not in json.dumps(face_rco).lower()
+    try:
+        from itsme_adapter import (  # noqa: WPS433
+            load_itsme_backend,
+            persona_to_rco_user_patch,
+            recognize_persons,
+        )
+
+        backend = load_itsme_backend("mock")
+        cards = recognize_persons(scene_hint="小丽", backend=backend)
+        patch = persona_to_rco_user_patch(cards[0])
+        checks["itsme_backend_pluggable"] = bool(cards) and patch.get("face_id") == "face_spouse_01"
+    except Exception:
+        checks["itsme_backend_pluggable"] = False
+    ros_node = (
+        ROOT
+        / "integrations"
+        / "ros2"
+        / "neuromem_robot_bridge"
+        / "neuromem_bridge_node.py"
+    )
+    checks["ros2_bridge_node"] = ros_node.is_file()
+    checks["ros2_bridge_mock_script"] = (
+        ROOT / "scripts" / "run_robot_ros_bridge_mock.sh"
+    ).is_file()
+    checks["ros2_bridge_doc"] = (
+        ROOT / "docs" / "robot" / "29-ROS2-NeuroMem-Bridge.md"
+    ).is_file()
+    checks["nightly_live_script"] = (
+        ROOT / "scripts" / "run_robot_nightly_live.sh"
+    ).is_file()
+    if ros_node.is_file():
+        import subprocess
+
+        cp = subprocess.run(
+            [
+                sys.executable,
+                str(ros_node),
+                "--mock",
+                "--ticks",
+                "3",
+            ],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        checks["ros2_bridge_mock_ok"] = cp.returncode == 0
+    else:
+        checks["ros2_bridge_mock_ok"] = False
     persist_rco = build_rco(
         context_id="persist_probe",
         session_id="s_persist",
