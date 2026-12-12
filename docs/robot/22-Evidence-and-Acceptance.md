@@ -14,6 +14,7 @@
 | 控制权 / 分层 | [23](./23-Memory-Control-and-Agent-Harness.md) | 记什么、短中长期、Agent vs OS 谁控记/召回 |
 | 测试平台用法 | [25](./25-Automock-Platform-User-Guide.md) | 如何跑 automock / Sim HIL / 读报告 |
 | OPC 评测闭环 | [26](./26-OPC-Eval-Autopilot.md) | 一人公司：自动发现/自愈/再测 |
+| 评测平台 UI | [27](./27-Eval-Platform-UI.md) | 浏览器控制台操作评测/Findings |
 | 本表 | 下文 §2–§5 | 机器人交付是否「有据可依」 |
 
 ---

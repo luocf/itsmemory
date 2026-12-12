@@ -5,7 +5,10 @@
 ## 一键入口
 
 ```bash
-# OPC 评测自动驾驶（发现→分类→安全自愈→再测）
+# 浏览器评测平台（日常主入口）
+./scripts/run_robot_eval_platform.sh   # http://127.0.0.1:8100
+
+# OPC 评测自动驾驶 CLI（发现→分类→安全自愈→再测）
 ./scripts/run_robot_opc_autopilot.sh offline
 ./scripts/run_robot_opc_autopilot.sh all
 

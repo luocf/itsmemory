@@ -22,6 +22,7 @@
 | **模拟真机联调** | [robot/24-Sim-HIL-Integration.md](./robot/24-Sim-HIL-Integration.md) | 中间件具身+Session+Agent 时间线；无 ROS 的 HIL 替代 |
 | **自动化测试使用指南** | [robot/25-Automock-Platform-User-Guide.md](./robot/25-Automock-Platform-User-Guide.md) | **怎么跑、怎么读报告、怎么加 case（详细）** |
 | **OPC 评测自动驾驶** | [robot/26-OPC-Eval-Autopilot.md](./robot/26-OPC-Eval-Autopilot.md) | 一人公司：发现→分类→安全自愈→再测→证据 |
+| **评测平台 UI** | [robot/27-Eval-Platform-UI.md](./robot/27-Eval-Platform-UI.md) | 浏览器控制台 :8100（跑评测 / Findings / 自愈） |
 | **开源融合** | [robot/18-OpenSource-Memory-Fusion.md](./robot/18-OpenSource-Memory-Fusion.md) | Mem0/Graphiti/Letta/场景图/KnowRob 等所长映射 |
 | **机器人自动化测试** | [../benchmarks/robot/README.md](../benchmarks/robot/README.md) | automock 短入口；细节见 25 号文档 |
 | **迭代闭环** | [robot/19-Iterative-Dev-Loop.md](./robot/19-Iterative-Dev-Loop.md) | Plan→实现→测试→报告 Round 节奏 |

@@ -3,7 +3,7 @@
 **文档编号：** NM-ROBOT-AUTOMOCK-UG-20261212  
 **分支：** `feature/robot-memstone`  
 **读者：** 开发、联调、验收  
-**关联：** [17 规划](./17-Robot-MemStone-Plan.md)、[22 证据验收](./22-Evidence-and-Acceptance.md)、[23 控制权](./23-Memory-Control-and-Agent-Harness.md)、[24 Sim HIL](./24-Sim-HIL-Integration.md)、[26 OPC 自动驾驶](./26-OPC-Eval-Autopilot.md)、[benchmarks/robot/README](../../benchmarks/robot/README.md)
+**关联：** [17 规划](./17-Robot-MemStone-Plan.md)、[22 证据验收](./22-Evidence-and-Acceptance.md)、[23 控制权](./23-Memory-Control-and-Agent-Harness.md)、[24 Sim HIL](./24-Sim-HIL-Integration.md)、[26 OPC 自动驾驶](./26-OPC-Eval-Autopilot.md)、[27 评测平台 UI](./27-Eval-Platform-UI.md)、[benchmarks/robot/README](../../benchmarks/robot/README.md)
 
 ---
 
@@ -28,23 +28,20 @@
 
 ```bash
 # 0) Python 环境（若尚无 venv）
-# python3 -m venv benchmarks/.venv && benchmarks/.venv/bin/pip install grpcio protobuf
+# python3 -m venv benchmarks/.venv && benchmarks/.venv/bin/pip install -r benchmarks/requirements.txt
 
-# 1) OPC 评测自动驾驶（发现→自愈→再测，一人公司主入口）
+# 1) 浏览器评测平台（推荐日常主入口）
+./scripts/run_robot_eval_platform.sh
+# 打开 http://127.0.0.1:8100  → 点「OPC 自动驾驶」或 Offline / Sim HIL
+
+# 2) 无 UI 时的 CLI 等价入口
 ./scripts/run_robot_opc_autopilot.sh offline
-
-# 2) 提交前硬门禁（无需服务）
 ./scripts/run_robot_precommit_gate.sh
-
-# 3) 模拟真机联调（无服务时会尝试自动拉起 ./build/neuromem_server）
 ./scripts/run_robot_sim_hil.sh
-# 或：./scripts/run_robot_opc_autopilot.sh sim-hil
-
-# 4) 完整 offline 入口（与 CI 同构）
 ./scripts/run_robot_tests.sh offline
 ```
 
-> OPC 闭环说明见 [26-OPC-Eval-Autopilot.md](./26-OPC-Eval-Autopilot.md)。
+> 浏览器平台见 [27-Eval-Platform-UI.md](./27-Eval-Platform-UI.md)；OPC 闭环见 [26](./26-OPC-Eval-Autopilot.md)。
 
 成功时你会看到类似：
 
@@ -408,7 +405,8 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/dialogue_agent.py
 
 | 场景 | 命令 |
 |------|------|
-| 日常评测 / 发现问题 | `./scripts/run_robot_opc_autopilot.sh offline` |
+| 日常评测（浏览器） | `./scripts/run_robot_eval_platform.sh` → :8100 |
+| 日常评测 / 发现问题（CLI） | `./scripts/run_robot_opc_autopilot.sh offline` |
 | 改代码后、提交前 | `./scripts/run_robot_precommit_gate.sh` |
 | 体验模拟联调 | `./scripts/run_robot_opc_autopilot.sh sim-hil` 或 `./scripts/run_robot_sim_hil.sh` |
 | 发版 | `./scripts/run_robot_release_gate.sh` |

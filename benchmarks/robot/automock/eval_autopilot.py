@@ -124,6 +124,10 @@ def triage(report: Dict[str, Any]) -> List[Finding]:
                 "production_readiness_doc",
                 "robot_state_publisher",
                 "grpc_bridge_script",
+                "eval_platform_server",
+                "eval_platform_html",
+                "eval_platform_runner_script",
+                "eval_platform_doc",
             }
         )
         # missing scripts/docs are not auto-created; mark manual unless empty fail due to import
@@ -361,6 +365,7 @@ def heal(findings: List[Finding], *, endpoint: str, allow_start_server: bool) ->
         "scripts/run_robot_sim_hil.sh",
         "scripts/run_robot_opc_autopilot.sh",
         "scripts/run_robot_release_gate.sh",
+        "scripts/run_robot_eval_platform.sh",
     ):
         p = ROOT / rel
         if p.is_file():

@@ -50,8 +50,16 @@ OPC（一人公司）没有专职 QA / 多测试工程师。平台必须：
 
 ## 3. 一键命令（日常量产节奏）
 
+**推荐：** 浏览器平台一点即跑（见 [27](./27-Eval-Platform-UI.md)）：
+
 ```bash
-# 日常：offline 评测自动驾驶（推荐提交前）
+./scripts/run_robot_eval_platform.sh   # http://127.0.0.1:8100 →「OPC 自动驾驶」
+```
+
+CLI 等价：
+
+```bash
+# 日常：offline 评测自动驾驶（推荐提交前 / CI）
 ./scripts/run_robot_opc_autopilot.sh offline
 
 # 模拟真机 + 必要时自动起服务

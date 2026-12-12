@@ -59,6 +59,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 | **Round12** | 强化数据集 lint + live Agent（多用户 / decision_path） | ✅ lint 严校验；7 Agent 场景 live 绿；mean=1.0 |
 | **Round13** | Sim HIL 模拟真机联调（具身+Session+Agent 时间线） | ✅ `sim_hil` + 2 missions；`./scripts/run_robot_sim_hil.sh`；接入 automock |
 | **Round14** | OPC 评测自动驾驶（发现→自愈→再测） | ✅ `eval_autopilot` + `run_robot_opc_autopilot.sh` + 文档 26 |
+| **Round15** | 浏览器评测平台 UI | ✅ `platform/eval_platform_*` + `:8100` + 文档 27 |
 
 ---
 

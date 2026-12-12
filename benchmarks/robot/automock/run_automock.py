@@ -208,6 +208,15 @@ def stage_contracts() -> Dict[str, Any]:
     checks["sim_hil_missions_present"] = len(list((AUTO / "sim_hil_missions").glob("*.json"))) >= 1
     checks["sim_hil_doc"] = (ROOT / "docs" / "robot" / "24-Sim-HIL-Integration.md").is_file()
     checks["sim_hil_runner_script"] = (ROOT / "scripts" / "run_robot_sim_hil.sh").is_file()
+    platform_dir = ROOT / "benchmarks" / "robot" / "platform"
+    checks["eval_platform_server"] = (platform_dir / "eval_platform_server.py").is_file()
+    checks["eval_platform_html"] = (platform_dir / "eval_platform.html").is_file()
+    checks["eval_platform_runner_script"] = (
+        ROOT / "scripts" / "run_robot_eval_platform.sh"
+    ).is_file()
+    checks["eval_platform_doc"] = (
+        ROOT / "docs" / "robot" / "27-Eval-Platform-UI.md"
+    ).is_file()
     persist_rco = build_rco(
         context_id="persist_probe",
         session_id="s_persist",
