@@ -10,6 +10,8 @@
 // Forward declarations for all engine components
 namespace neuromem {
 
+class PlatformAdapter;
+
 class UcoValidator;
 class NoisePruner;
 class AttentionGate;
@@ -146,6 +148,17 @@ public:
     ErrorCode onTripStart(const std::string& tripId, const std::string& userId);
 
     TripEndResult onTripEnd(const std::string& tripId, const std::string& userId);
+
+    // Robot aliases
+    ErrorCode onSessionStart(const std::string& sessionId, const std::string& userId) {
+        return onTripStart(sessionId, userId);
+    }
+    TripEndResult onSessionEnd(const std::string& sessionId, const std::string& userId) {
+        return onTripEnd(sessionId, userId);
+    }
+
+    // Optional embodiment source for RCO field fill-in (robot domain).
+    void setPlatformAdapter(std::shared_ptr<PlatformAdapter> adapter);
 
     // Reset circuit breaker to CLOSED state (used by stress tests to
     // isolate test cases from each other's timeout history).

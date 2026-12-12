@@ -63,6 +63,9 @@
 #include "core/long_term_memory/visual_memory_store.h"
 #include "engine/user_profile/user_profile_engine.h"
 
+#include "platform/platform_adapter.h"
+#include "service/rco_platform_enrich.h"
+
 namespace neuromem {
 
 namespace {
@@ -274,6 +277,9 @@ struct NeuroMemService::Impl {
     }
 
     Timestamp startupTime;
+
+    // Optional embodiment source (robot ProcessContext fill-in)
+    std::shared_ptr<PlatformAdapter> platformAdapter;
 };
 
 NeuroMemService::NeuroMemService(const Config& config)
@@ -283,6 +289,10 @@ NeuroMemService::NeuroMemService(const Config& config)
 
 NeuroMemService::~NeuroMemService() {
     shutdown();
+}
+
+void NeuroMemService::setPlatformAdapter(std::shared_ptr<PlatformAdapter> adapter) {
+    impl_->platformAdapter = std::move(adapter);
 }
 
 ErrorCode NeuroMemService::initialize(const std::string& dataDir) {
@@ -580,8 +590,11 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
     // events share coarse fingerprints (VOICE_COMMAND|place) and must
     // always create distinct EMUs for evaluation & supersede chains.
     const bool robotDomain =
+        impl_->config.domain.name == "robot" ||
         ucoJson.find("\"domain\":\"robot\"") != std::string::npos ||
-        ucoJson.find("\"domain\": \"robot\"") != std::string::npos;
+        ucoJson.find("\"domain\": \"robot\"") != std::string::npos ||
+        ucoJson.find("\"schema_version\":\"robot-0.1\"") != std::string::npos ||
+        ucoJson.find("\"schema_version\": \"robot-0.1\"") != std::string::npos;
 
     if (!robotDomain) {
         // Extract a JSON string value by key via simple string search.
@@ -697,6 +710,9 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
         result.errorMessage = validation.errors.empty() ? "Validation failed" : validation.errors[0];
         return result;
     }
+
+    // Fill missing RCO fields from injectable PlatformAdapter state (robot).
+    enrichRcoFromPlatform(uco, impl_->platformAdapter.get(), impl_->config.domain.name);
 
     // Round4/5: robot tenant isolation (+ host r:* share across robots)
     applyRobotTenantScope(uco, impl_->config.domain.tenantIsolation,

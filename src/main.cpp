@@ -131,7 +131,7 @@ int main(int argc, char* argv[]) {
                 retrievalModeToString(config.carRetrieval.retrievalMode));
 
     // Initialize platform adapter (cockpit OEM bridge or robot)
-    auto platformAdapter = PlatformAdapter::create(adapterName);
+    std::shared_ptr<PlatformAdapter> platformAdapter = PlatformAdapter::create(adapterName);
     auto adapterErr = platformAdapter->initialize(config);
     if (adapterErr != ErrorCode::OK) {
         NM_LOG_ERROR("Failed to initialize platform adapter: %s",
@@ -162,12 +162,13 @@ int main(int argc, char* argv[]) {
                      errorCodeToString(serviceErr).c_str());
         return 1;
     }
+    service->setPlatformAdapter(platformAdapter);
 
     // Auto-start session/trip when platform reports active power/session
     if (platformAdapter->isSessionActive()) {
         auto sessionId = platformAdapter->getCurrentSessionId();
         auto userId = platformAdapter->getCurrentUserId();
-        service->onTripStart(sessionId, userId);
+        service->onSessionStart(sessionId, userId);
         NM_LOG_INFO("Auto-started session/trip: %s for user: %s",
                     sessionId.c_str(), userId.c_str());
     }
@@ -246,7 +247,7 @@ int main(int argc, char* argv[]) {
     if (platformAdapter->isSessionActive()) {
         auto sessionId = platformAdapter->getCurrentSessionId();
         auto userId = platformAdapter->getCurrentUserId();
-        auto tripResult = service->onTripEnd(sessionId, userId);
+        auto tripResult = service->onSessionEnd(sessionId, userId);
         NM_LOG_INFO("Session/trip ended: flushed=%d, time=%.1fms",
                     tripResult.emusFlushed, tripResult.flushTimeMs);
     }

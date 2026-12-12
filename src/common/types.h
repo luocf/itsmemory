@@ -26,6 +26,8 @@ using SkillId = std::string;
 using UserId = std::string;
 using UserIdHash = std::string;
 using TripChainId = std::string;
+// Robot-first public name; storage/RPC may still say trip_chain_id.
+using SessionId = TripChainId;
 using Fingerprint = std::string;
 
 // Strength type [0.0, 1.0]
