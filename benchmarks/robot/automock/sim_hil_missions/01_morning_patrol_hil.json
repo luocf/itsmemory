@@ -1,0 +1,123 @@
+{
+  "id": "morning_patrol_hil",
+  "description": "模拟真机晨间巡逻：就绪检查→具身注入→Session→记物品→换房→召回→结束任务",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "session_id": "hil_morning_patrol",
+  "fail_fast": true,
+  "steps": [
+    {
+      "id": "boot_ready",
+      "type": "assert_ready",
+      "expect": {
+        "ready": true,
+        "require_bound": true,
+        "domain": "robot"
+      }
+    },
+    {
+      "id": "pose_entry",
+      "type": "embodiment",
+      "state": {
+        "place_id": "home_entry",
+        "battery_pct": 92.0,
+        "mode": "patrol",
+        "ambient_c": 22.0,
+        "human_count": 1,
+        "emergency_stop": false
+      },
+      "expect": {
+        "place_id": "home_entry",
+        "mode": "patrol"
+      }
+    },
+    {
+      "id": "mission_start",
+      "type": "session_start",
+      "session_id": "hil_morning_patrol",
+      "user_id": "alice",
+      "role": "host"
+    },
+    {
+      "id": "see_keys",
+      "type": "agent_turn",
+      "turn": {
+        "id": "encode_keys",
+        "utterance": "巡逻看见钥匙在玄关托盘",
+        "parsed_action": "OBJECT_LOCATE",
+        "place_id": "home_entry",
+        "nearby_objects": ["钥匙", "托盘"],
+        "visual_objects": [
+          {
+            "object_type": "keys",
+            "display_name": "钥匙",
+            "location": "玄关托盘",
+            "confidence": 0.94
+          }
+        ],
+        "policy": { "remember": true, "recall": "never" },
+        "expect": {
+          "rpc": ["ProcessContext"],
+          "must_write": true,
+          "emu_created": true,
+          "decision_path_in": ["NORMAL_RETRIEVAL", "PREDICTION_ERROR", "COGNITIVE_OFFLOADING"]
+        }
+      }
+    },
+    {
+      "id": "move_kitchen",
+      "type": "embodiment",
+      "state": {
+        "place_id": "home_kitchen",
+        "battery_pct": 88.0,
+        "mode": "assisting"
+      },
+      "expect": { "place_id": "home_kitchen" }
+    },
+    {
+      "id": "verify_pose",
+      "type": "get_embodiment",
+      "expect": {
+        "place_id": "home_kitchen",
+        "robot_id": "robot_sim_01"
+      }
+    },
+    {
+      "id": "ask_keys",
+      "type": "agent_turn",
+      "turn": {
+        "id": "recall_keys",
+        "utterance": "钥匙刚才在哪里",
+        "place_id": "home_kitchen",
+        "policy": { "remember": false, "recall": "always" },
+        "expect": {
+          "rpc": ["RetrieveMemory"],
+          "no_write": true,
+          "contains": "玄关"
+        }
+      }
+    },
+    {
+      "id": "ephemeral_query",
+      "type": "agent_turn",
+      "turn": {
+        "id": "query_no_persist",
+        "utterance": "再确认一次钥匙位置，本轮不要写入",
+        "place_id": "home_kitchen",
+        "policy": { "remember": false, "recall": "if_needed" },
+        "expect": {
+          "rpc": ["ProcessContext"],
+          "persist_false": true,
+          "no_write": true,
+          "decision_path_in": ["NORMAL_RETRIEVAL", "PREDICTION_ERROR", "COGNITIVE_OFFLOADING", "SKILL_FAST_PATH"]
+        }
+      }
+    },
+    {
+      "id": "mission_end",
+      "type": "session_end"
+    }
+  ]
+}

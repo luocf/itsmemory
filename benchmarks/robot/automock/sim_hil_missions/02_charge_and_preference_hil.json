@@ -1,0 +1,77 @@
+{
+  "id": "charge_and_preference_hil",
+  "description": "模拟回充途中记偏好，低电量具身状态变化后再召回偏好",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "session_id": "hil_charge_pref",
+  "fail_fast": true,
+  "steps": [
+    {
+      "id": "ready",
+      "type": "assert_ready",
+      "expect": { "require_bound": true }
+    },
+    {
+      "id": "low_battery_pose",
+      "type": "embodiment",
+      "state": {
+        "place_id": "home_living_room",
+        "battery_pct": 18.0,
+        "mode": "returning_to_dock"
+      },
+      "expect": { "place_id": "home_living_room", "mode": "returning_to_dock" }
+    },
+    {
+      "id": "start",
+      "type": "session_start",
+      "session_id": "hil_charge_pref"
+    },
+    {
+      "id": "set_pref",
+      "type": "agent_turn",
+      "turn": {
+        "id": "pref_zh",
+        "utterance": "和我说话请用中文，灯光暗一些",
+        "parsed_action": "VOICE_COMMAND",
+        "place_id": "home_living_room",
+        "policy": { "remember": true, "recall": "never" },
+        "expect": {
+          "rpc": ["ProcessContext"],
+          "must_write": true,
+          "emu_created": true
+        }
+      }
+    },
+    {
+      "id": "dock_pose",
+      "type": "embodiment",
+      "state": {
+        "place_id": "home_charge_dock",
+        "battery_pct": 35.0,
+        "mode": "charging"
+      },
+      "expect": { "place_id": "home_charge_dock", "mode": "charging" }
+    },
+    {
+      "id": "recall_pref",
+      "type": "agent_turn",
+      "turn": {
+        "id": "ask_lang",
+        "utterance": "我的语言偏好是什么",
+        "place_id": "home_charge_dock",
+        "policy": { "remember": false, "recall": "always" },
+        "expect": {
+          "rpc": ["RetrieveMemory"],
+          "contains": "中文",
+          "no_write": true
+        }
+      }
+    },
+    {
+      "id": "end",
+      "type": "session_end"
+    }
+  ]
+}
