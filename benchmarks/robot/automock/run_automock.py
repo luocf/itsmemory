@@ -218,6 +218,28 @@ def stage_contracts() -> Dict[str, Any]:
     checks["eval_platform_doc"] = (
         ROOT / "docs" / "robot" / "27-Eval-Platform-UI.md"
     ).is_file()
+    checks["itsme_adapter_module"] = (ROBOT / "itsme_adapter.py").is_file()
+    checks["itsme_faceid_doc"] = (
+        ROOT / "docs" / "robot" / "28-Itsme-FaceID-Adapter.md"
+    ).is_file()
+    faceid_scenarios = [
+        p for p in agent_scenarios if "faceid" in p.name.lower() or "itsme" in p.name.lower()
+    ]
+    checks["faceid_scenario_present"] = len(faceid_scenarios) >= 1
+    # Opaque face_id only — builder must accept passenger_details without embeddings.
+    face_rco = build_rco(
+        context_id="face_probe",
+        session_id="s_face",
+        user_id="alice",
+        raw_text="probe face",
+        face_id="face_probe_01",
+        passenger_details=[
+            {"face_id": "face_probe_01", "display_name": "alice", "relationship": "host"}
+        ],
+    )
+    face_user = face_rco.get("user") or {}
+    checks["rco_face_id_opaque"] = face_user.get("face_id") == "face_probe_01"
+    checks["rco_no_face_embedding"] = "embedding" not in json.dumps(face_rco).lower()
     persist_rco = build_rco(
         context_id="persist_probe",
         session_id="s_persist",

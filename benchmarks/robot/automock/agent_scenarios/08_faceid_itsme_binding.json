@@ -1,0 +1,52 @@
+{
+  "id": "faceid_itsme_binding",
+  "description": "itsme PersonaCard → opaque face_id 写入 RCO；召回按人物称谓，不携带人脸向量",
+  "session_id": "agent_sess_faceid",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "bind_spouse_pref",
+      "utterance": "小丽说客厅灯光暗一些",
+      "parsed_action": "VOICE_COMMAND",
+      "place_id": "home_living_room",
+      "face_id": "face_spouse_01",
+      "passenger_details": [
+        {
+          "face_id": "face_spouse_01",
+          "display_name": "小丽",
+          "relationship": "spouse",
+          "confidence": 0.97
+        }
+      ],
+      "policy": {
+        "remember": true,
+        "recall": "never"
+      },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true,
+        "decision_path_in": ["NORMAL_RETRIEVAL", "PREDICTION_ERROR", "COGNITIVE_OFFLOADING"]
+      }
+    },
+    {
+      "id": "recall_spouse_pref",
+      "utterance": "小丽对灯光有什么偏好",
+      "place_id": "home_living_room",
+      "face_id": "face_spouse_01",
+      "policy": {
+        "remember": false,
+        "recall": "always"
+      },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "暗"
+      }
+    }
+  ]
+}

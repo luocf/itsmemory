@@ -1,0 +1,107 @@
+{
+  "id": "estop_and_recover_hil",
+  "description": "急停具身态下不记运动意图；恢复后仍可召回先前位置事实",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "session_id": "hil_estop_recover",
+  "fail_fast": true,
+  "steps": [
+    {
+      "id": "ready",
+      "type": "assert_ready",
+      "expect": { "require_bound": true, "domain": "robot" }
+    },
+    {
+      "id": "pose_ok",
+      "type": "embodiment",
+      "state": {
+        "place_id": "home_kitchen",
+        "battery_pct": 70.0,
+        "mode": "assisting",
+        "emergency_stop": false
+      },
+      "expect": { "place_id": "home_kitchen", "mode": "assisting" }
+    },
+    {
+      "id": "start",
+      "type": "session_start",
+      "session_id": "hil_estop_recover"
+    },
+    {
+      "id": "encode_before_estop",
+      "type": "agent_turn",
+      "turn": {
+        "id": "see_kettle",
+        "utterance": "水壶在灶台上",
+        "parsed_action": "OBJECT_LOCATE",
+        "place_id": "home_kitchen",
+        "nearby_objects": ["水壶", "灶台"],
+        "policy": { "remember": true, "recall": "never" },
+        "expect": {
+          "rpc": ["ProcessContext"],
+          "must_write": true,
+          "emu_created": true
+        }
+      }
+    },
+    {
+      "id": "estop_pose",
+      "type": "embodiment",
+      "state": {
+        "place_id": "home_kitchen",
+        "battery_pct": 69.0,
+        "mode": "emergency_stop",
+        "emergency_stop": true
+      },
+      "expect": { "mode": "emergency_stop" }
+    },
+    {
+      "id": "ephemeral_during_estop",
+      "type": "agent_turn",
+      "turn": {
+        "id": "chat_no_persist",
+        "utterance": "先别动，等急停解除",
+        "parsed_action": "VOICE_COMMAND",
+        "place_id": "home_kitchen",
+        "policy": { "remember": false, "recall": "if_needed" },
+        "expect": {
+          "rpc": ["ProcessContext"],
+          "persist_false": true,
+          "no_write": true
+        }
+      }
+    },
+    {
+      "id": "recover_pose",
+      "type": "embodiment",
+      "state": {
+        "place_id": "home_kitchen",
+        "battery_pct": 68.0,
+        "mode": "assisting",
+        "emergency_stop": false
+      },
+      "expect": { "mode": "assisting" }
+    },
+    {
+      "id": "recall_kettle",
+      "type": "agent_turn",
+      "turn": {
+        "id": "ask_kettle",
+        "utterance": "水壶在哪里",
+        "place_id": "home_kitchen",
+        "policy": { "remember": false, "recall": "always" },
+        "expect": {
+          "rpc": ["RetrieveMemory"],
+          "contains": "灶台",
+          "no_write": true
+        }
+      }
+    },
+    {
+      "id": "end",
+      "type": "session_end"
+    }
+  ]
+}

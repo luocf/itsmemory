@@ -11,12 +11,12 @@ offline:
   min_total_events: 44
 
 agent_harness:
-  min_scenarios: 6
+  min_scenarios: 7
   require_policy_rpc_match: true
   require_decision_path_asserts: true
 
 sim_hil:
-  min_missions: 2
+  min_missions: 4
   require_mission_schema: true
 
 live:

@@ -311,6 +311,8 @@ class DialogueAgent:
                     role=role,
                     confidence=0.92,
                     persist_memory=plan.persist_memory,
+                    face_id=turn.get("face_id"),
+                    passenger_details=turn.get("passenger_details"),
                 )
                 verr = validate_rco_required(rco)
                 if verr:

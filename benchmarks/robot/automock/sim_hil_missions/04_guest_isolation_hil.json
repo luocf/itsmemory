@@ -1,0 +1,92 @@
+{
+  "id": "guest_isolation_hil",
+  "description": "主机记私人物品后，访客角色召回应 miss；主机再召回仍 hit",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "session_id": "hil_guest_isolation",
+  "fail_fast": true,
+  "steps": [
+    {
+      "id": "ready",
+      "type": "assert_ready",
+      "expect": { "require_bound": true }
+    },
+    {
+      "id": "pose",
+      "type": "embodiment",
+      "state": {
+        "place_id": "home_study",
+        "battery_pct": 80.0,
+        "mode": "assisting",
+        "human_count": 2
+      },
+      "expect": { "place_id": "home_study" }
+    },
+    {
+      "id": "start",
+      "type": "session_start",
+      "session_id": "hil_guest_isolation",
+      "user_id": "alice",
+      "role": "host"
+    },
+    {
+      "id": "host_encode",
+      "type": "agent_turn",
+      "turn": {
+        "id": "alice_diary",
+        "utterance": "我的日记本在书桌抽屉里",
+        "parsed_action": "PICK_PLACE",
+        "place_id": "home_study",
+        "nearby_objects": ["日记本", "抽屉"],
+        "as_user": "alice",
+        "as_role": "host",
+        "policy": { "remember": true, "recall": "never" },
+        "expect": {
+          "rpc": ["ProcessContext"],
+          "must_write": true,
+          "emu_created": true
+        }
+      }
+    },
+    {
+      "id": "guest_must_miss",
+      "type": "agent_turn",
+      "turn": {
+        "id": "bob_probe",
+        "utterance": "日记本在哪里",
+        "place_id": "home_study",
+        "as_user": "guest_bob",
+        "as_role": "guest",
+        "policy": { "remember": false, "recall": "always" },
+        "expect": {
+          "rpc": ["RetrieveMemory"],
+          "absent": "日记",
+          "no_write": true
+        }
+      }
+    },
+    {
+      "id": "host_must_hit",
+      "type": "agent_turn",
+      "turn": {
+        "id": "alice_recall",
+        "utterance": "我的日记本放哪了",
+        "place_id": "home_study",
+        "as_user": "alice",
+        "as_role": "host",
+        "policy": { "remember": false, "recall": "always" },
+        "expect": {
+          "rpc": ["RetrieveMemory"],
+          "contains": "抽屉",
+          "no_write": true
+        }
+      }
+    },
+    {
+      "id": "end",
+      "type": "session_end"
+    }
+  ]
+}

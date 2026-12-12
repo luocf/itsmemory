@@ -58,6 +58,8 @@ def build_rco(
     timestamp: Optional[datetime] = None,
     role: str = "host",
     persist_memory: bool = True,
+    face_id: Optional[str] = None,
+    passenger_details: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     ts = timestamp or datetime.now(timezone.utc)
     resolved_role = role or "host"
@@ -74,6 +76,46 @@ def build_rco(
     else:
         tod = "evening"
 
+    user_block: Dict[str, Any] = {
+        "user_id": user_id,
+        "role": resolved_role,
+        "humans_present": [user_id],
+    }
+    # Identity only (itsme): opaque face_id / display_name — never embeddings.
+    details = list(passenger_details or [])
+    if face_id and not details:
+        details = [{"face_id": str(face_id), "display_name": str(user_id)}]
+    if details:
+        cleaned = []
+        for d in details:
+            if not isinstance(d, dict):
+                continue
+            fid = str(d.get("face_id") or "").strip()
+            if not fid:
+                continue
+            cleaned.append(
+                {
+                    "face_id": fid,
+                    "display_name": str(d.get("display_name") or fid),
+                    **(
+                        {"relationship": str(d["relationship"])}
+                        if d.get("relationship")
+                        else {}
+                    ),
+                    **(
+                        {"confidence": float(d["confidence"])}
+                        if d.get("confidence") is not None
+                        else {}
+                    ),
+                }
+            )
+        if cleaned:
+            user_block["passenger_details"] = cleaned
+            user_block["face_id"] = cleaned[0]["face_id"]
+            user_block["humans_present"] = [
+                str(x.get("display_name") or x.get("face_id")) for x in cleaned
+            ]
+
     return {
         "schema_version": "robot-0.1",
         "context_id": context_id,
@@ -83,11 +125,7 @@ def build_rco(
         "robot_id": robot_id,
         "persist_memory": bool(persist_memory),
         "memory": {"persist": bool(persist_memory)},
-        "user": {
-            "user_id": user_id,
-            "role": resolved_role,
-            "humans_present": [user_id],
-        },
+        "user": user_block,
         "intent": {
             "raw_text": raw_text,
             "parsed_action": parsed_action,
