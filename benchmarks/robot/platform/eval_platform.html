@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MemStone Eval Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #14201c;
+      --muted: #5a6b64;
+      --paper: #eef3ef;
+      --panel: rgba(255, 255, 255, 0.72);
+      --line: rgba(20, 32, 28, 0.12);
+      --teal: #0f766e;
+      --teal-bright: #14b8a6;
+      --amber: #c2410c;
+      --pass: #15803d;
+      --fail: #b91c1c;
+      --idle: #94a3b8;
+      --shadow: 0 18px 50px rgba(20, 32, 28, 0.08);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Sora", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 600px at 8% -10%, rgba(20, 184, 166, 0.18), transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, rgba(194, 65, 12, 0.10), transparent 50%),
+        linear-gradient(160deg, #f7faf8 0%, #e7eee9 48%, #dce8e2 100%);
+      background-attachment: fixed;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.35;
+      background-image:
+        linear-gradient(rgba(20,32,28,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(20,32,28,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+    }
+    .wrap { position: relative; max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+    .hero {
+      display: grid;
+      gap: 18px;
+      margin-bottom: 28px;
+      animation: rise 0.7s ease both;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: none; }
+    }
+    .brand {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: clamp(2.4rem, 5vw, 3.6rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      margin: 0;
+    }
+    .brand span { color: var(--teal); }
+    .lede {
+      max-width: 40rem;
+      color: var(--muted);
+      font-size: 1.02rem;
+      line-height: 1.55;
+      margin: 0;
+    }
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      backdrop-filter: blur(8px);
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--idle);
+    }
+    .dot.live { background: var(--teal-bright); box-shadow: 0 0 0 0 rgba(20,184,166,0.5); animation: ping 1.6s infinite; }
+    .dot.run { background: var(--amber); animation: ping 1s infinite; }
+    .dot.ok { background: var(--pass); }
+    .dot.bad { background: var(--fail); }
+    @keyframes ping {
+      0% { box-shadow: 0 0 0 0 rgba(20,184,166,0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(20,184,166,0); }
+      100% { box-shadow: 0 0 0 0 rgba(20,184,166,0); }
+    }
+    .console {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 900px) {
+      .console { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      padding: 18px;
+      animation: rise 0.8s ease both;
+    }
+    .panel h2 {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 1.25rem;
+      margin: 0 0 6px;
+      letter-spacing: -0.02em;
+    }
+    .panel .hint { color: var(--muted); font-size: 0.86rem; margin: 0 0 14px; }
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    button.action {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 14px;
+      padding: 14px 14px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    button.action:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: rgba(15,118,110,0.45);
+      box-shadow: 0 10px 24px rgba(15,118,110,0.12);
+    }
+    button.action:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    button.action strong { display: block; font-size: 0.92rem; margin-bottom: 4px; }
+    button.action span { display: block; color: var(--muted); font-size: 0.75rem; line-height: 1.35; }
+    button.action.primary {
+      background: linear-gradient(135deg, #0f766e, #0d9488);
+      color: #fff;
+      border-color: transparent;
+    }
+    button.action.primary span { color: rgba(255,255,255,0.82); }
+    .stages {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 700px) {
+      .stages, .actions { grid-template-columns: 1fr; }
+    }
+    .stage {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      background: rgba(255,255,255,0.65);
+      min-height: 84px;
+    }
+    .stage .name { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stage .state { font-weight: 600; margin-top: 6px; font-size: 1rem; }
+    .stage.pass .state { color: var(--pass); }
+    .stage.fail .state { color: var(--fail); }
+    .stage.skipped .state { color: var(--muted); }
+    .stage.idle .state { color: var(--idle); }
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 900px) {
+      .grid2 { grid-template-columns: 1fr; }
+    }
+    .finding {
+      border-left: 3px solid var(--amber);
+      background: rgba(255,255,255,0.7);
+      border-radius: 0 12px 12px 0;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .finding.manual { border-left-color: var(--fail); }
+    .finding.healable { border-left-color: var(--teal); }
+    .finding .code { font-weight: 600; font-size: 0.9rem; }
+    .finding .meta { color: var(--muted); font-size: 0.78rem; margin-top: 4px; }
+    .empty { color: var(--muted); font-size: 0.9rem; padding: 8px 0; }
+    .log {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      line-height: 1.45;
+      background: #10201c;
+      color: #d7ebe4;
+      border-radius: 14px;
+      padding: 14px;
+      height: 280px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .md {
+      font-size: 0.88rem;
+      line-height: 1.55;
+      max-height: 320px;
+      overflow: auto;
+      white-space: pre-wrap;
+      color: var(--ink);
+      background: rgba(255,255,255,0.55);
+      border-radius: 12px;
+      padding: 12px;
+      border: 1px solid var(--line);
+    }
+    .foot {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    a { color: var(--teal); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1 class="brand">MemStone <span>Eval</span></h1>
+      <p class="lede">机器人自动化测试与评测控制台：一键跑门禁、看阶段结果、自动分类问题，并对安全项执行自愈后再测——不是终端脚本清单，是可操作平台。</p>
+      <div class="status-row">
+        <div class="pill"><span id="conn-dot" class="dot"></span><span id="conn-text">连接中…</span></div>
+        <div class="pill"><span id="run-dot" class="dot"></span><span id="run-text">空闲</span></div>
+        <div class="pill">报告 <strong id="report-pass">—</strong></div>
+        <div class="pill">OPC <strong id="opc-pass">—</strong></div>
+      </div>
+    </header>
+
+    <section class="console">
+      <div class="panel">
+        <h2>运行评测</h2>
+        <p class="hint">选择模式后在浏览器内启动；日志与结果实时回流。OPC 模式会自动发现→安全自愈→再测。</p>
+        <div class="actions">
+          <button class="action primary" data-mode="opc" onclick="startRun(this.dataset.mode)">
+            <strong>OPC 自动驾驶</strong>
+            <span>发现 / 自愈 / 再测（日常主入口）</span>
+          </button>
+          <button class="action" data-mode="offline" onclick="startRun(this.dataset.mode)">
+            <strong>Offline 评测</strong>
+            <span>生成数据 · 契约 · lint · Agent · Sim HIL</span>
+          </button>
+          <button class="action" data-mode="sim-hil" onclick="startRun(this.dataset.mode)">
+            <strong>Sim HIL 联调</strong>
+            <span>模拟真机时间线（可拉起本地服务）</span>
+          </button>
+          <button class="action" data-mode="precommit" onclick="startRun(this.dataset.mode)">
+            <strong>提交前门禁</strong>
+            <span>offline + C++ smoke，防回退</span>
+          </button>
+          <button class="action" data-mode="live" onclick="startRun(this.dataset.mode)">
+            <strong>Live gRPC</strong>
+            <span>需 neuromem_server 在线</span>
+          </button>
+          <button class="action" data-mode="opc-all" onclick="startRun(this.dataset.mode)">
+            <strong>OPC 全量</strong>
+            <span>offline + live / 自动起服</span>
+          </button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>评测阶段</h2>
+        <p class="hint">最新 automock 报告的阶段状态。</p>
+        <div id="stages" class="stages"></div>
+      </div>
+    </section>
+
+    <section class="grid2">
+      <div class="panel">
+        <h2>发现问题</h2>
+        <p class="hint">来自 OPC Autopilot triage：可自愈 vs 需人工改代码。</p>
+        <div id="findings"></div>
+      </div>
+      <div class="panel">
+        <h2>自愈轨迹</h2>
+        <p class="hint">本轮尝试过的安全修复与再测记录。</p>
+        <div id="heals"></div>
+      </div>
+    </section>
+
+    <section class="grid2">
+      <div class="panel">
+        <h2>运行日志</h2>
+        <div id="log" class="log">等待启动…</div>
+      </div>
+      <div class="panel">
+        <h2>证据摘要</h2>
+        <p class="hint">LATEST_SUMMARY.md · 可直接进发版材料。</p>
+        <div id="summary" class="md empty">尚无 OPC 摘要</div>
+        <div class="foot">
+          <span id="paths"></span>
+          <a href="http://127.0.0.1:8000" target="_blank" rel="noopener">座舱 Benchmark 看板 :8000</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const state = { running: false, ws: null };
+
+    function boolLabel(v) {
+      if (v === true) return "PASS";
+      if (v === false) return "FAIL";
+      return "—";
+    }
+
+    function setConn(ok) {
+      const dot = document.getElementById("conn-dot");
+      const text = document.getElementById("conn-text");
+      dot.className = "dot " + (ok ? "live" : "bad");
+      text.textContent = ok ? "平台已连接" : "连接断开";
+    }
+
+    function setRunning(running, mode) {
+      state.running = !!running;
+      const dot = document.getElementById("run-dot");
+      const text = document.getElementById("run-text");
+      document.querySelectorAll("button.action").forEach((b) => (b.disabled = state.running));
+      if (running) {
+        dot.className = "dot run";
+        text.textContent = "运行中 · " + (mode || "");
+      } else {
+        dot.className = "dot ok";
+        text.textContent = "空闲";
+      }
+    }
+
+    function renderStages(stages) {
+      const root = document.getElementById("stages");
+      const list = stages && stages.length ? stages : [
+        { id: "generate", status: "idle" },
+        { id: "contracts", status: "idle" },
+        { id: "dataset_lint", status: "idle" },
+        { id: "agent_harness", status: "idle" },
+        { id: "sim_hil", status: "idle" },
+        { id: "live", status: "idle" },
+      ];
+      root.innerHTML = list.map((s) => {
+        const label = ({ pass: "通过", fail: "失败", skipped: "跳过", idle: "待跑" })[s.status] || s.status;
+        return `<div class="stage ${s.status}"><div class="name">${s.id}</div><div class="state">${label}</div></div>`;
+      }).join("");
+    }
+
+    function renderFindings(findings) {
+      const root = document.getElementById("findings");
+      if (!findings || !findings.length) {
+        root.innerHTML = '<div class="empty">无发现项（绿）— 可提交或进 release gate。</div>';
+        return;
+      }
+      root.innerHTML = findings.map((f) => {
+        const cls = f.healable ? "healable" : "manual";
+        return `<div class="finding ${cls}">
+          <div class="code">${f.code || "?"} · ${f.severity || ""}</div>
+          <div>${f.summary || ""}</div>
+          <div class="meta">${f.stage || ""} · healable=${f.healable} → ${f.heal_action || ""}</div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderHeals(history) {
+      const root = document.getElementById("heals");
+      if (!history || !history.length) {
+        root.innerHTML = '<div class="empty">尚无自愈记录。跑 OPC 自动驾驶后会出现在这里。</div>';
+        return;
+      }
+      root.innerHTML = history.map((h) => {
+        const heals = (h.heals || []).map((x) =>
+          `<div class="meta">· ${x.action} · ok=${x.ok} — ${x.detail || ""}</div>`
+        ).join("") || '<div class="meta">· （本轮无 heal）</div>';
+        const findings = (h.findings || []).length;
+        return `<div class="finding">
+          <div class="code">attempt ${h.attempt} · runner_rc=${h.runner_rc} · findings=${findings}</div>
+          ${heals}
+        </div>`;
+      }).join("");
+    }
+
+    function appendLog(line) {
+      const el = document.getElementById("log");
+      if (el.textContent === "等待启动…") el.textContent = "";
+      el.textContent += line + "\n";
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function applySnapshot(snap) {
+      if (!snap) return;
+      setRunning(snap.running, snap.mode);
+      document.getElementById("report-pass").textContent = boolLabel(snap.report_passed);
+      document.getElementById("opc-pass").textContent = boolLabel(snap.opc && snap.opc.passed);
+      const rp = document.getElementById("report-pass");
+      rp.style.color = snap.report_passed === true ? "var(--pass)" : snap.report_passed === false ? "var(--fail)" : "";
+      const op = document.getElementById("opc-pass");
+      op.style.color = snap.opc && snap.opc.passed === true ? "var(--pass)" : snap.opc && snap.opc.passed === false ? "var(--fail)" : "";
+      renderStages(snap.stages || []);
+      renderFindings((snap.opc && snap.opc.findings) || []);
+      renderHeals((snap.opc && snap.opc.history) || []);
+      if (snap.opc && snap.opc.summary_md) {
+        document.getElementById("summary").classList.remove("empty");
+        document.getElementById("summary").textContent = snap.opc.summary_md;
+      }
+      if (snap.log_tail && snap.log_tail.length) {
+        document.getElementById("log").textContent = snap.log_tail.join("\n") + "\n";
+        const el = document.getElementById("log");
+        el.scrollTop = el.scrollHeight;
+      }
+      const paths = [];
+      if (snap.report_path) paths.push("report: " + snap.report_path);
+      document.getElementById("paths").textContent = paths.join(" · ");
+    }
+
+    async function startRun(mode) {
+      if (state.running) return;
+      document.getElementById("log").textContent = "";
+      try {
+        const res = await fetch("/api/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          appendLog("[ui] " + (data.error || res.statusText));
+          return;
+        }
+        setRunning(true, mode);
+        appendLog("[ui] started " + mode + " generation=" + data.generation);
+      } catch (e) {
+        appendLog("[ui] failed to start: " + e);
+      }
+    }
+
+    function connect() {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      const ws = new WebSocket(proto + "://" + location.host + "/ws");
+      state.ws = ws;
+      ws.onopen = () => setConn(true);
+      ws.onclose = () => {
+        setConn(false);
+        setTimeout(connect, 1500);
+      };
+      ws.onmessage = (ev) => {
+        let msg;
+        try { msg = JSON.parse(ev.data); } catch { return; }
+        if (msg.type === "snapshot") applySnapshot(msg.data);
+        if (msg.type === "log") appendLog(msg.line);
+        if (msg.type === "run_started") setRunning(true, msg.mode);
+        if (msg.type === "run_finished") {
+          setRunning(false, msg.mode);
+          if (msg.snapshot) applySnapshot(msg.snapshot);
+        }
+      };
+      setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "ping" }));
+      }, 20000);
+    }
+
+    fetch("/api/snapshot").then((r) => r.json()).then(applySnapshot).catch(() => {});
+    connect();
+  </script>
+</body>
+</html>

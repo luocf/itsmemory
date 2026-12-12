@@ -1,0 +1,354 @@
+#!/usr/bin/env python3
+"""
+Robot MemStone Eval Platform — browser UI for automated test + evaluation.
+
+Not a thin script wrapper: operators run suites, watch stages, triage findings,
+trigger OPC autopilot (safe heal → retest), and read evidence from one console.
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import logging
+import os
+import subprocess
+import sys
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Set
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+import uvicorn
+
+ROOT = Path(__file__).resolve().parents[3]
+PLATFORM_DIR = Path(__file__).resolve().parent
+HTML_PATH = PLATFORM_DIR / "eval_platform.html"
+OUT_DIR = ROOT / "benchmarks" / "benchmark_results" / "robot"
+REPORT_PATH = OUT_DIR / "automock_report.json"
+OPC_DIR = OUT_DIR / "opc_autopilot"
+OPC_LATEST = OPC_DIR / "LATEST.json"
+OPC_SUMMARY = OPC_DIR / "LATEST_SUMMARY.md"
+SIM_HIL_REPORT = OUT_DIR / "sim_hil_report.json"
+
+logger = logging.getLogger("neuromem.robot.eval_platform")
+
+clients: Set[WebSocket] = set()
+_run_lock = threading.Lock()
+_state: Dict[str, Any] = {
+    "running": False,
+    "mode": None,
+    "started_at": None,
+    "finished_at": None,
+    "exit_code": None,
+    "log_lines": [],
+    "generation": 0,
+}
+_app_loop: Optional[asyncio.AbstractEventLoop] = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global _app_loop
+    _app_loop = asyncio.get_running_loop()
+    yield
+    _app_loop = None
+
+
+app = FastAPI(title="MemStone Robot Eval Platform", version="1.0", lifespan=lifespan)
+
+
+def _python() -> str:
+    venv = ROOT / "benchmarks" / ".venv" / "bin" / "python"
+    if venv.is_file():
+        return str(venv)
+    return sys.executable or "python3"
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _load_json(path: Path) -> Dict[str, Any]:
+    if not path.is_file():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _broadcast_sync(message: Dict[str, Any]) -> None:
+    if not clients:
+        return
+    loop = _app_loop
+    if loop is None or not loop.is_running():
+        return
+    asyncio.run_coroutine_threadsafe(_broadcast(message), loop)
+
+
+async def _broadcast(message: Dict[str, Any]) -> None:
+    dead: List[WebSocket] = []
+    for ws in list(clients):
+        try:
+            await ws.send_json(message)
+        except Exception:
+            dead.append(ws)
+    for ws in dead:
+        clients.discard(ws)
+
+
+def _append_log(line: str) -> None:
+    line = line.rstrip("\n")
+    if not line:
+        return
+    _state["log_lines"].append(line)
+    if len(_state["log_lines"]) > 2000:
+        _state["log_lines"] = _state["log_lines"][-1500:]
+    _broadcast_sync({"type": "log", "line": line, "ts": _now()})
+
+
+def _command_for_mode(mode: str) -> List[str]:
+    py = _python()
+    if mode == "offline":
+        return [py, str(ROOT / "benchmarks/robot/automock/run_automock.py"), "--offline-only", "--scale", "1"]
+    if mode == "live":
+        return [py, str(ROOT / "benchmarks/robot/automock/run_automock.py"), "--live", "--scale", "1"]
+    if mode == "opc":
+        return ["bash", str(ROOT / "scripts/run_robot_opc_autopilot.sh"), "offline"]
+    if mode == "opc-all":
+        return ["bash", str(ROOT / "scripts/run_robot_opc_autopilot.sh"), "all"]
+    if mode == "sim-hil":
+        return ["bash", str(ROOT / "scripts/run_robot_sim_hil.sh")]
+    if mode == "precommit":
+        return ["bash", str(ROOT / "scripts/run_robot_precommit_gate.sh")]
+    raise ValueError(f"unknown mode: {mode}")
+
+
+def _run_job(mode: str) -> None:
+    cmd = _command_for_mode(mode)
+    _append_log(f"$ {' '.join(cmd)}")
+    _broadcast_sync({"type": "run_started", "mode": mode, "generation": _state["generation"]})
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            cwd=str(ROOT),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+            env={**os.environ, "PYTHONUNBUFFERED": "1"},
+        )
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            _append_log(line)
+        rc = proc.wait()
+        _state["exit_code"] = rc
+        _append_log(f"[platform] finished mode={mode} exit={rc}")
+    except Exception as exc:  # noqa: BLE001
+        _state["exit_code"] = 1
+        _append_log(f"[platform] ERROR: {exc}")
+    finally:
+        _state["running"] = False
+        _state["finished_at"] = _now()
+        snap = build_snapshot()
+        _broadcast_sync(
+            {
+                "type": "run_finished",
+                "mode": mode,
+                "exit_code": _state["exit_code"],
+                "snapshot": snap,
+                "generation": _state["generation"],
+            }
+        )
+
+
+def build_snapshot() -> Dict[str, Any]:
+    report = _load_json(REPORT_PATH)
+    opc = _load_json(OPC_LATEST)
+    hil = _load_json(SIM_HIL_REPORT)
+    summary_md = ""
+    if OPC_SUMMARY.is_file():
+        try:
+            summary_md = OPC_SUMMARY.read_text(encoding="utf-8")
+        except OSError:
+            summary_md = ""
+
+    stages = (report.get("stages") or {}) if report else {}
+    stage_cards = []
+    for name in (
+        "generate",
+        "contracts",
+        "dataset_lint",
+        "agent_harness",
+        "sim_hil",
+        "live",
+    ):
+        st = stages.get(name) or {}
+        if not st and name != "live":
+            continue
+        passed = st.get("passed")
+        skipped = st.get("skipped")
+        status = "skipped" if skipped else ("pass" if passed else ("fail" if st else "idle"))
+        stage_cards.append(
+            {
+                "id": name,
+                "status": status,
+                "detail": {
+                    k: st.get(k)
+                    for k in (
+                        "files",
+                        "mean_score",
+                        "scenario_count",
+                        "reason",
+                        "lint_ok",
+                    )
+                    if k in st
+                },
+            }
+        )
+
+    findings = opc.get("final_findings") or []
+    history = opc.get("history") or []
+    packs = []
+    if OPC_DIR.is_dir():
+        for p in sorted(OPC_DIR.glob("autopilot_*.json"), reverse=True)[:12]:
+            packs.append({"name": p.name, "mtime": p.stat().st_mtime})
+
+    return {
+        "server_time": _now(),
+        "running": _state["running"],
+        "mode": _state["mode"],
+        "started_at": _state["started_at"],
+        "finished_at": _state["finished_at"],
+        "exit_code": _state["exit_code"],
+        "generation": _state["generation"],
+        "report_passed": report.get("passed") if report else None,
+        "report_path": str(REPORT_PATH) if REPORT_PATH.is_file() else None,
+        "stages": stage_cards,
+        "raw_stages": stages,
+        "opc": {
+            "passed": opc.get("passed"),
+            "attempts": opc.get("attempts"),
+            "mode": opc.get("mode"),
+            "finished_at": opc.get("finished_at"),
+            "findings": findings,
+            "history": history,
+            "summary_md": summary_md,
+            "packs": packs,
+        },
+        "sim_hil": {
+            "passed": hil.get("passed"),
+            "missions": hil.get("missions") or hil.get("results"),
+        },
+        "log_tail": _state["log_lines"][-200:],
+        "endpoints": {
+            "cockpit_dashboard": "http://127.0.0.1:8000",
+            "this": "http://127.0.0.1:8100",
+        },
+    }
+
+
+@app.get("/")
+async def index():
+    if HTML_PATH.is_file():
+        return FileResponse(HTML_PATH)
+    return HTMLResponse("<h1>eval_platform.html missing</h1>", status_code=500)
+
+
+@app.get("/api/health")
+async def health():
+    return {"ok": True, "service": "robot-eval-platform", "time": _now()}
+
+
+@app.get("/api/snapshot")
+async def snapshot():
+    return build_snapshot()
+
+
+@app.get("/api/report")
+async def report():
+    data = _load_json(REPORT_PATH)
+    if not data:
+        return JSONResponse({"error": "no report"}, status_code=404)
+    return data
+
+
+@app.get("/api/opc/summary")
+async def opc_summary():
+    if not OPC_SUMMARY.is_file():
+        return JSONResponse({"error": "no summary"}, status_code=404)
+    return {"markdown": OPC_SUMMARY.read_text(encoding="utf-8")}
+
+
+@app.post("/api/run")
+async def start_run(payload: Dict[str, Any]):
+    mode = str(payload.get("mode") or "offline")
+    allowed = {"offline", "live", "opc", "opc-all", "sim-hil", "precommit"}
+    if mode not in allowed:
+        return JSONResponse({"error": f"mode must be one of {sorted(allowed)}"}, status_code=400)
+    if not _run_lock.acquire(blocking=False):
+        return JSONResponse({"error": "a run is already in progress", "running": True}, status_code=409)
+    if _state["running"]:
+        _run_lock.release()
+        return JSONResponse({"error": "a run is already in progress"}, status_code=409)
+
+    _state["running"] = True
+    _state["mode"] = mode
+    _state["started_at"] = _now()
+    _state["finished_at"] = None
+    _state["exit_code"] = None
+    _state["log_lines"] = []
+    _state["generation"] += 1
+    _run_lock.release()
+
+    thread = threading.Thread(target=_run_job, args=(mode,), daemon=True)
+    thread.start()
+    return {"status": "started", "mode": mode, "generation": _state["generation"]}
+
+
+@app.websocket("/ws")
+async def ws_endpoint(websocket: WebSocket):
+    await websocket.accept()
+    clients.add(websocket)
+    await websocket.send_json({"type": "snapshot", "data": build_snapshot()})
+    try:
+        while True:
+            raw = await websocket.receive_text()
+            try:
+                msg = json.loads(raw)
+            except json.JSONDecodeError:
+                continue
+            if msg.get("type") == "ping":
+                await websocket.send_json({"type": "pong", "ts": _now()})
+            elif msg.get("type") == "refresh":
+                await websocket.send_json({"type": "snapshot", "data": build_snapshot()})
+    except WebSocketDisconnect:
+        clients.discard(websocket)
+    except Exception:
+        clients.discard(websocket)
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    parser = argparse.ArgumentParser(description="MemStone Robot Eval Platform UI")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8100)
+    args = parser.parse_args()
+    try:
+        import websockets  # noqa: F401
+    except ImportError:
+        logger.error("pip install websockets uvicorn fastapi  (or benchmarks/requirements.txt)")
+        sys.exit(1)
+    logger.info("MemStone Eval Platform → http://%s:%d", args.host, args.port)
+    uvicorn.run(app, host=args.host, port=args.port, log_level="info")
+
+
+if __name__ == "__main__":
+    main()
