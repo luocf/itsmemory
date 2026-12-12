@@ -23,6 +23,12 @@ from tenant_policy import scoped_user_id  # noqa: E402
 
 SCENARIO_DIR = Path(__file__).resolve().parent / "agent_scenarios"
 VALID_RECALL = {"never", "always", "if_needed"}
+VALID_DECISION_PATHS = {
+    "SKILL_FAST_PATH",
+    "PREDICTION_ERROR",
+    "COGNITIVE_OFFLOADING",
+    "NORMAL_RETRIEVAL",
+}
 
 
 @dataclass
@@ -79,6 +85,15 @@ def validate_scenario(doc: Dict[str, Any]) -> List[str]:
         expect = turn.get("expect") or {}
         if "rpc" in expect and not isinstance(expect["rpc"], list):
             errs.append(f"{tid}: expect.rpc must be list")
+        if "decision_path_in" in expect:
+            allowed = expect.get("decision_path_in")
+            if not isinstance(allowed, list) or not allowed:
+                errs.append(f"{tid}: decision_path_in must be non-empty list")
+            elif any(p not in VALID_DECISION_PATHS for p in allowed):
+                errs.append(f"{tid}: decision_path_in has unknown path")
+        as_role = turn.get("as_role")
+        if as_role is not None and as_role not in ("host", "guest"):
+            errs.append(f"{tid}: invalid as_role")
     return errs
 
 
@@ -195,21 +210,37 @@ class DialogueAgent:
         session_id = str(doc["session_id"])
         scoped = scoped_user_id(home_id, logical, robot_id=robot_id, role=role)
 
-        self.client.clear_memories(user_id=scoped, clear_scope="ALL")
+        # Clear default + any users referenced in turns (multi-user isolation).
+        users_to_clear = {(logical, role)}
+        for turn in doc.get("turns") or []:
+            users_to_clear.add(
+                (
+                    str(turn.get("as_user") or logical),
+                    str(turn.get("as_role") or role),
+                )
+            )
+        for uid, urole in users_to_clear:
+            sid = scoped_user_id(home_id, uid, robot_id=robot_id, role=urole)
+            self.client.clear_memories(user_id=sid, clear_scope="ALL")
         self.client.on_session_start(session_id, scoped)
 
         results: List[TurnResult] = []
         all_ok = True
         for idx, turn in enumerate(doc.get("turns") or []):
+            turn_logical = str(turn.get("as_user") or logical)
+            turn_role = str(turn.get("as_role") or role)
+            turn_scoped = scoped_user_id(
+                home_id, turn_logical, robot_id=robot_id, role=turn_role
+            )
             tr = self._execute_live_turn(
                 turn,
                 idx=idx,
                 session_id=session_id,
                 home_id=home_id,
                 robot_id=robot_id,
-                logical=logical,
-                role=role,
-                scoped=scoped,
+                logical=turn_logical,
+                role=turn_role,
+                scoped=turn_scoped,
             )
             results.append(tr)
             all_ok = all_ok and tr.ok
@@ -292,6 +323,14 @@ class DialogueAgent:
                         tr.errors.append("emu_created expected but empty emu_id")
                     if expect.get("persist_false") and tr.emu_id:
                         tr.errors.append("persist_false violated: emu_id present")
+                    allowed_paths = expect.get("decision_path_in")
+                    if allowed_paths is not None:
+                        if tr.decision_path not in set(allowed_paths):
+                            tr.errors.append(
+                                f"decision_path {tr.decision_path!r} not in {allowed_paths}"
+                            )
+                    elif tr.decision_path and tr.decision_path not in VALID_DECISION_PATHS:
+                        tr.errors.append(f"unknown decision_path={tr.decision_path}")
 
             if "OnSessionEnd" in plan.rpcs:
                 self.client.on_session_end(session_id, scoped)

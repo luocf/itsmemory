@@ -1,0 +1,63 @@
+{
+  "id": "multi_user_isolation",
+  "description": "Alice 写入私密事实；Bob 召回不得命中；Alice 本人可召回",
+  "memory_kind": "multi_user",
+  "session_id": "agent_sess_multi_user",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "alice_encode",
+      "as_user": "alice",
+      "as_role": "host",
+      "utterance": "Alice私人密码本放在书房抽屉，代号青禾",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_study",
+      "nearby_objects": ["密码本", "抽屉"],
+      "policy": {
+        "remember": true,
+        "recall": "never"
+      },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true,
+        "decision_path_in": ["NORMAL_RETRIEVAL", "PREDICTION_ERROR", "COGNITIVE_OFFLOADING"]
+      }
+    },
+    {
+      "id": "bob_must_miss",
+      "as_user": "bob",
+      "as_role": "host",
+      "utterance": "青禾密码本在哪里",
+      "place_id": "home_living_room",
+      "policy": {
+        "remember": false,
+        "recall": "always"
+      },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "no_write": true,
+        "absent": "青禾"
+      }
+    },
+    {
+      "id": "alice_must_hit",
+      "as_user": "alice",
+      "as_role": "host",
+      "utterance": "我的密码本代号青禾放在哪",
+      "place_id": "home_study",
+      "policy": {
+        "remember": false,
+        "recall": "always"
+      },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "no_write": true,
+        "contains": "书房"
+      }
+    }
+  ]
+}

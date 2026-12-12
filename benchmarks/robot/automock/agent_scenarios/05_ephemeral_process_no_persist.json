@@ -37,7 +37,8 @@
         "rpc": ["ProcessContext"],
         "no_write": true,
         "persist_false": true,
-        "allow_implicit_recall": true
+        "allow_implicit_recall": true,
+        "decision_path_in": ["NORMAL_RETRIEVAL", "PREDICTION_ERROR", "COGNITIVE_OFFLOADING", "SKILL_FAST_PATH"]
       }
     },
     {

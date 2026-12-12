@@ -29,6 +29,7 @@
         "rpc": ["ProcessContext"],
         "must_write": true,
         "emu_created": true,
+        "decision_path_in": ["NORMAL_RETRIEVAL", "PREDICTION_ERROR", "COGNITIVE_OFFLOADING"],
         "verify_recall_after_write": true,
         "verify_query": "钥匙在哪里",
         "contains": "玄关"
