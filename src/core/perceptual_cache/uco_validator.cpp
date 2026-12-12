@@ -143,6 +143,17 @@ ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
         outUco.tripChainId = getString("session_id");
     }
     outUco.rawText = getString("raw_text");
+
+    // Agent control: persist_memory / memory.persist (default true)
+    outUco.persistMemory = true;
+    if (doc.contains("persist_memory") && doc["persist_memory"].is_boolean()) {
+        outUco.persistMemory = doc["persist_memory"].get<bool>();
+    } else if (doc.contains("memory") && doc["memory"].is_object()) {
+        const auto& mem = doc["memory"];
+        if (mem.contains("persist") && mem["persist"].is_boolean()) {
+            outUco.persistMemory = mem["persist"].get<bool>();
+        }
+    }
     
     // Parse user_id from user object (e.g., "user": {"user_id": "xxx"})
     if (doc.contains("user") && doc["user"].is_object()) {
@@ -481,6 +492,15 @@ ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
     outUco.rawText = extractString("raw_text");
     outUco.parsedAction = parseActionString(extractString("parsed_action"));
     outUco.intentConfidence = extractFloat("confidence");
+
+    // Agent control (legacy string parser): default persist
+    outUco.persistMemory = true;
+    if (jsonStr.find("\"persist_memory\":false") != std::string::npos ||
+        jsonStr.find("\"persist_memory\": false") != std::string::npos ||
+        jsonStr.find("\"persist\":false") != std::string::npos ||
+        jsonStr.find("\"persist\": false") != std::string::npos) {
+        outUco.persistMemory = false;
+    }
 
     // Environment
     outUco.timeOfDay = parseTimeBin(extractString("time_of_day"));

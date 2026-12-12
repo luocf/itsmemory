@@ -937,11 +937,17 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
     }
 
     // Step 7: Generate EMU (only for non-skill paths)
+    // Even when persistMemory=false we still build an in-memory EMU so CAR
+    // can use its embedding / fingerprint for this-turn retrieval.
     auto emu = impl_->emuGenerator->generate(filteredUco, decision.contextFingerprint, uco);
-    result.emuId = emu.emuId;
+    result.emuId = uco.persistMemory ? emu.emuId : "";
+    if (!uco.persistMemory) {
+        NM_LOG_INFO("persist_memory=false: skip LTM write for context_id=%s",
+                    uco.contextId.c_str());
+    }
 
     // ── Step 7a: Process dialog memory (v3.1) ─────────────────────
-    if (!uco.dialogTurns.empty() && impl_->conversationStore) {
+    if (uco.persistMemory && !uco.dialogTurns.empty() && impl_->conversationStore) {
         ConversationMemory convMemory;
         convMemory.conversationId = "conv_" + emu.emuId;
         convMemory.tripChainId = uco.tripChainId;
@@ -972,7 +978,7 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
     }
 
     // ── Step 7b: Process visual perception (v3.1) ─────────────────
-    if (impl_->visualStore) {
+    if (uco.persistMemory && impl_->visualStore) {
         const auto& visual = uco.visualPerception;
 
         // Process cabin object detections
@@ -1111,7 +1117,7 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
     }
 
     // ── Step 7c: Extract personal info and relationships (v3.1) ───
-    if (!uco.extractedEntities.empty() && impl_->userProfileEngine) {
+    if (uco.persistMemory && !uco.extractedEntities.empty() && impl_->userProfileEngine) {
         PersonalInfo extractedInfo;
         bool hasPersonalInfo = false;
 
@@ -1171,7 +1177,7 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
     }
 
     // Bind FaceIDs from passenger details to relationship graph (v3.1)
-    if (!uco.passengerDetails.empty() && impl_->userProfileEngine) {
+    if (uco.persistMemory && !uco.passengerDetails.empty() && impl_->userProfileEngine) {
         for (const auto& passenger : uco.passengerDetails) {
             if (!passenger.faceId.empty()) {
                 impl_->userProfileEngine->bindFaceIdToRelationship(
@@ -1286,6 +1292,9 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
             weighted, confidenceEstimate, compressed.evidenceChain, retrievalDuration);
     }
 
+    // Step 9–10: Persist LTM only when Agent allows (persist_memory=true).
+    // Working-memory update (Step 11) still runs for short-term context.
+    if (uco.persistMemory) {
     // Step 9: Store EMU in cache and indexes
     // Cache insert is synchronous (in-memory).  Index writes are
     // fire-and-forget on a detached thread so that the Skill fast-path
@@ -1417,6 +1426,7 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
                 ConsolidationTriggerType::EVENT_DRIVEN);
         }
     }
+    }  // persistMemory
 
     // Step 11: Update working memory
     impl_->summarizer->addRound(filteredUco, true);

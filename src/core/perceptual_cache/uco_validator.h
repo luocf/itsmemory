@@ -75,6 +75,11 @@ struct UnifiedContextObject {
 
     // POI detail for NAVIGATION events
     std::optional<PoiDetail> poiDetail;
+
+    // Agent memory policy: when false, ProcessContext may retrieve/route
+    // but must not persist EMU / graph / conversation / visual LTM.
+    // Default true preserves legacy write-on-ProcessContext behavior.
+    bool persistMemory = true;
 };
 
 // Validation result
