@@ -4,6 +4,15 @@
 **分支：** `feature/robot-memstone`  
 **原则：** 任何“已完成 / 可量产”表述必须能追溯到：**需求条目 → 设计依据 → 实现位置 → 可复现门禁 → 报告产物**。
 
+**理论可查（上层依据，禁止凭空）：**
+
+| 依据层 | 文档 | 回答什么 |
+|--------|------|----------|
+| 认知科学 | [01](../01-NeuroMem-AI-Ultimate-Architecture-Design.md) | 为什么是三层记忆 / 印迹 / 巩固 / 遗忘 |
+| Memory OS 工程 | [16 §1.3](../16-Memory-OS-Fusion-Architecture.md) | 理论概念 ↔ 模块 ↔ `src/` 锚点 ↔ ✅/🔶/📋 |
+| 开源对照 | [18](./18-OpenSource-Memory-Fusion.md) | Mem0/Graphiti/Letta/场景图等吸收边界 |
+| 本表 | 下文 §2–§5 | 机器人交付是否「有据可依」 |
+
 ---
 
 ## 1. 如何复核（最短路径）

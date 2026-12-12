@@ -2,10 +2,9 @@
 
 **文档编号：** NM-ROBOT-FUSION-20261212  
 **分支：** `feature/robot-memstone`  
-**关联：** [17-Robot-MemStone-Plan](./17-Robot-MemStone-Plan.md)、[16-Memory-OS-Fusion](../16-Memory-OS-Fusion-Architecture.md)
+**关联：** [17-Robot-MemStone-Plan](./17-Robot-MemStone-Plan.md)、[16-Memory-OS-Fusion](../16-Memory-OS-Fusion-Architecture.md)（§1.3 理论映射）、[22-Evidence](./22-Evidence-and-Acceptance.md)、[01 认知骨架](../01-NeuroMem-AI-Ultimate-Architecture-Design.md)
 
-> 说明：外部网页检索在本轮环境不可用；下列对照基于公开项目的成熟能力面（Mem0、Zep/Graphiti、Letta/MemGPT、gbrain、KnowRob/CRAM、Hydra/ConceptGraphs、Voyager 技能库等）与本仓库代码现状交叉分析。后续可再做一轮联网复核补链。
-
+> 说明：下列对照基于公开项目的成熟能力面（Mem0、Zep/Graphiti、Letta/MemGPT、gbrain、KnowRob/CRAM、Hydra/ConceptGraphs、Voyager 技能库等）与本仓库代码现状交叉分析。**吸收思想子集，不复制外部 SoR/部署形态**；与 16 号 ADR-F01 一致。
 ---
 
 ## 1. 调研对象与定位
