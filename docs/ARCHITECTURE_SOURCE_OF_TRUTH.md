@@ -1,0 +1,38 @@
+# NeuroMem 架构文档索引（Source of Truth）
+
+本文档是架构与评测相关文档的**唯一入口**，避免多份设计稿口径不一致。实现代码前以本节所列文档为准；代码落地后同步更新对应章节的状态标注（已实现 / 规划中）。
+
+---
+
+## 文档层级
+
+| 层级 | 文档 | 用途 |
+|------|------|------|
+| **战略 / 总览** | [01-NeuroMem-AI-Ultimate-Architecture-Design.md](./01-NeuroMem-AI-Ultimate-Architecture-Design.md) | 设计哲学、认知科学映射、三层四引擎 |
+| **工程蓝图** | [10-Architecture-Blueprint.md](./10-Architecture-Blueprint.md) | C4 拓扑、部署、ADR、目录结构 |
+| **融合演进（必读）** | [16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md) | 与 gbrain 等 Memory OS 思想对齐、架构/时序/流程图、实现分期 |
+| **数据流** | [12-Module-DataFlow-Topology-Reference.md](./12-Module-DataFlow-Topology-Reference.md) | Runtime Dashboard 模块拓扑与边说明 |
+| **模块详设** | [02](./02-Memory-Engram-Lifecycle-Engine-Detail-Design.md) / [04](./04-Context-Aware-Retrieval-Engine-Detail-Design.md) / [06](./06-User-Profile-Engine-Detail-Design.md) 等 | 生命周期、CAR、画像等 |
+| **评测与 E2E** | [E2E_TEST_PLAN.md](./E2E_TEST_PLAN.md)、[14-Benchmark-Testing-Guide.md](./14-Benchmark-Testing-Guide.md) | 数据集、门禁、看板 |
+| **机器人方向** | [robot/17-Robot-MemStone-Plan.md](./robot/17-Robot-MemStone-Plan.md) | Robot MemStone 规划（R0–R3）、适配层与测试门禁；分支 `feature/robot-memstone` |
+
+---
+
+## 基准报告强制字段
+
+任何对外或 CI 存档的 `benchmark_summary.json` / 看板截图应注明：
+
+- Git **commit**（短 SHA）
+- **数据目录**（`data/benchmarks/` 或 `data/benchmarks/scaled/`）及生成命令
+- 是否 **`--disable-fallback`**（必须为 true 才算服务端原生 E2E）
+- 架构文档版本：**16 号文档** 中标注的「已实现 / P0–P3」阶段
+
+---
+
+## 外部参考（非本仓库 SoT）
+
+- [gbrain](https://github.com/garrytan/gbrain) — 通用 Agent 记忆大脑（混合检索、自生长图谱、时间线事实）；NeuroMem 吸收其**思想子集**，不复制 Markdown/Git 双写形态。对照说明见 [16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md) 第二章。
+
+---
+
+*维护：新增 ADR、CAR/图谱/API 变更时，先改 16 号文档与对应模块详设，再改本索引。*

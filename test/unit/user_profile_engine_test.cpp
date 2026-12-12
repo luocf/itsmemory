@@ -3,6 +3,8 @@
 #include "common/config.h"
 #include "common/types.h"
 #include "core/long_term_memory/user_profile_store.h"
+#include "engine/engram_lifecycle/preference_conflict_detector.h"
+#include "engine/engram_lifecycle/smk_builder.h"
 #include "engine/user_profile/user_profile_engine.h"
 
 namespace neuromem {
@@ -51,24 +53,22 @@ protected:
         smk.smkId = "smk_commute_001";
         smk.sceneType = SceneType::COMMUTE;
         smk.summary = "Morning commute to office";
-        smk.strength = 0.8f;
+        smk.engramStrength = 0.8f;
         smk.successRate = 0.9f;
         smk.triggerCount = 8;
 
-        ActionRecord action1;
+        SequencedAction action1;
+        action1.sequenceOrder = 0;
         action1.actionType = "CLIMATE_ADJUST";
-        action1.value = 22;
-        action1.userInitiated = true;
-        action1.userAccepted = true;
-        action1.timestamp = std::chrono::system_clock::now();
+        action1.value = ActionValue(22);
+        action1.frequency = 0.8f;
         smk.actionSequence.push_back(action1);
 
-        ActionRecord action2;
+        SequencedAction action2;
+        action2.sequenceOrder = 1;
         action2.actionType = "MEDIA_CONTROL";
-        action2.value = std::string("jazz");
-        action2.userInitiated = true;
-        action2.userAccepted = true;
-        action2.timestamp = std::chrono::system_clock::now();
+        action2.value = ActionValue(std::string("jazz"));
+        action2.frequency = 0.7f;
         smk.actionSequence.push_back(action2);
 
         return smk;
@@ -77,12 +77,12 @@ protected:
     // Helper: create a sample PreferenceConflict
     PreferenceConflict makeSampleConflict() {
         PreferenceConflict conflict;
-        conflict.actionType = ParsedAction::CLIMATE_ADJUST;
-        conflict.oldValue = 22;
-        conflict.newValue = 24;
-        conflict.oldConfidence = 0.8f;
-        conflict.newConfidence = 0.6f;
-        conflict.timestamp = std::chrono::system_clock::now();
+        conflict.detected = true;
+        conflict.actionType = "CLIMATE_ADJUST";
+        conflict.oldValue = ActionValue(22);
+        conflict.newValue = ActionValue(24);
+        conflict.temporalGapHours = 1.0f;
+        conflict.newTimestamp = std::chrono::system_clock::now();
         return conflict;
     }
 };

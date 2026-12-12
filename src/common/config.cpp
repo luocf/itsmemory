@@ -8,6 +8,32 @@
 
 namespace neuromem {
 
+RetrievalMode parseRetrievalMode(const std::string& value) {
+    std::string v = value;
+    std::transform(v.begin(), v.end(), v.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    if (v == "fingerprint_fast" || v == "fingerprint" || v == "fast") {
+        return RetrievalMode::FINGERPRINT_FAST;
+    }
+    if (v == "vector_primary" || v == "vector") {
+        return RetrievalMode::VECTOR_PRIMARY;
+    }
+    if (v == "graph_heavy" || v == "graph") {
+        return RetrievalMode::GRAPH_HEAVY;
+    }
+    return RetrievalMode::HYBRID;
+}
+
+const char* retrievalModeToString(RetrievalMode mode) {
+    switch (mode) {
+        case RetrievalMode::FINGERPRINT_FAST: return "fingerprint_fast";
+        case RetrievalMode::VECTOR_PRIMARY: return "vector_primary";
+        case RetrievalMode::GRAPH_HEAVY: return "graph_heavy";
+        case RetrievalMode::HYBRID:
+        default: return "hybrid";
+    }
+}
+
 namespace {
 
 // Trim whitespace from both ends of a string
@@ -181,10 +207,18 @@ Config loadConfig(const std::string& filePath) {
     config.dbscan.maxExecutionTimeMs = getInt(map, "dbscan", "max_execution_time_ms", 1000);
     config.dbscan.incrementalEnabled = getBool(map, "dbscan", "incremental_enabled", true);
 
+    // [entity_graph]
+    config.entityGraph.enabled = getBool(map, "entity_graph", "enabled", true);
+    config.entityGraph.graphWeight = getFloat(map, "entity_graph", "graph_weight", 0.2f);
+    config.entityGraph.maxHopDepth = getInt(map, "entity_graph", "max_hop_depth", 2);
+    config.entityGraph.maxEntitiesPerQuery =
+        getInt(map, "entity_graph", "max_entities_per_query", 8);
+
     // [car_retrieval]
-    config.carRetrieval.fingerprintWeight = getFloat(map, "car_retrieval", "fingerprint_weight", 0.3f);
-    config.carRetrieval.keywordWeight = getFloat(map, "car_retrieval", "keyword_weight", 0.3f);
-    config.carRetrieval.vectorWeight = getFloat(map, "car_retrieval", "vector_weight", 0.4f);
+    config.carRetrieval.fingerprintWeight = getFloat(map, "car_retrieval", "fingerprint_weight", 0.25f);
+    config.carRetrieval.keywordWeight = getFloat(map, "car_retrieval", "keyword_weight", 0.25f);
+    config.carRetrieval.vectorWeight = getFloat(map, "car_retrieval", "vector_weight", 0.30f);
+    config.carRetrieval.graphWeight = getFloat(map, "car_retrieval", "graph_weight", 0.20f);
     config.carRetrieval.skillBoostFingerprint = getFloat(map, "car_retrieval",
                                                          "skill_boost_fingerprint", 0.6f);
     config.carRetrieval.fuzzyBoostVector = getFloat(map, "car_retrieval", "fuzzy_boost_vector", 0.6f);
@@ -192,6 +226,10 @@ Config loadConfig(const std::string& filePath) {
     config.carRetrieval.maxResults = getInt(map, "car_retrieval", "max_results", 3);
     config.carRetrieval.maxContextTokens = getInt(map, "car_retrieval", "max_context_tokens", 200);
     config.carRetrieval.retrievalTimeoutMs = getInt(map, "car_retrieval", "retrieval_timeout_ms", 80);
+    config.carRetrieval.useRrfFusion = getBool(map, "car_retrieval", "use_rrf_fusion", true);
+    config.carRetrieval.rrfK = getInt(map, "car_retrieval", "rrf_k", 60);
+    config.carRetrieval.retrievalMode =
+        parseRetrievalMode(getString(map, "car_retrieval", "retrieval_mode", "hybrid"));
 
     // [forgetting]
     config.forgetting.scheduleHour = getInt(map, "forgetting", "schedule_hour", 2);

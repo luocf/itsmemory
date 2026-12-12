@@ -1,0 +1,58 @@
+name: robot-memstone
+
+on:
+  push:
+    branches: [feature/robot-memstone, "**/robot*"]
+  pull_request:
+    branches: [main, master, feature/robot-memstone]
+  workflow_dispatch:
+
+jobs:
+  robot-offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Offline robot suite
+        run: |
+          python3 benchmarks/robot/generate_robot_datasets.py
+          python3 benchmarks/robot/run_robot_suite.py --offline-only
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: robot-suite-report
+          path: benchmarks/benchmark_results/robot/robot_suite_report.json
+          if-no-files-found: ignore
+
+  robot-cpp-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ libgtest-dev nlohmann-json3-dev || true
+
+      - name: Configure & build platform test
+        run: |
+          cmake -B build \
+            -DNEUROMEM_BUILD_TESTS=ON \
+            -DNEUROMEM_USE_GRPC=OFF \
+            -DNEUROMEM_ENABLE_INTROSPECTION=OFF \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target test_platform_adapter -j$(nproc)
+
+      - name: Run platform adapter tests
+        run: |
+          if [[ -x build/test/test_platform_adapter ]]; then
+            ./build/test/test_platform_adapter
+          else
+            ./build/test_platform_adapter
+          fi

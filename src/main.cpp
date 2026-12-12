@@ -8,7 +8,7 @@
 #include "common/config.h"
 #include "common/logger.h"
 #include "common/metrics.h"
-#include "oem/oem_adapter.h"
+#include "platform/platform_adapter.h"
 #include "service/grpc_server.h"
 #include "service/neuromem_service.h"
 
@@ -83,7 +83,7 @@ int main(int argc, char* argv[]) {
             std::cout << "Usage: neuromem [options]\n"
                       << "Options:\n"
                       << "  -c, --config <path>    Configuration file path (default: /etc/neuromem/neuromem.conf)\n"
-                      << "  -a, --adapter <name>   OEM adapter name: default, sa8650p (default: default)\n"
+                      << "  -a, --adapter <name>   Platform adapter: default, sa8650p, robot (default: default)\n"
                       << "  -h, --help             Show this help message\n"
                       << std::endl;
             return 0;
@@ -98,24 +98,42 @@ int main(int argc, char* argv[]) {
     Config config = loadConfigFromPath(configPath);
     config.oemAdapter.adapterName = adapterName;
 
+    // Runtime overrides for ablation / benchmark comparisons
+    if (const char* graphEnv = std::getenv("NEUROMEM_ENTITY_GRAPH")) {
+        std::string v(graphEnv);
+        config.entityGraph.enabled = !(v == "0" || v == "false" || v == "FALSE");
+    }
+    if (const char* rrfEnv = std::getenv("NEUROMEM_CAR_USE_RRF")) {
+        std::string v(rrfEnv);
+        config.carRetrieval.useRrfFusion = !(v == "0" || v == "false" || v == "FALSE");
+    }
+    if (const char* modeEnv = std::getenv("NEUROMEM_RETRIEVAL_MODE")) {
+        config.carRetrieval.retrievalMode = parseRetrievalMode(modeEnv);
+    }
+
     NM_LOG_INFO("NeuroMem-AI Ultimate starting...");
     NM_LOG_INFO("  Config: %s", configPath.c_str());
     NM_LOG_INFO("  Adapter: %s", adapterName.c_str());
     NM_LOG_INFO("  Port: %d", config.general.servicePort);
     NM_LOG_INFO("  RAM limit: %lld MB", static_cast<long long>(config.resourceLimits.maxRamMb));
+    NM_LOG_INFO("  Entity graph: %s", config.entityGraph.enabled ? "enabled" : "disabled");
+    NM_LOG_INFO("  CAR fusion: %s", config.carRetrieval.useRrfFusion ? "RRF" : "linear");
+    NM_LOG_INFO("  CAR retrieval_mode: %s",
+                retrievalModeToString(config.carRetrieval.retrievalMode));
 
-    // Initialize OEM adapter
-    auto oemAdapter = OemAdapter::create(adapterName);
-    auto adapterErr = oemAdapter->initialize(config);
+    // Initialize platform adapter (cockpit OEM bridge or robot)
+    auto platformAdapter = PlatformAdapter::create(adapterName);
+    auto adapterErr = platformAdapter->initialize(config);
     if (adapterErr != ErrorCode::OK) {
-        NM_LOG_ERROR("Failed to initialize OEM adapter: %s",
+        NM_LOG_ERROR("Failed to initialize platform adapter: %s",
                      errorCodeToString(adapterErr).c_str());
         return 1;
     }
 
     // Get data directory from adapter
-    std::string dataDir = oemAdapter->getDataDirectory();
+    std::string dataDir = platformAdapter->getDataDirectory();
     NM_LOG_INFO("  Data dir: %s", dataDir.c_str());
+    NM_LOG_INFO("  Platform id: %s", platformAdapter->getPlatformId().c_str());
 
     // Auto-create data directory tree (needed for local dev on macOS etc.)
     const std::string subDirs[] = {"indexes", "audit", "encrypted", "keys"};
@@ -136,13 +154,13 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // Auto-start trip if ignition is on
-    if (oemAdapter->isIgnitionOn()) {
-        auto tripId = oemAdapter->getCurrentTripId();
-        auto userId = oemAdapter->getCurrentUserId();
-        service->onTripStart(tripId, userId);
-        NM_LOG_INFO("Auto-started trip: %s for user: %s",
-                    tripId.c_str(), userId.c_str());
+    // Auto-start session/trip when platform reports active power/session
+    if (platformAdapter->isSessionActive()) {
+        auto sessionId = platformAdapter->getCurrentSessionId();
+        auto userId = platformAdapter->getCurrentUserId();
+        service->onTripStart(sessionId, userId);
+        NM_LOG_INFO("Auto-started session/trip: %s for user: %s",
+                    sessionId.c_str(), userId.c_str());
     }
 
     // Initialize and start gRPC server
@@ -200,7 +218,7 @@ int main(int argc, char* argv[]) {
             if (!status.healthy) {
                 if (!lastHealthWarnLogged) {
                     NM_LOG_WARN("System health check failed (will suppress repeated warnings)");
-                    oemAdapter->reportDtc(1004, 2, "Memory pressure detected");
+                    platformAdapter->reportFault(1004, 2, "Memory pressure detected");
                     lastHealthWarnLogged = true;
                 }
             } else {
@@ -215,12 +233,12 @@ int main(int argc, char* argv[]) {
     // Graceful shutdown
     NM_LOG_INFO("Shutdown requested, cleaning up...");
 
-    // End current trip if active
-    if (oemAdapter->isIgnitionOn()) {
-        auto tripId = oemAdapter->getCurrentTripId();
-        auto userId = oemAdapter->getCurrentUserId();
-        auto tripResult = service->onTripEnd(tripId, userId);
-        NM_LOG_INFO("Trip ended: flushed=%d, time=%.1fms",
+    // End current session/trip if active
+    if (platformAdapter->isSessionActive()) {
+        auto sessionId = platformAdapter->getCurrentSessionId();
+        auto userId = platformAdapter->getCurrentUserId();
+        auto tripResult = service->onTripEnd(sessionId, userId);
+        NM_LOG_INFO("Session/trip ended: flushed=%d, time=%.1fms",
                     tripResult.emusFlushed, tripResult.flushTimeMs);
     }
 

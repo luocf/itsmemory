@@ -6,6 +6,17 @@
 
 namespace neuromem {
 
+// P1: CAR channel selection strategy (see docs/16 §7, docs/04 §4.2)
+enum class RetrievalMode {
+    HYBRID,            // adaptive fp-first; default benchmark path
+    FINGERPRINT_FAST,  // fingerprint + keyword; skip vector for P99
+    VECTOR_PRIMARY,    // always run vector (+ keyword)
+    GRAPH_HEAVY,       // all channels + elevated graph fusion weight
+};
+
+RetrievalMode parseRetrievalMode(const std::string& value);
+const char* retrievalModeToString(RetrievalMode mode);
+
 // Platform-aware default data directory
 inline std::string getDefaultDataDir() {
     // Check if running in test environment
@@ -90,11 +101,20 @@ struct Config {
         bool incrementalEnabled = true;
     } dbscan;
 
+    // [entity_graph] — P0 Entity Graph Layer + CAR fourth channel
+    struct EntityGraph {
+        bool enabled = true;
+        float graphWeight = 0.2f;
+        int32_t maxHopDepth = 2;
+        int32_t maxEntitiesPerQuery = 8;
+    } entityGraph;
+
     // [car_retrieval]
     struct CarRetrieval {
-        float fingerprintWeight = 0.3f;
-        float keywordWeight = 0.3f;
-        float vectorWeight = 0.4f;
+        float fingerprintWeight = 0.25f;
+        float keywordWeight = 0.25f;
+        float vectorWeight = 0.30f;
+        float graphWeight = 0.20f;
         float skillBoostFingerprint = 0.6f;
         float fuzzyBoostVector = 0.6f;
         float exactBoostKeyword = 0.5f;
@@ -102,6 +122,9 @@ struct Config {
         int32_t maxContextTokens = 200;
         int32_t retrievalTimeoutMs = 80;
         int32_t maxOrTokens = 6;  // Max tokens for OR-joined FTS5 query (CJK search)
+        bool useRrfFusion = true;   // P1: RRF instead of pure linear fusion
+        int32_t rrfK = 60;          // RRF constant (standard default)
+        RetrievalMode retrievalMode = RetrievalMode::HYBRID;
     } carRetrieval;
 
     // [forgetting]

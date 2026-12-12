@@ -539,12 +539,18 @@ class NeuroMemClient:
     Otherwise falls back to an in-memory store for offline testing.
     """
 
-    def __init__(self, endpoint: str = "localhost:50051", timeout: float = 5.0):
+    def __init__(
+        self,
+        endpoint: str = "localhost:50051",
+        timeout: float = 5.0,
+        allow_fallback: bool = True,
+    ):
         self.endpoint = endpoint
         self.timeout = timeout
         self._stub = None
         self._channel = None
         self._use_grpc = False
+        self._allow_fallback = allow_fallback
         self._fallback_store = FallbackMemoryStore()
 
         try:
@@ -563,6 +569,13 @@ class NeuroMemClient:
                 "Run 'python -m grpc_tools.protoc' to generate stubs."
             )
             self._use_grpc = False
+
+        if not self._use_grpc and not self._allow_fallback:
+            raise RuntimeError(
+                "gRPC 不可用，但已使用 --disable-fallback：禁止客户端内存回退。"
+                "请启动 neuromem_server、安装 grpcio 与 proto 桩，并确保可连接 "
+                f"{endpoint}"
+            )
 
     def close(self):
         if self._channel:

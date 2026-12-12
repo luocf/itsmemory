@@ -207,13 +207,18 @@ ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
         outUco.oemExtensions = doc["oem_extensions"].dump();
     }
 
-    // Parse intent fields
+    // Parse intent fields (schema v3.0 nests raw_text / parsed_action under "intent")
     if (doc.contains("intent") && doc["intent"].is_object()) {
-        if (doc["intent"].contains("parsed_action") && doc["intent"]["parsed_action"].is_string()) {
-            outUco.parsedAction = parseActionString(doc["intent"]["parsed_action"].get<std::string>());
+        const auto& intent = doc["intent"];
+        if (outUco.rawText.empty() && intent.contains("raw_text") &&
+            intent["raw_text"].is_string()) {
+            outUco.rawText = intent["raw_text"].get<std::string>();
         }
-        if (doc["intent"].contains("confidence") && doc["intent"]["confidence"].is_number()) {
-            outUco.intentConfidence = doc["intent"]["confidence"].get<float>();
+        if (intent.contains("parsed_action") && intent["parsed_action"].is_string()) {
+            outUco.parsedAction = parseActionString(intent["parsed_action"].get<std::string>());
+        }
+        if (intent.contains("confidence") && intent["confidence"].is_number()) {
+            outUco.intentConfidence = intent["confidence"].get<float>();
         }
     }
 

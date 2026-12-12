@@ -20,7 +20,7 @@ FusionRanker::FusionRanker(const Config& config) : config_(config) {
 }
 
 ChannelWeights FusionRanker::getWeights(TaskType taskType) const {
-    ChannelWeights baseWeights;
+    ChannelWeights baseWeights{};
 
     switch (taskType) {
         case TaskType::PROACTIVE_SERVICE:
@@ -60,6 +60,23 @@ ChannelWeights FusionRanker::getWeights(TaskType taskType) const {
             baseWeights.fingerprint = config_.carRetrieval.fingerprintWeight;
             baseWeights.keyword = config_.carRetrieval.keywordWeight;
             baseWeights.vector = config_.carRetrieval.vectorWeight;
+            baseWeights.graph = config_.entityGraph.enabled
+                                    ? config_.carRetrieval.graphWeight
+                                    : 0.0f;
+            if (config_.carRetrieval.retrievalMode == RetrievalMode::GRAPH_HEAVY &&
+                config_.entityGraph.enabled) {
+                baseWeights.graph = std::max(baseWeights.graph, 0.35f);
+                const float other = baseWeights.fingerprint + baseWeights.keyword +
+                                    baseWeights.vector;
+                const float total = other + baseWeights.graph;
+                if (total > 0.0f) {
+                    const float scale = 1.0f / total;
+                    baseWeights.fingerprint *= scale;
+                    baseWeights.keyword *= scale;
+                    baseWeights.vector *= scale;
+                    baseWeights.graph *= scale;
+                }
+            }
             break;
     }
 
@@ -72,7 +89,8 @@ std::vector<FusedResult> FusionRanker::fuse(
     const std::vector<KeywordMatch>& keywordResults,
     const std::vector<VectorMatch>& vectorResults,
     TaskType taskType,
-    int32_t maxResults) {
+    int32_t maxResults,
+    const std::vector<GraphMatch>& graphResults) {
 
     auto weights = getWeights(taskType);
 
@@ -109,31 +127,26 @@ std::vector<FusedResult> FusionRanker::fuse(
         }
     }
 
-    // Compute fused scores — redistribute weight from absent channels
-    std::vector<FusedResult> results;
-    results.reserve(resultMap.size());
-
-    bool hasFpResults  = !fingerprintResults.empty();
-    bool hasKwResults  = !keywordResults.empty();
-    bool hasVecResults = !vectorResults.empty();
-
-    ChannelWeights effectiveWeights = weights;
-    float deadWeight = 0.0f;
-    if (!hasFpResults)  { deadWeight += weights.fingerprint; effectiveWeights.fingerprint = 0.0f; }
-    if (!hasKwResults)  { deadWeight += weights.keyword;     effectiveWeights.keyword = 0.0f; }
-    if (!hasVecResults) { deadWeight += weights.vector;      effectiveWeights.vector = 0.0f; }
-    float liveWeight = effectiveWeights.fingerprint + effectiveWeights.keyword + effectiveWeights.vector;
-    if (liveWeight > 0.0f && deadWeight > 0.0f) {
-        float scale = 1.0f / liveWeight;
-        effectiveWeights.fingerprint *= scale;
-        effectiveWeights.keyword     *= scale;
-        effectiveWeights.vector      *= scale;
+    for (const auto& gr : graphResults) {
+        auto& result = resultMap[gr.emuId];
+        result.emuId = gr.emuId;
+        result.graphScore = std::max(result.graphScore, gr.score);
+        result.engramStrength = std::max(result.engramStrength, gr.engramStrength);
+        if (result.snippet.empty() && !gr.matchedEntityName.empty()) {
+            result.snippet = gr.matchedEntityName;
+        }
+        if (gr.score >= result.fingerprintScore && gr.score >= result.keywordScore &&
+            gr.score >= result.vectorScore) {
+            result.primaryChannel = RetrievalChannel::GRAPH_BOOST;
+        }
     }
 
+    computeChannelFusionScores(resultMap, fingerprintResults, keywordResults,
+                             vectorResults, graphResults, weights);
+
+    std::vector<FusedResult> results;
+    results.reserve(resultMap.size());
     for (auto& [emuId, result] : resultMap) {
-        result.fusedScore = effectiveWeights.vector * result.vectorScore +
-                            effectiveWeights.keyword * result.keywordScore +
-                            effectiveWeights.fingerprint * result.fingerprintScore;
         results.push_back(std::move(result));
     }
 
@@ -153,9 +166,9 @@ std::vector<FusedResult> FusionRanker::fuse(
     }
 
     NM_LOG_DEBUG("Fusion ranker: %zu candidates -> %zu results "
-                 "(weights: fp=%.2f, kw=%.2f, vec=%.2f)",
+                 "(weights: fp=%.2f, kw=%.2f, vec=%.2f, graph=%.2f)",
                  resultMap.size(), results.size(),
-                 weights.fingerprint, weights.keyword, weights.vector);
+                 weights.fingerprint, weights.keyword, weights.vector, weights.graph);
 
     return results;
 }
@@ -166,7 +179,8 @@ std::vector<FusedResult> FusionRanker::fuseWithContext(
     const std::vector<VectorMatch>& vectorResults,
     TaskType taskType,
     const ContextSnapshot& currentContext,
-    int32_t maxResults) {
+    int32_t maxResults,
+    const std::vector<GraphMatch>& graphResults) {
 
     auto weights = getWeights(taskType);
 
@@ -202,33 +216,26 @@ std::vector<FusedResult> FusionRanker::fuseWithContext(
         }
     }
 
-    std::vector<FusedResult> results;
-    results.reserve(resultMap.size());
-
-    // Detect which channels actually contributed results so that an
-    // absent channel (e.g. empty fingerprint query) does not drag down
-    // the fused score.  Redistribute its weight proportionally.
-    bool hasFingerprintResults = !fingerprintResults.empty();
-    bool hasKeywordResults     = !keywordResults.empty();
-    bool hasVectorResults      = !vectorResults.empty();
-
-    ChannelWeights effectiveWeights = weights;
-    float deadWeight = 0.0f;
-    if (!hasFingerprintResults) { deadWeight += weights.fingerprint; effectiveWeights.fingerprint = 0.0f; }
-    if (!hasKeywordResults)     { deadWeight += weights.keyword;     effectiveWeights.keyword = 0.0f; }
-    if (!hasVectorResults)      { deadWeight += weights.vector;      effectiveWeights.vector = 0.0f; }
-    float liveWeight = effectiveWeights.fingerprint + effectiveWeights.keyword + effectiveWeights.vector;
-    if (liveWeight > 0.0f && deadWeight > 0.0f) {
-        float scale = 1.0f / liveWeight;
-        effectiveWeights.fingerprint *= scale;
-        effectiveWeights.keyword     *= scale;
-        effectiveWeights.vector      *= scale;
+    for (const auto& gr : graphResults) {
+        auto& result = resultMap[gr.emuId];
+        result.emuId = gr.emuId;
+        result.graphScore = std::max(result.graphScore, gr.score);
+        result.engramStrength = std::max(result.engramStrength, gr.engramStrength);
+        if (result.snippet.empty() && !gr.matchedEntityName.empty()) {
+            result.snippet = gr.matchedEntityName;
+        }
+        if (gr.score >= result.fingerprintScore && gr.score >= result.keywordScore &&
+            gr.score >= result.vectorScore) {
+            result.primaryChannel = RetrievalChannel::GRAPH_BOOST;
+        }
     }
 
+    computeChannelFusionScores(resultMap, fingerprintResults, keywordResults,
+                             vectorResults, graphResults, weights);
+
+    std::vector<FusedResult> results;
+    results.reserve(resultMap.size());
     for (auto& [emuId, result] : resultMap) {
-        result.fusedScore = effectiveWeights.vector * result.vectorScore +
-                            effectiveWeights.keyword * result.keywordScore +
-                            effectiveWeights.fingerprint * result.fingerprintScore;
         results.push_back(std::move(result));
     }
 
@@ -248,9 +255,9 @@ std::vector<FusedResult> FusionRanker::fuseWithContext(
     }
 
     NM_LOG_DEBUG("Fusion ranker (context-aware): %zu candidates -> %zu results "
-                 "(weights: fp=%.2f, kw=%.2f, vec=%.2f, context_boost=ON)",
+                 "(weights: fp=%.2f, kw=%.2f, vec=%.2f, graph=%.2f, context_boost=ON)",
                  resultMap.size(), results.size(),
-                 weights.fingerprint, weights.keyword, weights.vector);
+                 weights.fingerprint, weights.keyword, weights.vector, weights.graph);
 
     return results;
 }
@@ -263,7 +270,8 @@ std::vector<FusedResult> FusionRanker::fuseWithPreference(
     const ContextSnapshot& currentContext,
     const UserPreferenceContext& preferenceContext,
     float preferenceBoost,
-    int32_t maxResults) {
+    int32_t maxResults,
+    const std::vector<GraphMatch>& graphResults) {
 
     auto weights = getWeights(taskType);
 
@@ -299,31 +307,26 @@ std::vector<FusedResult> FusionRanker::fuseWithPreference(
         }
     }
 
-    std::vector<FusedResult> results;
-    results.reserve(resultMap.size());
-
-    // Redistribute weight from absent channels
-    bool hasFpResults  = !fingerprintResults.empty();
-    bool hasKwResults  = !keywordResults.empty();
-    bool hasVecResults = !vectorResults.empty();
-
-    ChannelWeights effectiveWeights = weights;
-    float deadWeight = 0.0f;
-    if (!hasFpResults)  { deadWeight += weights.fingerprint; effectiveWeights.fingerprint = 0.0f; }
-    if (!hasKwResults)  { deadWeight += weights.keyword;     effectiveWeights.keyword = 0.0f; }
-    if (!hasVecResults) { deadWeight += weights.vector;      effectiveWeights.vector = 0.0f; }
-    float liveWeight = effectiveWeights.fingerprint + effectiveWeights.keyword + effectiveWeights.vector;
-    if (liveWeight > 0.0f && deadWeight > 0.0f) {
-        float scale = 1.0f / liveWeight;
-        effectiveWeights.fingerprint *= scale;
-        effectiveWeights.keyword     *= scale;
-        effectiveWeights.vector      *= scale;
+    for (const auto& gr : graphResults) {
+        auto& result = resultMap[gr.emuId];
+        result.emuId = gr.emuId;
+        result.graphScore = std::max(result.graphScore, gr.score);
+        result.engramStrength = std::max(result.engramStrength, gr.engramStrength);
+        if (result.snippet.empty() && !gr.matchedEntityName.empty()) {
+            result.snippet = gr.matchedEntityName;
+        }
+        if (gr.score >= result.fingerprintScore && gr.score >= result.keywordScore &&
+            gr.score >= result.vectorScore) {
+            result.primaryChannel = RetrievalChannel::GRAPH_BOOST;
+        }
     }
 
+    computeChannelFusionScores(resultMap, fingerprintResults, keywordResults,
+                             vectorResults, graphResults, weights);
+
+    std::vector<FusedResult> results;
+    results.reserve(resultMap.size());
     for (auto& [emuId, result] : resultMap) {
-        result.fusedScore = effectiveWeights.vector * result.vectorScore +
-                            effectiveWeights.keyword * result.keywordScore +
-                            effectiveWeights.fingerprint * result.fingerprintScore;
         results.push_back(std::move(result));
     }
 
@@ -344,9 +347,9 @@ std::vector<FusedResult> FusionRanker::fuseWithPreference(
     }
 
     NM_LOG_DEBUG("Fusion ranker (preference-aware): %zu candidates -> %zu results "
-                 "(weights: fp=%.2f, kw=%.2f, vec=%.2f, pref_boost=%.2f)",
+                 "(weights: fp=%.2f, kw=%.2f, vec=%.2f, graph=%.2f, pref_boost=%.2f)",
                  resultMap.size(), results.size(),
-                 weights.fingerprint, weights.keyword, weights.vector,
+                 weights.fingerprint, weights.keyword, weights.vector, weights.graph,
                  preferenceBoost);
 
     return results;
@@ -674,6 +677,110 @@ float FusionRanker::computeContextSimilarity(
     totalWeight += moodWeight;
 
     return (totalWeight > 0.0f) ? (similarity / totalWeight) : 0.0f;
+}
+
+void FusionRanker::computeChannelFusionScores(
+    std::unordered_map<EmuId, FusedResult>& resultMap,
+    const std::vector<FingerprintMatch>& fingerprintResults,
+    const std::vector<KeywordMatch>& keywordResults,
+    const std::vector<VectorMatch>& vectorResults,
+    const std::vector<GraphMatch>& graphResults,
+    ChannelWeights weights) const {
+
+    const bool hasFpResults = !fingerprintResults.empty();
+    const bool hasKwResults = !keywordResults.empty();
+    const bool hasVecResults = !vectorResults.empty();
+    const bool hasGraphResults = !graphResults.empty();
+
+    ChannelWeights effectiveWeights = weights;
+    float deadWeight = 0.0f;
+    if (!hasFpResults)  { deadWeight += weights.fingerprint; effectiveWeights.fingerprint = 0.0f; }
+    if (!hasKwResults)  { deadWeight += weights.keyword;     effectiveWeights.keyword = 0.0f; }
+    if (!hasVecResults) { deadWeight += weights.vector;      effectiveWeights.vector = 0.0f; }
+    if (!hasGraphResults) { deadWeight += weights.graph;     effectiveWeights.graph = 0.0f; }
+    const float liveWeight = effectiveWeights.fingerprint + effectiveWeights.keyword +
+                             effectiveWeights.vector + effectiveWeights.graph;
+    if (liveWeight > 0.0f && deadWeight > 0.0f) {
+        const float scale = 1.0f / liveWeight;
+        effectiveWeights.fingerprint *= scale;
+        effectiveWeights.keyword *= scale;
+        effectiveWeights.vector *= scale;
+        effectiveWeights.graph *= scale;
+    }
+
+    for (auto& [emuId, result] : resultMap) {
+        result.fusedScore = 0.0f;
+    }
+
+    if (config_.carRetrieval.useRrfFusion) {
+        const int32_t k = std::max(1, config_.carRetrieval.rrfK);
+
+        auto applyRrf = [&](const std::vector<std::pair<EmuId, float>>& ranked,
+                            float channelWeight) {
+            if (channelWeight <= 0.0f) {
+                return;
+            }
+            for (size_t i = 0; i < ranked.size(); ++i) {
+                auto it = resultMap.find(ranked[i].first);
+                if (it == resultMap.end()) {
+                    continue;
+                }
+                const float rrf = 1.0f / (static_cast<float>(k) + static_cast<float>(i + 1));
+                it->second.fusedScore += channelWeight * rrf;
+            }
+        };
+
+        if (hasFpResults && effectiveWeights.fingerprint > 0.0f) {
+            std::vector<std::pair<EmuId, float>> ranked;
+            ranked.reserve(fingerprintResults.size());
+            for (const auto& match : fingerprintResults) {
+                ranked.emplace_back(match.emuId, match.score);
+            }
+            std::sort(ranked.begin(), ranked.end(),
+                      [](const auto& a, const auto& b) { return a.second > b.second; });
+            applyRrf(ranked, effectiveWeights.fingerprint);
+        }
+
+        if (hasKwResults && effectiveWeights.keyword > 0.0f) {
+            std::vector<std::pair<EmuId, float>> ranked;
+            ranked.reserve(keywordResults.size());
+            for (const auto& match : keywordResults) {
+                ranked.emplace_back(match.emuId, match.score);
+            }
+            std::sort(ranked.begin(), ranked.end(),
+                      [](const auto& a, const auto& b) { return a.second > b.second; });
+            applyRrf(ranked, effectiveWeights.keyword);
+        }
+
+        if (hasVecResults && effectiveWeights.vector > 0.0f) {
+            std::vector<std::pair<EmuId, float>> ranked;
+            ranked.reserve(vectorResults.size());
+            for (const auto& match : vectorResults) {
+                ranked.emplace_back(match.emuId, match.score);
+            }
+            std::sort(ranked.begin(), ranked.end(),
+                      [](const auto& a, const auto& b) { return a.second > b.second; });
+            applyRrf(ranked, effectiveWeights.vector);
+        }
+
+        if (hasGraphResults && effectiveWeights.graph > 0.0f) {
+            std::vector<std::pair<EmuId, float>> ranked;
+            ranked.reserve(graphResults.size());
+            for (const auto& match : graphResults) {
+                ranked.emplace_back(match.emuId, match.score);
+            }
+            std::sort(ranked.begin(), ranked.end(),
+                      [](const auto& a, const auto& b) { return a.second > b.second; });
+            applyRrf(ranked, effectiveWeights.graph);
+        }
+    } else {
+        for (auto& [emuId, result] : resultMap) {
+            result.fusedScore = effectiveWeights.vector * result.vectorScore +
+                                effectiveWeights.keyword * result.keywordScore +
+                                effectiveWeights.fingerprint * result.fingerprintScore +
+                                effectiveWeights.graph * result.graphScore;
+        }
+    }
 }
 
 } // namespace neuromem

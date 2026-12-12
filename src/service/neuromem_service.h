@@ -30,6 +30,8 @@ class KeywordSearcher;
 class VectorSearcher;
 class FusionRanker;
 class ContextCompressor;
+class EntityGraphStore;
+class GraphSearcher;
 class DecayScheduler;
 class ValueAssessor;
 class ComplianceCleaner;

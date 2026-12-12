@@ -227,6 +227,8 @@ set(ENGINE_SRCS
     src/engine/car_retrieval/fusion_ranker.cpp
     src/engine/car_retrieval/keyword_searcher.cpp
     src/engine/car_retrieval/vector_searcher.cpp
+    src/engine/entity_graph/entity_graph_store.cpp
+    src/engine/entity_graph/graph_searcher.cpp
     src/engine/engram_lifecycle/consolidation_trigger.cpp
     src/engine/engram_lifecycle/dbscan_reorganizer.cpp
     src/engine/engram_lifecycle/emu_generator.cpp
@@ -280,6 +282,7 @@ target_link_libraries(neuromem_service_lib PUBLIC
 # OEM Adapter library
 set(ADAPTER_SRCS
     src/oem/oem_adapter.cpp
+    src/platform/platform_adapter.cpp
 )
 add_library(neuromem_adapter STATIC ${ADAPTER_SRCS})
 target_include_directories(neuromem_adapter PUBLIC ${CMAKE_SOURCE_DIR}/src)

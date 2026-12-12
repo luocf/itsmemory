@@ -57,6 +57,12 @@ public:
                               const ActionValue& feedbackValue,
                               FeedbackType feedbackType);
 
+    // P2: Record EMU preference with timeline supersede; returns superseded EMU ids.
+    std::vector<EmuId> onEmuPreferenceRecorded(const UserIdHash& userIdHash,
+                                                ParsedAction actionType,
+                                                const ActionValue& value,
+                                                const EmuId& sourceEmuId);
+
     // Called when a trip ends. Updates relationship graph with
     // passenger co-trip counts and infers roles.
     ErrorCode onTripEnd(const UserIdHash& userIdHash,

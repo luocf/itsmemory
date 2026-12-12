@@ -142,7 +142,18 @@ enum class RetrievalChannel : int32_t {
     FINGERPRINT = 0,
     KEYWORD_FTS5 = 1,
     VECTOR_FAISS = 2,
+    GRAPH_BOOST = 3,
 };
+
+inline std::string retrievalChannelToString(RetrievalChannel channel) {
+    switch (channel) {
+        case RetrievalChannel::KEYWORD_FTS5: return "KEYWORD_FTS5";
+        case RetrievalChannel::VECTOR_FAISS: return "VECTOR_FAISS";
+        case RetrievalChannel::GRAPH_BOOST: return "GRAPH_BOOST";
+        case RetrievalChannel::FINGERPRINT:
+        default: return "FINGERPRINT";
+    }
+}
 
 // Action value (polymorphic)
 using ActionValue = std::variant<int32_t, float, std::string, bool>;
@@ -177,6 +188,8 @@ struct RetrievalResultItem {
     std::string sourceReference;
     Confidence confidence = 0.0f;
     std::string explanation;
+    RetrievalChannel primaryChannel = RetrievalChannel::FINGERPRINT;
+    float graphScore = 0.0f;
 };
 
 // Evidence chain entry
@@ -211,6 +224,12 @@ struct SystemStatus {
     bool indexHealthy = true;
     bool encryptionHealthy = true;
     Timestamp lastHeartbeat;
+
+    // Entity Graph Layer (P0)
+    bool graphEnabled = false;
+    int64_t graphEntityCount = 0;
+    int64_t graphEdgeCount = 0;
+    int64_t graphMentionCount = 0;
 };
 
 // Diagnostic entry
@@ -320,13 +339,26 @@ struct ContextualPreference {
     Confidence confidence = 0.0f;
 };
 
+// Preference snapshot for history tracking (P2 timeline)
+struct PreferenceSnapshot {
+    ParsedAction actionType = ParsedAction::UNKNOWN;
+    ActionValue value;
+    Confidence confidence = 0.0f;
+    Timestamp timestamp;
+    std::string reason;                  // "smk_consolidation" / "user_feedback" / "superseded"
+};
+
 // Preference entry for a single action type
 struct PreferenceEntry {
     ParsedAction actionType = ParsedAction::UNKNOWN;
-    ActionValue preferredValue;         // global default preference
+    ActionValue preferredValue;         // global default preference (active value)
     Confidence confidence = 0.5f;
     int32_t observationCount = 0;
     Timestamp lastUpdated;
+    Timestamp validSince;               // P2: active version start
+    std::optional<Timestamp> validUntil; // P2: set when superseded; nullopt = active
+    std::vector<EmuId> sourceEmuIds;    // EMUs that established the active value
+    std::vector<PreferenceSnapshot> versionHistory; // superseded versions
     std::vector<ContextualPreference> contextConditions;
 };
 
@@ -422,15 +454,6 @@ struct ProfileSummary {
     int32_t habitCount = 0;
     std::string primaryDriverPattern;
     std::vector<std::string> topPreferences; // human-readable summaries
-};
-
-// Preference snapshot for history tracking
-struct PreferenceSnapshot {
-    ParsedAction actionType = ParsedAction::UNKNOWN;
-    ActionValue value;
-    Confidence confidence = 0.0f;
-    Timestamp timestamp;
-    std::string reason;                  // "smk_consolidation" / "user_feedback" / "conflict_resolution"
 };
 
 // ============================================================

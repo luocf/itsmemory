@@ -14,6 +14,13 @@
 
 本方案融合人类认知神经科学（Atkinson-Shiffrin 三层模型、Baddeley 工作记忆模型、记忆印迹 Engram 理论）与座舱工程实践，从 NeuroMem-AI 2.0 → 3.0 → 4.0 → 4.1 → 5.0 → 7.0 的完整演进脉络中萃取经过验证的核心机制，剔除过度设计，形成一套**理论优雅、工程极简、车规就绪**的终极架构。
 
+### 架构演进与外部 Memory OS 对齐（2026-05）
+
+在保持「EMU 印迹 + 车规合规」主骨架不变的前提下，吸收业界 Memory OS（如 [gbrain](https://github.com/garrytan/gbrain)）的**混合检索、实体图谱、时间线事实、巩固闭环**等思想，形成可落地的融合路线图。图示（C4、时序图、流程图、ADR）与实现分期见：
+
+- **[16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md)**（架构先行，代码 P0→P3）
+- **[ARCHITECTURE_SOURCE_OF_TRUTH.md](./ARCHITECTURE_SOURCE_OF_TRUTH.md)**（文档索引）
+
 ---
 
 ## 第一章 设计背景与核心洞察

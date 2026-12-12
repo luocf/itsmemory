@@ -71,6 +71,8 @@ message RetrieveMemoryResponse {
     float retrieval_time_ms = 4;
     float confidence = 5;
     string explanation = 6;
+    int32 graph_entities_matched = 7;   // P0: seed entities from GraphBoost
+    int32 graph_channel_hits = 8;       // P0: results with graph_score > 0
 }
 
 // === ProvideFeedback ===
@@ -146,6 +148,13 @@ message ExportSnapshotResponse {
 // === GetSystemStatus ===
 message GetSystemStatusRequest {}
 
+message EntityGraphStatusProto {
+    int64 entity_count = 1;
+    int64 edge_count = 2;
+    int64 mention_count = 3;
+    bool enabled = 4;
+}
+
 message GetSystemStatusResponse {
     int32 error_code = 1;
     bool healthy = 2;
@@ -158,6 +167,7 @@ message GetSystemStatusResponse {
     bool index_healthy = 9;
     bool encryption_healthy = 10;
     string uptime = 11;
+    EntityGraphStatusProto entity_graph = 12;  // P0
 }
 
 // === GetDiagnostics ===
@@ -235,6 +245,8 @@ message RetrievalResultProto {
     string source_reference = 6;
     float confidence = 7;
     string explanation = 8;
+    string retrieval_channel = 9;   // FINGERPRINT | KEYWORD_FTS5 | VECTOR_FAISS | GRAPH_BOOST
+    float graph_score = 10;
 }
 
 message SceneSummaryProto {

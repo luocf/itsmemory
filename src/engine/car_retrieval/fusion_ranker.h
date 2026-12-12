@@ -10,6 +10,7 @@
 #include "engine/car_retrieval/fingerprint_matcher.h"
 #include "engine/car_retrieval/keyword_searcher.h"
 #include "engine/car_retrieval/vector_searcher.h"
+#include "engine/entity_graph/entity_graph_types.h"
 
 namespace neuromem {
 
@@ -19,6 +20,7 @@ struct FusedResult {
     float fingerprintScore = 0.0f;
     float keywordScore = 0.0f;
     float vectorScore = 0.0f;
+    float graphScore = 0.0f;
     float fusedScore = 0.0f;
     Strength engramStrength = 0.0f;
     float temporalDecayFactor = 1.0f;
@@ -30,9 +32,10 @@ struct FusedResult {
 
 // Channel weight configuration
 struct ChannelWeights {
-    float fingerprint = 0.3f;
-    float keyword = 0.3f;
-    float vector = 0.4f;
+    float fingerprint = 0.25f;
+    float keyword = 0.25f;
+    float vector = 0.30f;
+    float graph = 0.20f;
 };
 
 // Feedback record for adaptive weight learning
@@ -52,8 +55,8 @@ struct AdaptiveWeightStats {
     static constexpr int32_t MIN_FEEDBACK_FOR_ADAPTATION = 20;
 };
 
-// Dynamic Fusion Ranker - combines results from three retrieval channels
-// Score = α·vec + β·kw + γ·fp, weighted by task type
+// Dynamic Fusion Ranker - combines results from four retrieval channels (P0 + GraphBoost)
+// Score = α·vec + β·kw + γ·fp + δ·graph, weighted by task type
 // Enhanced with: temporal decay, context similarity, adaptive weight learning
 class FusionRanker {
 public:
@@ -65,7 +68,8 @@ public:
         const std::vector<KeywordMatch>& keywordResults,
         const std::vector<VectorMatch>& vectorResults,
         TaskType taskType,
-        int32_t maxResults = 3);
+        int32_t maxResults = 3,
+        const std::vector<GraphMatch>& graphResults = {});
 
     // Enhanced fuse with current context for similarity scoring
     std::vector<FusedResult> fuseWithContext(
@@ -74,7 +78,8 @@ public:
         const std::vector<VectorMatch>& vectorResults,
         TaskType taskType,
         const ContextSnapshot& currentContext,
-        int32_t maxResults = 3);
+        int32_t maxResults = 3,
+        const std::vector<GraphMatch>& graphResults = {});
 
     // Enhanced fuse with context and user preference for personalized ranking
     std::vector<FusedResult> fuseWithPreference(
@@ -85,7 +90,8 @@ public:
         const ContextSnapshot& currentContext,
         const UserPreferenceContext& preferenceContext,
         float preferenceBoost,
-        int32_t maxResults = 3);
+        int32_t maxResults = 3,
+        const std::vector<GraphMatch>& graphResults = {});
 
     // Get dynamic weights for a task type (may include adaptive adjustments)
     ChannelWeights getWeights(TaskType taskType) const;
@@ -101,6 +107,14 @@ public:
     void applyTemporalDecay(std::vector<FusedResult>& results) const;
 
 private:
+    void computeChannelFusionScores(
+        std::unordered_map<EmuId, FusedResult>& resultMap,
+        const std::vector<FingerprintMatch>& fingerprintResults,
+        const std::vector<KeywordMatch>& keywordResults,
+        const std::vector<VectorMatch>& vectorResults,
+        const std::vector<GraphMatch>& graphResults,
+        ChannelWeights weights) const;
+
     void applyStrengthWeighting(std::vector<FusedResult>& results) const;
     void applyContextSimilarityBoost(std::vector<FusedResult>& results,
                                       const ContextSnapshot& currentContext) const;

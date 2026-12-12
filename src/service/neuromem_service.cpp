@@ -36,6 +36,8 @@
 #include "engine/car_retrieval/fusion_ranker.h"
 #include "engine/car_retrieval/keyword_searcher.h"
 #include "engine/car_retrieval/vector_searcher.h"
+#include "engine/entity_graph/entity_graph_store.h"
+#include "engine/entity_graph/graph_searcher.h"
 
 #include "engine/forgetting/compliance_cleaner.h"
 #include "engine/forgetting/decay_scheduler.h"
@@ -62,6 +64,20 @@
 #include "engine/user_profile/user_profile_engine.h"
 
 namespace neuromem {
+
+namespace {
+
+void enrichGraphMatches(std::vector<GraphMatch>& matches,
+                        const std::unordered_map<EmuId, EventMemoryUnit>& emuCache) {
+    for (auto& match : matches) {
+        auto it = emuCache.find(match.emuId);
+        if (it != emuCache.end()) {
+            match.engramStrength = it->second.engramStrength;
+        }
+    }
+}
+
+} // namespace
 
 struct NeuroMemService::Impl {
     Config config;
@@ -98,6 +114,10 @@ struct NeuroMemService::Impl {
     std::unique_ptr<VectorSearcher> vectorSearcher;
     std::unique_ptr<FusionRanker> fusionRanker;
     std::unique_ptr<ContextCompressor> contextCompressor;
+
+    // Entity Graph Layer (P0)
+    std::unique_ptr<EntityGraphStore> entityGraphStore;
+    std::unique_ptr<GraphSearcher> graphSearcher;
 
     // Forgetting
     std::unique_ptr<DecayScheduler> decayScheduler;
@@ -288,6 +308,15 @@ ErrorCode NeuroMemService::initialize(const std::string& dataDir) {
     impl_->vectorSearcher = std::make_unique<VectorSearcher>(impl_->config);
     impl_->fusionRanker = std::make_unique<FusionRanker>(impl_->config);
     impl_->contextCompressor = std::make_unique<ContextCompressor>(impl_->config);
+
+    impl_->entityGraphStore = std::make_unique<EntityGraphStore>(impl_->config);
+    auto graphDbPath = dataDir + "/indexes/entity_graph.db";
+    auto graphInit = impl_->entityGraphStore->initialize(graphDbPath);
+    if (graphInit != ErrorCode::OK) {
+        NM_LOG_WARN("EntityGraphStore init failed, graph channel disabled");
+        impl_->config.entityGraph.enabled = false;
+    }
+    impl_->graphSearcher = std::make_unique<GraphSearcher>(impl_->config, *impl_->entityGraphStore);
 
     // Initialize forgetting
     impl_->decayScheduler = std::make_unique<DecayScheduler>(impl_->config);
@@ -864,18 +893,41 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
         // Adaptive vector search: skip the expensive brute-force scan
         // when fingerprint or keyword channels already provide enough
         // results (PT-PERF-002: keeps CAR P99 < 50 ms).
+        const auto retrievalMode = impl_->config.carRetrieval.retrievalMode;
         std::vector<VectorMatch> vecResults;
         bool carHasEnough = (static_cast<int32_t>(fpResults.size()) >= maxR) ||
                             (static_cast<int32_t>(kwResults.size()) >= maxR);
-        if (!carHasEnough) {
+        bool runVector = !carHasEnough;
+        if (retrievalMode == RetrievalMode::FINGERPRINT_FAST) {
+            runVector = false;
+        } else if (retrievalMode == RetrievalMode::VECTOR_PRIMARY ||
+                   retrievalMode == RetrievalMode::GRAPH_HEAVY) {
+            runVector = true;
+        }
+        if (runVector) {
             vecResults = impl_->vectorSearcher->search(emu.embedding, maxR);
+        }
+
+        std::vector<GraphMatch> graphResults;
+        const bool runGraph = impl_->graphSearcher && !uco.userId.empty() &&
+                              impl_->config.entityGraph.enabled &&
+                              retrievalMode != RetrievalMode::FINGERPRINT_FAST;
+        if (runGraph) {
+            int32_t graphCandidates = std::max(maxR * 3, 50);
+            graphResults = impl_->graphSearcher->search(
+                uco.userId, uco.rawText, graphCandidates);
+            {
+                std::lock_guard<std::mutex> lock(impl_->emuCacheMutex);
+                enrichGraphMatches(graphResults, impl_->emuCacheMap);
+            }
         }
 
         // Use context-aware fusion for PersonaMem multi-scenario differentiation
         auto fusedResults = impl_->fusionRanker->fuseWithContext(
             fpResults, kwResults, vecResults,
             decision.taskType, emu.contextSnapshot,
-            impl_->config.carRetrieval.maxResults);
+            impl_->config.carRetrieval.maxResults,
+            graphResults);
 
         std::vector<EventMemoryUnit> lookupEmus;
         {
@@ -960,7 +1012,20 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
                                       emu.contextSnapshot.locationCluster,
                                       emu.engramStrength);
     impl_->vectorSearcher->addEmbedding(emu.emuId, emu.embedding, emu.engramStrength);
-    
+
+    if (impl_->entityGraphStore) {
+        std::vector<EmuId> supersededEmuIds;
+        if (impl_->userProfileEngine && !emu.userId.empty()) {
+            supersededEmuIds = impl_->userProfileEngine->onEmuPreferenceRecorded(
+                emu.userId, emu.eventType, emu.action.value, emu.emuId);
+        }
+        impl_->entityGraphStore->indexFromEmu(emu, uco.extractedEntities);
+        if (!supersededEmuIds.empty()) {
+            impl_->entityGraphStore->addSupersedesEdges(
+                emu.userId, emu.emuId, supersededEmuIds);
+        }
+    }
+
     // Add EMU to TripFlusher's pending list for trip-end indexing
     // This ensures EMUs are tracked and indexed when onTripEnd is called
     impl_->tripFlusher->addPendingEmu(emu);
@@ -1106,14 +1171,18 @@ RetrieveMemoryResult NeuroMemService::retrieveMemory(
     // minimum to ensure sufficient candidates survive user isolation.
     int32_t candidateMultiplier = std::max(maxResults * 3, 500);
 
+    const auto retrievalMode = impl_->config.carRetrieval.retrievalMode;
     bool fpSufficient = static_cast<int32_t>(fpResults.size()) >= maxResults;
-    if (!fpSufficient) {
-        // Adaptive search strategy based on corpus size:
-        // - Small corpus (< 1000 EMU): always run keyword search for
-        //   high-quality fusion and confidence (benchmark scenarios).
-        // - Large corpus (>= 1000 EMU): vector-first, skip keyword if
-        //   fp + vector already have enough candidates to avoid FTS5
-        //   BM25 bottleneck under concurrency (PT-STR-003).
+    if (retrievalMode == RetrievalMode::FINGERPRINT_FAST) {
+        if (!fpSufficient) {
+            kwResults = impl_->keywordSearcher->search(query, candidateMultiplier);
+        }
+    } else if (retrievalMode == RetrievalMode::VECTOR_PRIMARY ||
+               retrievalMode == RetrievalMode::GRAPH_HEAVY) {
+        kwResults = impl_->keywordSearcher->search(query, candidateMultiplier);
+        vecResults = impl_->vectorSearcher->search(queryEmbedding, candidateMultiplier);
+    } else if (!fpSufficient) {
+        // HYBRID: adaptive search strategy based on corpus size
         int32_t corpusSize;
         {
             std::lock_guard<std::mutex> lock(impl_->emuCacheMutex);
@@ -1123,11 +1192,9 @@ RetrieveMemoryResult NeuroMemService::retrieveMemory(
         static constexpr int32_t kLargeCorpusThreshold = 1000;
 
         if (corpusSize < kLargeCorpusThreshold) {
-            // Small corpus: run both keyword and vector for best quality
             kwResults = impl_->keywordSearcher->search(query, candidateMultiplier);
             vecResults = impl_->vectorSearcher->search(queryEmbedding, candidateMultiplier);
         } else {
-            // Large corpus: vector first, skip keyword if enough results
             vecResults = impl_->vectorSearcher->search(queryEmbedding, candidateMultiplier);
             bool hasEnoughResults =
                 (static_cast<int32_t>(fpResults.size()) + static_cast<int32_t>(vecResults.size())) >= maxResults;
@@ -1135,7 +1202,9 @@ RetrieveMemoryResult NeuroMemService::retrieveMemory(
                 kwResults = impl_->keywordSearcher->search(query, candidateMultiplier);
             }
         }
+    }
 
+    if (!kwResults.empty() || !vecResults.empty()) {
         // IMPORTANT: Apply user isolation to keyword and vector results
         // Since FTS5 and FAISS indexes don't store userId, we filter results
         // by checking against EMU cache to ensure user data isolation (PersonaMem requirement)
@@ -1195,6 +1264,18 @@ RetrieveMemoryResult NeuroMemService::retrieveMemory(
         currentSnapshot.stressLevel = latestUco->stressLevel;
         currentSnapshot.lightLevel = latestUco->lightLevel;
     }
+    std::vector<GraphMatch> graphResults;
+    const bool runGraph = impl_->graphSearcher && !userId.empty() &&
+                          impl_->config.entityGraph.enabled &&
+                          retrievalMode != RetrievalMode::FINGERPRINT_FAST;
+    if (runGraph) {
+        graphResults = impl_->graphSearcher->search(userId, query, candidateMultiplier);
+        {
+            std::lock_guard<std::mutex> lock(impl_->emuCacheMutex);
+            enrichGraphMatches(graphResults, impl_->emuCacheMap);
+        }
+    }
+
     // Use preference-aware fusion when user profile is available.
     // Pass candidateMultiplier (not maxResults) to the fusion ranker so
     // that it returns enough candidates for the timestamp tie-breaker
@@ -1209,10 +1290,11 @@ RetrieveMemoryResult NeuroMemService::retrieveMemory(
         float prefBoost = impl_->config.userProfile.carPreferenceBoost;
         fusedResults = impl_->fusionRanker->fuseWithPreference(
             fpResults, kwResults, vecResults, task, currentSnapshot,
-            prefContext, prefBoost, candidateMultiplier);
+            prefContext, prefBoost, candidateMultiplier, graphResults);
     } else {
         fusedResults = impl_->fusionRanker->fuseWithContext(
-            fpResults, kwResults, vecResults, task, currentSnapshot, candidateMultiplier);
+            fpResults, kwResults, vecResults, task, currentSnapshot,
+            candidateMultiplier, graphResults);
     }
 
     // ── Populate emuTimestamp from EMU cache ──────────────────────
@@ -1544,6 +1626,8 @@ RetrieveMemoryResult NeuroMemService::retrieveMemory(
         item.engramStrength = fused.engramStrength;
         item.snippet = fused.snippet;
         item.confidence = fused.fusedScore;
+        item.primaryChannel = fused.primaryChannel;
+        item.graphScore = fused.graphScore;
         result.results.push_back(item);
         retrievalTimestamps.push_back(fused.emuTimestamp);
     }
@@ -1825,6 +1909,10 @@ ClearResult NeuroMemService::clearMemories(
             impl_->keywordSearcher->checkpoint();
             impl_->keywordSearcher->shrinkMemory();
 
+            if (impl_->entityGraphStore) {
+                impl_->entityGraphStore->clearAll();
+            }
+
             // Reset internal components that accumulate state during
             // processContext (snapshots, working-memory summaries,
             // pending flush buffers, executive state).  Without this,
@@ -1847,6 +1935,9 @@ ClearResult NeuroMemService::clearMemories(
             result.emusDeleted = impl_->eraseEmusIf([&userId](const EventMemoryUnit& emu) {
                 return emu.userId == userId;
             });
+            if (impl_->entityGraphStore) {
+                impl_->entityGraphStore->clearForUser(userId);
+            }
             // Clear all EMUs from FTS5 index before rebuilding
             // This ensures that old EMU data is completely removed
             // and prevents stale data from being returned in subsequent queries
@@ -1907,6 +1998,9 @@ ClearResult NeuroMemService::clearMemories(
             result.emusDeleted = impl_->eraseEmusIf([&userId](const EventMemoryUnit& emu) {
                 return emu.userId == userId;
             });
+            if (impl_->entityGraphStore) {
+                impl_->entityGraphStore->clearForUser(userId);
+            }
             // Clear all EMUs from FTS5 index before rebuilding
             // This ensures that old EMU data is completely removed
             // and prevents stale data from being returned in subsequent queries
@@ -2025,6 +2119,14 @@ SystemStatus NeuroMemService::getSystemStatus() {
         status.totalSmkCount = static_cast<int64_t>(impl_->smkCache.size());
     }
     status.totalSkillCount = static_cast<int64_t>(impl_->skillStore->totalCount());
+
+    if (impl_->entityGraphStore) {
+        auto graphStats = impl_->entityGraphStore->getStats();
+        status.graphEnabled = impl_->config.entityGraph.enabled;
+        status.graphEntityCount = graphStats.entityCount;
+        status.graphEdgeCount = graphStats.edgeCount;
+        status.graphMentionCount = graphStats.mentionCount;
+    }
 
     // When the database is empty (no EMUs), missing index files are expected
     // and should not cause the system to report unhealthy.
@@ -2306,6 +2408,29 @@ TripEndResult NeuroMemService::onTripEnd(const std::string& tripId, const std::s
                 NM_LOG_INFO("Persisted %zu SMKs for user %s",
                             builtSmks.size(), userId.c_str());
             }
+        }
+    }
+
+    // P3: Entity graph consolidation after SMK/profile consolidation
+    if (!userId.empty() && impl_->entityGraphStore && impl_->config.entityGraph.enabled) {
+        auto graphCons = impl_->entityGraphStore->runConsolidation(userId);
+        if (graphCons.duplicatesMerged > 0 || graphCons.edgesDeduped > 0 ||
+            graphCons.contradictionsFound > 0) {
+            impl_->auditLogger->logLifecycle(
+                "GRAPH_CONSOLIDATION",
+                "user=" + userId +
+                    " merged=" + std::to_string(graphCons.duplicatesMerged) +
+                    " edges_deduped=" + std::to_string(graphCons.edgesDeduped) +
+                    " contradictions=" + std::to_string(graphCons.contradictionsFound) +
+                    " resolved=" + std::to_string(graphCons.contradictionsResolved));
+        }
+        for (const auto& contradiction : graphCons.contradictions) {
+            impl_->auditLogger->logLifecycle(
+                "GRAPH_CONTRADICTION",
+                "user=" + userId + " kind=" + contradiction.kind +
+                    " entity=" + contradiction.entityId +
+                    " details=" + contradiction.details +
+                    " resolution=" + contradiction.resolution);
         }
     }
 

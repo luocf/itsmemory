@@ -1,5 +1,7 @@
+#include "grpc_server.h"
 
 #include <sstream>
+#include <variant>
 
 #include "common/logger.h"
 
@@ -124,6 +126,7 @@ grpc::Status NeuroMemGrpcServiceImpl::RetrieveMemory(
     response->set_confidence(result.confidence);
     response->set_explanation(result.explanation);
 
+    int32_t graphChannelHits = 0;
     for (const auto& item : result.results) {
         auto* resultProto = response->add_results();
         resultProto->set_memory_id(item.memoryId);
@@ -134,7 +137,14 @@ grpc::Status NeuroMemGrpcServiceImpl::RetrieveMemory(
         resultProto->set_source_reference(item.sourceReference);
         resultProto->set_confidence(item.confidence);
         resultProto->set_explanation(item.explanation);
+        resultProto->set_retrieval_channel(retrievalChannelToString(item.primaryChannel));
+        resultProto->set_graph_score(item.graphScore);
+        if (item.graphScore > 0.0f ||
+            item.primaryChannel == RetrievalChannel::GRAPH_BOOST) {
+            graphChannelHits++;
+        }
     }
+    response->set_graph_channel_hits(graphChannelHits);
 
     return grpc::Status::OK;
 }
@@ -238,6 +248,12 @@ grpc::Status NeuroMemGrpcServiceImpl::GetSystemStatus(
     response->set_total_skill_count(status.totalSkillCount);
     response->set_index_healthy(status.indexHealthy);
     response->set_encryption_healthy(status.encryptionHealthy);
+
+    auto* graphStatus = response->mutable_entity_graph();
+    graphStatus->set_entity_count(status.graphEntityCount);
+    graphStatus->set_edge_count(status.graphEdgeCount);
+    graphStatus->set_mention_count(status.graphMentionCount);
+    graphStatus->set_enabled(status.graphEnabled);
 
     return grpc::Status::OK;
 }

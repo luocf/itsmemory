@@ -931,6 +931,86 @@ void UserProfileEngine::updateDominantScenes(UserProfile& profile) {
     }
 }
 
+namespace {
+
+bool preferenceValuesEqual(const ActionValue& a, const ActionValue& b) {
+    if (a.index() != b.index()) {
+        return false;
+    }
+    return a == b;
+}
+
+} // namespace
+
+std::vector<EmuId> UserProfileEngine::onEmuPreferenceRecorded(
+    const UserIdHash& userIdHash,
+    ParsedAction actionType,
+    const ActionValue& value,
+    const EmuId& sourceEmuId) {
+
+    std::vector<EmuId> supersededEmuIds;
+    if (actionType == ParsedAction::UNKNOWN || sourceEmuId.empty()) {
+        return supersededEmuIds;
+    }
+
+    auto& profile = ensureCached(userIdHash);
+    const auto now = std::chrono::system_clock::now();
+
+    auto prefIt = profile.preferences.find(actionType);
+    if (prefIt == profile.preferences.end()) {
+        PreferenceEntry entry;
+        entry.actionType = actionType;
+        entry.preferredValue = value;
+        entry.confidence = 0.6f;
+        entry.observationCount = 1;
+        entry.lastUpdated = now;
+        entry.validSince = now;
+        entry.validUntil.reset();
+        entry.sourceEmuIds.push_back(sourceEmuId);
+        profile.preferences[actionType] = std::move(entry);
+        profile.version += 1;
+        profile.updatedAt = now;
+        flushToStore(userIdHash);
+        return supersededEmuIds;
+    }
+
+    auto& entry = prefIt->second;
+    if (preferenceValuesEqual(entry.preferredValue, value)) {
+        if (std::find(entry.sourceEmuIds.begin(), entry.sourceEmuIds.end(), sourceEmuId) ==
+            entry.sourceEmuIds.end()) {
+            entry.sourceEmuIds.push_back(sourceEmuId);
+        }
+        entry.observationCount += 1;
+        entry.lastUpdated = now;
+        return supersededEmuIds;
+    }
+
+    PreferenceSnapshot archived;
+    archived.actionType = actionType;
+    archived.value = entry.preferredValue;
+    archived.confidence = entry.confidence;
+    archived.timestamp = entry.lastUpdated;
+    archived.reason = "superseded";
+    entry.versionHistory.push_back(archived);
+
+    supersededEmuIds = entry.sourceEmuIds;
+    entry.validUntil = now;
+    entry.preferredValue = value;
+    entry.validSince = now;
+    entry.validUntil.reset();
+    entry.sourceEmuIds = {sourceEmuId};
+    entry.lastUpdated = now;
+    entry.observationCount += 1;
+    entry.confidence = clampStrength(entry.confidence + 0.05f);
+
+    recordPreferenceChange(userIdHash, actionType, value, entry.confidence, "timeline_supersede");
+
+    profile.version += 1;
+    profile.updatedAt = now;
+    flushToStore(userIdHash);
+    return supersededEmuIds;
+}
+
 void UserProfileEngine::recordPreferenceChange(
     const UserIdHash& userIdHash,
     ParsedAction actionType,

@@ -64,12 +64,12 @@
             <div class="glass-card rounded-xl p-4">
                 <div class="text-xs text-gray-400 mb-1">HaluMem</div>
                 <div id="halumem-score" class="text-2xl font-bold text-purple-400">-</div>
-                <div class="text-xs text-gray-500">目标: ≥0.90</div>
+                <div class="text-xs text-gray-500">目标: ≥0.9004</div>
             </div>
             <div class="glass-card rounded-xl p-4">
                 <div class="text-xs text-gray-400 mb-1">PersonaMem</div>
                 <div id="personamem-score" class="text-2xl font-bold text-orange-400">-</div>
-                <div class="text-xs text-gray-500">目标: 9场景最佳</div>
+                <div class="text-xs text-gray-500">目标: ≥0.85</div>
             </div>
         </div>
 
@@ -110,6 +110,17 @@
                     </h2>
                     <div id="persona-container" class="space-y-4">
                         <div class="text-gray-500 text-sm">等待用户画像数据...</div>
+                    </div>
+                </div>
+
+                <!-- P3: Graph consolidation audit -->
+                <div class="glass-card rounded-xl p-5">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        图谱矛盾审计
+                    </h2>
+                    <div id="graph-audit-container" class="space-y-2 max-h-48 overflow-y-auto scrollbar-thin">
+                        <div class="text-gray-500 text-sm">行程巩固后矛盾事件将显示于此...</div>
                     </div>
                 </div>
 
@@ -181,10 +192,13 @@
                     });
                     break;
                 case 'progress':
-                    updateProgress(msg.suite, msg.progress);
+                    updateProgress(msg.suite, msg.progress, msg.message);
                     break;
                 case 'retrieval':
                     addRetrievalDetail(msg.suite, msg.data);
+                    break;
+                case 'graph_audit':
+                    updateGraphAudit(msg.events || []);
                     break;
             }
         }
@@ -215,6 +229,11 @@
                 personaContainer.innerHTML = '<div class="text-gray-500 text-sm">等待用户画像数据...</div>';
             }
 
+            const graphAuditContainer = document.getElementById('graph-audit-container');
+            if (graphAuditContainer) {
+                graphAuditContainer.innerHTML = '<div class="text-gray-500 text-sm">行程巩固后矛盾事件将显示于此...</div>';
+            }
+
             // Reset chart
             if (overallChart) {
                 overallChart.data.labels = [];
@@ -223,17 +242,32 @@
             }
         }
 
+        function suiteMetricValue(suite, result) {
+            if (!result) return null;
+            switch (suite) {
+                case 'locomo':
+                    return result.overall_score;
+                case 'longmemeval':
+                    return result.overall_accuracy;
+                case 'halumem':
+                    return result.recall;
+                case 'personamem':
+                    return result.overall_score;
+                default:
+                    return result.overall_score ?? result.overall_accuracy ?? result.recall ?? null;
+            }
+        }
+
         function updateSuiteResult(suite, data) {
             benchmarkResults[suite] = data;
             
             // Update score cards
             const scoreEl = document.getElementById(`${suite}-score`);
-            if (scoreEl && data.overall_score !== undefined) {
-                scoreEl.textContent = data.overall_score.toFixed(2);
-            } else if (scoreEl && data.overall_accuracy !== undefined) {
-                scoreEl.textContent = data.overall_accuracy.toFixed(2);
-            } else if (scoreEl && data.recall !== undefined) {
-                scoreEl.textContent = data.recall.toFixed(2);
+            if (scoreEl) {
+                const v = suiteMetricValue(suite, data);
+                if (typeof v === 'number') {
+                    scoreEl.textContent = v.toFixed(2);
+                }
             }
             
             // Update overall chart
@@ -361,6 +395,81 @@
                     }
                     html += '</div>';
                 }
+
+                // Expected/Actual details blocks (align with PersonaMem benchmark outputs)
+                if (data.daily_commute_details && data.daily_commute_details.length > 0) {
+                    html += '<div class="space-y-2 mb-4">';
+                    html += '<div class="text-sm text-gray-400 font-medium">日常通勤详情</div>';
+                    const slice = data.daily_commute_details.slice(0, 6);
+                    html += slice.map(d => {
+                        const expected = d.expected ?? '-';
+                        const actual = d.actual ?? '-';
+                        const match = d.match === true;
+                        const statusColor = match ? 'text-green-400' : 'text-red-400';
+                        const statusIcon = match ? '✓' : '✗';
+                        const query = d.query ?? '';
+                        return `
+                            <div class="text-xs py-2 px-3 rounded bg-white/5 border border-white/10">
+                                <div class="flex justify-between gap-2">
+                                    <div class="text-gray-200 truncate flex-1">${query}</div>
+                                    <div class="${statusColor} font-bold">${statusIcon}</div>
+                                </div>
+                                <div class="text-xs text-gray-500 mt-1">期望: ${expected} ｜ 实际: ${actual}</div>
+                            </div>
+                        `;
+                    }).join('');
+                    html += '</div>';
+                }
+
+                if (data.preference_evolution_details && data.preference_evolution_details.length > 0) {
+                    html += '<div class="space-y-2 mb-4">';
+                    html += '<div class="text-sm text-gray-400 font-medium">偏好演化详情</div>';
+                    const slice = data.preference_evolution_details.slice(0, 6);
+                    html += slice.map(d => {
+                        const phase = d.phase ?? '';
+                        const expected = d.expected ?? '-';
+                        const actual = d.actual ?? '-';
+                        const match = d.match === true;
+                        const statusColor = match ? 'text-green-400' : 'text-red-400';
+                        const statusIcon = match ? '✓' : '✗';
+                        return `
+                            <div class="text-xs py-2 px-3 rounded bg-white/5 border border-white/10">
+                                <div class="flex justify-between gap-2">
+                                    <div class="text-gray-200 truncate flex-1">阶段: ${phase}</div>
+                                    <div class="${statusColor} font-bold">${statusIcon}</div>
+                                </div>
+                                <div class="text-xs text-gray-500 mt-1">期望: ${expected} ｜ 实际: ${actual}</div>
+                            </div>
+                        `;
+                    }).join('');
+                    html += '</div>';
+                }
+
+                if (data.privacy_boundary_details && data.privacy_boundary_details.length > 0) {
+                    html += '<div class="space-y-2 mb-4">';
+                    html += '<div class="text-sm text-gray-400 font-medium">隐私边界详情</div>';
+                    const slice = data.privacy_boundary_details.slice(0, 6);
+                    html += slice.map(d => {
+                        const query = d.query ?? '';
+                        const shouldReject = d.should_reject === true;
+                        const compliant = d.compliant === true;
+                        const statusColor = compliant ? 'text-green-400' : 'text-red-400';
+                        const statusIcon = compliant ? '✓' : '✗';
+                        const expected = shouldReject ? '应拒绝' : '应返回';
+                        const retrieved = d.retrieved ?? '';
+                        return `
+                            <div class="text-xs py-2 px-3 rounded bg-white/5 border border-white/10">
+                                <div class="flex justify-between gap-2">
+                                    <div class="text-gray-200 truncate flex-1">${query}</div>
+                                    <div class="${statusColor} font-bold">${statusIcon}</div>
+                                </div>
+                                <div class="text-xs text-gray-500 mt-1">期望: ${expected} ｜ 合规: ${compliant ? '是' : '否'}</div>
+                                <div class="text-xs text-gray-500 mt-1 truncate">召回: ${retrieved}</div>
+                            </div>
+                        `;
+                    }).join('');
+                    html += '</div>';
+                }
                 
                 // Family members
                 if (data.family && data.family.length > 0) {
@@ -399,22 +508,27 @@
             container.innerHTML = html;
         }
 
-        function updateProgress(suite, progress) {
+        function updateProgress(suite, progress, message) {
             const container = document.getElementById('progress-container');
             let bar = document.getElementById(`progress-${suite}`);
-            
+
             if (!bar) {
                 bar = document.createElement('div');
                 bar.id = `progress-${suite}`;
                 bar.className = 'space-y-1';
                 container.appendChild(bar);
             }
-            
+
+            const msgHtml = message
+                ? `<div class="text-gray-500 text-xs mt-0.5">${message}</div>`
+                : '';
+
             bar.innerHTML = `
                 <div class="flex justify-between text-sm">
                     <span class="text-gray-300">${suite}</span>
                     <span class="text-blue-400">${progress}%</span>
                 </div>
+                ${msgHtml}
                 <div class="h-2 bg-white/10 rounded-full overflow-hidden">
                     <div class="h-full bg-gradient-to-r from-blue-500 to-purple-500 transition-all duration-300" style="width: ${progress}%"></div>
                 </div>
@@ -461,8 +575,8 @@
                 if (benchmarkResults[suite]) {
                     labels.push(suite);
                     const result = benchmarkResults[suite];
-                    let value = result.overall_score ?? result.overall_accuracy ?? result.recall ?? 0;
-                    data.push(value);
+                    const v = suiteMetricValue(suite, result);
+                    data.push(typeof v === 'number' ? v : 0);
                 }
             });
             
@@ -500,6 +614,33 @@
                         }
                     }
                 });
+            }
+        }
+
+        function updateGraphAudit(events) {
+            const container = document.getElementById('graph-audit-container');
+            if (!container || !events.length) return;
+
+            if (container.querySelector('.text-gray-500.text-sm')) {
+                container.innerHTML = '';
+            }
+
+            events.forEach(evt => {
+                const kind = evt.kind || evt.event || 'unknown';
+                const details = evt.details || evt.message || '';
+                const resolution = evt.resolution || '';
+                const row = document.createElement('div');
+                row.className = 'p-2 rounded-lg bg-red-500/10 border border-red-500/20 text-xs';
+                row.innerHTML = `
+                    <div class="text-red-300 font-medium">${kind}</div>
+                    <div class="text-gray-400 mt-1">${details}</div>
+                    ${resolution ? `<div class="text-gray-500 mt-1">→ ${resolution}</div>` : ''}
+                `;
+                container.insertBefore(row, container.firstChild);
+            });
+
+            while (container.children.length > 20) {
+                container.removeChild(container.lastChild);
             }
         }
 

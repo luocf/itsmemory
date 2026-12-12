@@ -5,7 +5,28 @@
 **密级：** 内部公开  
 **发布日期：** 2026年2月16日  
 **版本：** v1.0  
-**关联文档：** 01-架构设计方案、02-生命周期引擎、03-重组器白皮书、04-CAR引擎、05-安全合规、06-用户画像引擎
+**关联文档：** 01-架构设计方案、02-生命周期引擎、03-重组器白皮书、04-CAR引擎、05-安全合规、06-用户画像引擎、**16-Memory-OS-Fusion-Architecture（融合演进）**
+
+---
+
+## 第零章 融合架构演进（2026-05）
+
+> **完整图示与 ADR 见 [16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md)。** 本章在既有「三层四引擎」蓝图上标注增量层，不替代下文 C4 详述。
+
+### 0.1 目标容器视图（融合后）
+
+在 **§2.2 容器视图** 的 Engine Orchestrator 与 Storage Layer 之间，增加 **融合扩展层**（实现分期 P0–P3）：
+
+| 组件 | 职责 | 状态 |
+|------|------|------|
+| **Entity Graph Layer** | 实体节点、类型边、多跳 GraphBoost 召回 | 📋 P0 |
+| **Preference Timeline** | `since` / `valid_until` / supersede，对标轨迹查询 | 📋 P2 |
+| **CAR v2** | 四路融合 + RRF + 可选 Rerank | 📋 P1 |
+
+### 0.2 与本文档关系
+
+- **已实现**：下文 §2.2–§2.3 的感知层、工作层、LTM、四引擎、安全总线、存储层。  
+- **规划增量**：仅扩展检索与知识组织，**不**将 Markdown/Git 设为记忆权威源（ADR-F01，见 16 号文档 §9）。
 
 ---
 
@@ -1184,10 +1205,17 @@ metric = euclidean
 max_execution_time_ms = 1000
 incremental_enabled = true
 
+[entity_graph]
+enabled = true
+graph_weight = 0.2
+max_hop_depth = 2
+max_entities_per_query = 8
+
 [car_retrieval]
-fingerprint_weight = 0.3
-keyword_weight = 0.3
-vector_weight = 0.4
+fingerprint_weight = 0.25
+keyword_weight = 0.25
+vector_weight = 0.30
+graph_weight = 0.20
 skill_boost_fingerprint = 0.6
 fuzzy_boost_vector = 0.6
 exact_boost_keyword = 0.5

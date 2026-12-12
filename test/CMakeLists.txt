@@ -200,6 +200,58 @@ if(GTest_FOUND)
     endif()
     add_test(NAME unit_fusion_ranker_preference COMMAND test_fusion_ranker_preference)
 
+    add_executable(test_entity_graph_store
+        unit/entity_graph_store_test.cpp
+    )
+    target_include_directories(test_entity_graph_store PRIVATE
+        ${CMAKE_SOURCE_DIR}/src
+    )
+    target_link_libraries(test_entity_graph_store PRIVATE
+        neuromem_engine
+        GTest::gtest
+        GTest::gtest_main
+    )
+    add_test(NAME unit_entity_graph_store COMMAND test_entity_graph_store)
+
+    add_executable(test_fusion_ranker_graph
+        unit/fusion_ranker_graph_test.cpp
+    )
+    target_include_directories(test_fusion_ranker_graph PRIVATE
+        ${CMAKE_SOURCE_DIR}/src
+    )
+    target_link_libraries(test_fusion_ranker_graph PRIVATE
+        neuromem_engine
+        GTest::gtest
+        GTest::gtest_main
+    )
+    add_test(NAME unit_fusion_ranker_graph COMMAND test_fusion_ranker_graph)
+
+    add_executable(test_retrieval_mode
+        unit/retrieval_mode_test.cpp
+    )
+    target_include_directories(test_retrieval_mode PRIVATE
+        ${CMAKE_SOURCE_DIR}/src
+    )
+    target_link_libraries(test_retrieval_mode PRIVATE
+        neuromem_common
+        GTest::gtest
+        GTest::gtest_main
+    )
+    add_test(NAME unit_retrieval_mode COMMAND test_retrieval_mode)
+
+    add_executable(test_platform_adapter
+        unit/platform_adapter_test.cpp
+    )
+    target_include_directories(test_platform_adapter PRIVATE
+        ${CMAKE_SOURCE_DIR}/src
+    )
+    target_link_libraries(test_platform_adapter PRIVATE
+        neuromem_adapter
+        GTest::gtest
+        GTest::gtest_main
+    )
+    add_test(NAME unit_platform_adapter COMMAND test_platform_adapter)
+
     # Config user_profile section unit tests
     add_executable(test_config_user_profile
         unit/config_user_profile_test.cpp

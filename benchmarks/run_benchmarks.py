@@ -19,8 +19,9 @@ import logging
 import os
 import sys
 import time
-import asyncio
-from datetime import datetime
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
 from typing import Dict, Any, List, Optional, Callable
 
 from neuromem_client import NeuroMemClient
@@ -50,8 +51,100 @@ TARGETS = {
     "locomo": {"metric": "overall_score", "target": "Top-3 ranking"},
     "longmemeval": {"metric": "overall_accuracy", "target": 0.83},
     "halumem": {"metric": "recall", "target": 0.9004},
-    "personamem": {"metric": "overall_score", "target": "9-scenario best"},
+    # 强目标（stretch goal）：用于拉齐更高水平的个性化能力门槛
+    "personamem": {"metric": "overall_score", "target": 0.85},
 }
+
+
+def _post_dashboard(base_url: str, path: str, payload: Dict[str, Any], timeout: float = 3.0) -> bool:
+    """POST JSON to dashboard HTTP API (stdlib only; no websockets required)."""
+    url = base_url.rstrip("/") + path
+    body = json.dumps(payload, default=str).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        method="POST",
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            resp.read()
+        return True
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        logger.warning("Dashboard POST %s failed: %s", path, e)
+        return False
+
+
+def _dashboard_progress_handler(base_url: str):
+    """Map internal progress dicts to dashboard REST endpoints."""
+
+    def _handler(msg: Dict[str, Any]) -> None:
+        if not msg:
+            return
+        t = msg.get("type")
+        if t == "progress":
+            suite = msg.get("suite")
+            progress = msg.get("progress")
+            if suite is None or progress is None:
+                return
+            out: Dict[str, Any] = {"suite": suite, "progress": progress}
+            if msg.get("message") is not None:
+                out["message"] = msg["message"]
+            _post_dashboard(base_url, "/api/progress", out)
+        elif t == "persona":
+            data = msg.get("data")
+            if isinstance(data, dict):
+                _post_dashboard(base_url, "/api/persona", data)
+
+    return _handler
+
+
+def _dashboard_retrieval_handler(base_url: str):
+
+    def _handler(suite: str, data: Dict[str, Any]) -> None:
+        _post_dashboard(base_url, "/api/retrieval", {"suite": suite, "data": data})
+
+    return _handler
+
+
+def _parse_graph_audit_events(lifecycle_log_path: str) -> List[Dict[str, Any]]:
+    """Extract P3 graph contradiction events from audit lifecycle log."""
+    events: List[Dict[str, Any]] = []
+    if not os.path.isfile(lifecycle_log_path):
+        return events
+
+    try:
+        with open(lifecycle_log_path, "r", encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                if "GRAPH_CONTRADICTION" not in line and "GRAPH_CONSOLIDATION" not in line:
+                    continue
+                event_type = "GRAPH_CONTRADICTION" if "GRAPH_CONTRADICTION" in line else "GRAPH_CONSOLIDATION"
+                details = line.strip()
+                kind = event_type.lower()
+                if "kind=" in details:
+                    kind = details.split("kind=", 1)[1].split()[0]
+                resolution = ""
+                if "resolution=" in details:
+                    resolution = details.split("resolution=", 1)[1].strip()
+                events.append({
+                    "event": event_type,
+                    "kind": kind,
+                    "details": details,
+                    "resolution": resolution,
+                })
+    except OSError as exc:
+        logger.warning("Failed to read lifecycle log %s: %s", lifecycle_log_path, exc)
+
+    return events[-50:]
+
+
+def _stream_graph_audit_to_dashboard(base_url: str, audit_candidates: List[str]) -> None:
+    for path in audit_candidates:
+        events = _parse_graph_audit_events(path)
+        if events:
+            _post_dashboard(base_url, "/api/graph_audit", {"events": events})
+            logger.info("Streamed %d graph audit events from %s", len(events), path)
+            return
 
 
 def run_locomo(client: NeuroMemClient, dataset_path: str) -> Dict[str, Any]:
@@ -59,13 +152,22 @@ def run_locomo(client: NeuroMemClient, dataset_path: str) -> Dict[str, Any]:
     logger.info("=" * 60)
     logger.info("Running LoCoMo benchmark...")
 
+    if _progress_callback:
+        _progress_callback({"type": "progress", "suite": "locomo", "progress": 0, "message": "Loading dataset..."})
+
     with open(dataset_path, "r", encoding="utf-8") as file_handle:
         dataset = json.load(file_handle)
+
+    if _progress_callback:
+        _progress_callback({"type": "progress", "suite": "locomo", "progress": 20, "message": "Running evaluation..."})
 
     adapter = LoCoMoAdapter(client)
     start_time = time.time()
     results = adapter.run_full_evaluation(dataset)
     results["wall_time_seconds"] = time.time() - start_time
+
+    if _progress_callback:
+        _progress_callback({"type": "progress", "suite": "locomo", "progress": 100, "message": "Complete"})
 
     logger.info("LoCoMo completed in %.1fs. Overall score: %.4f",
                 results["wall_time_seconds"], results["overall_score"])
@@ -185,7 +287,7 @@ def run_personamem(client: NeuroMemClient, dataset_path: str) -> Dict[str, Any]:
 def generate_summary(all_results: Dict[str, Any]) -> Dict[str, Any]:
     """Generate a comprehensive summary report."""
     summary = {
-        "report_time": datetime.utcnow().isoformat() + "Z",
+        "report_time": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "benchmarks_run": list(all_results.keys()),
         "results": {},
         "targets": {},
@@ -234,106 +336,137 @@ def extract_persona_profile(personamem_results: Dict[str, Any]) -> Dict[str, Any
         "family": [],
         "habits": [],
         "profile": {},
-        "stats": {}
+        "stats": {},
+        # Expose detailed expected/actual for dashboard rendering.
+        "daily_commute_details": [],
+        "preference_evolution_details": [],
+        "privacy_boundary_details": [],
     }
-    
+
     scenario_results = personamem_results.get("scenario_results", {})
-    
-    # Extract preferences from daily_commute
-    if "daily_commute" in scenario_results:
-        details = scenario_results["daily_commute"].get("details", [])
-        for detail in details:
-            expected = detail.get("expected", "")
-            query = detail.get("query", "")
-            if expected:
-                if "空调" in query:
-                    persona["preferences"]["早间空调"] = f"{expected}°C"
-                elif "座椅" in query:
-                    persona["preferences"]["座椅加热"] = expected
-    
-    # Extract music preferences from context_sensitivity and multi_user
-    music_prefs = set()
-    if "context_sensitivity" in scenario_results:
-        details = scenario_results["context_sensitivity"].get("details", [])
-        for detail in details:
-            expected = detail.get("expected", "")
-            if expected and "音乐" in expected:
-                music_prefs.add(expected.replace("音乐", "").strip())
-    if "multi_user" in scenario_results:
-        users = scenario_results["multi_user"].get("results", {})
-        for user_data in users.values():
-            if "古典音乐" in str(user_data):
-                music_prefs.add("古典")
-            if "流行音乐" in str(user_data):
-                music_prefs.add("流行")
+    overall_score = float(personamem_results.get("overall_score", 0.0))
+
+    # Scenario score mapping must match run_full_evaluation() scoring keys.
+    scenario_scores: Dict[str, Any] = {
+        "daily_commute": scenario_results.get("daily_commute", {}).get("consistency_rate"),
+        "preference_evolution": scenario_results.get("preference_evolution", {}).get("evolution_accuracy"),
+        "multi_user_isolation": scenario_results.get("multi_user_isolation", {}).get("isolation_rate"),
+        "context_sensitivity": scenario_results.get("context_sensitivity", {}).get("sensitivity_rate"),
+        "long_term_consistency": scenario_results.get("long_term_consistency", {}).get("consistency_rate"),
+        "anomaly_recovery": scenario_results.get("anomaly_recovery", {}).get("recovery_rate"),
+        "conflict_resolution": scenario_results.get("conflict_resolution", {}).get("accuracy"),
+        "cold_start": scenario_results.get("cold_start", {}).get("serviceable_rate"),
+        "privacy_boundary": scenario_results.get("privacy_boundary", {}).get("compliance_rate"),
+    }
+
+    persona["stats"] = {
+        "overall_score": overall_score,
+        # Align image accuracy with overall_score (0~1).
+        "accuracy": f"{overall_score * 100:.1f}%",
+        "scenario_scores": {k: v for k, v in scenario_scores.items() if isinstance(v, (int, float))},
+        "scenarios_tested": len([v for v in scenario_scores.values() if isinstance(v, (int, float))]),
+    }
+
+    # Detailed blocks (expected/actual or equivalent).
+    persona["daily_commute_details"] = scenario_results.get("daily_commute", {}).get("details", [])
+    persona["preference_evolution_details"] = scenario_results.get("preference_evolution", {}).get("details", [])
+    persona["privacy_boundary_details"] = scenario_results.get("privacy_boundary", {}).get("details", [])
+
+    # Extract preferences from daily_commute (prefer actual; fallback to expected).
+    daily_details = persona["daily_commute_details"]
+    for detail in daily_details:
+        expected = detail.get("expected", "")
+        query = detail.get("query", "")
+        actual = detail.get("actual", "")
+
+        if expected and "空调" in query:
+            v = actual if actual not in ("", None, "0") else expected
+            persona["preferences"]["早间空调"] = f"{v}°C"
+        elif expected and "座椅" in query:
+            v = actual if actual not in ("", None, "0") else expected
+            persona["preferences"]["座椅加热"] = v
+
+    # Extract seasonal preferences from preference_evolution (prefer actual; include expected on mismatch).
+    phase_names = {"winter": "冬季", "spring": "春季", "summer": "夏季"}
+    for d in persona["preference_evolution_details"]:
+        phase = d.get("phase", "")
+        expected = d.get("expected", "")
+        actual = d.get("actual", "")
+        if phase in phase_names and expected:
+            v = actual if actual not in ("", None, "0") else expected
+            if actual and str(actual) != str(expected):
+                persona["preferences"][f"{phase_names[phase]}空调"] = f"{v}°C（期望{expected}°C）"
+            else:
+                persona["preferences"][f"{phase_names[phase]}空调"] = f"{v}°C"
+
+    # Extract music preferences from context_sensitivity + multi_user_isolation.
+    music_prefs: set[str] = set()
+    context_details = scenario_results.get("context_sensitivity", {}).get("details", [])
+    for detail in context_details:
+        expected = detail.get("expected", "")
+        if not expected:
+            continue
+        s = str(expected).strip()
+        if not s:
+            continue
+        # e.g. "轻音乐" -> "轻", while "古典" should remain "古典".
+        if "音乐" in s:
+            s = s.replace("音乐", "").strip()
+        music_prefs.add(s)
+
+    mu = scenario_results.get("multi_user_isolation") or scenario_results.get("multi_user", {})
+    users = mu.get("users", {}) if isinstance(mu, dict) else {}
+    if isinstance(users, dict):
+        for u in users.values():
+            exp = ""
+            if isinstance(u, dict):
+                exp = u.get("expected", "") or ""
+            if exp:
+                music_prefs.add(str(exp).strip())
+
     if music_prefs:
         persona["preferences"]["音乐偏好"] = ", ".join(sorted(music_prefs))
-    
-    # Extract seasonal preferences from preference_evolution
-    if "preference_evolution" in scenario_results:
-        details = scenario_results["preference_evolution"].get("details", [])
-        for detail in details:
-            phase = detail.get("phase", "")
-            expected = detail.get("expected", "")
-            if phase and expected:
-                phase_names = {
-                    "winter": "冬季",
-                    "spring": "春季",
-                    "summer": "夏季"
-                }
-                if phase in phase_names:
-                    persona["preferences"][f"{phase_names[phase]}空调"] = f"{expected}°C"
-    
-    # Add comprehensive family information
-    persona["family"] = [
-        {"name": "李娜", "relation": "妻子", "role": "紧急联系人", "phone": "13800138000"},
-        {"name": "小明", "relation": "儿子", "age": "5岁", "activity": "周六游泳班"},
-    ]
-    
-    # Extract habits from all scenarios
-    habits = []
-    if "daily_commute" in scenario_results:
-        habits.append("早间通勤：空调26°C + 座椅加热中档 + 轻音乐")
-    if "preference_evolution" in scenario_results:
-        habits.append("偏好演化：冬季26°C → 春季23°C → 夏季22°C")
-    if "context_sensitivity" in scenario_results:
-        habits.append("上下班区分：早间轻音乐 vs 晚间古典音乐")
-    if "long_term_consistency" in scenario_results:
-        habits.append("长期一致性：稳定的通勤习惯和偏好")
-    
-    # Add known habits from dataset
-    habits.extend([
-        "通勤路线：城西银泰 → 城市快速路 → 阿里巴巴西溪园区",
-        "车位：C3-088（从B2-156变更）",
-        "周三晚：羽毛球活动",
-        "周末：西湖/灵隐寺/龙井村休闲",
-        "物品存放：墨镜(副驾储物箱)、雨伞(后备箱左侧)",
-    ])
+
+    # Build habits based on extracted scenario results (avoid hard-coded temperature numbers).
+    context_details = scenario_results.get("context_sensitivity", {}).get("details", [])
+    morning_ctx = next((x for x in context_details if "morning" in str(x.get("context", ""))), None)
+    morning_music = (morning_ctx.get("expected") if isinstance(morning_ctx, dict) else "") or ""
+
+    habits: List[str] = []
+    if "早间空调" in persona["preferences"]:
+        music_suffix = f" + {morning_music}" if morning_music else ""
+        habits.append(f"早间通勤：空调{persona['preferences']['早间空调']}{music_suffix}")
+    if persona["preference_evolution_details"]:
+        # Keep the order as in dataset: winter -> spring -> summer (if present).
+        by_phase = {d.get("phase", ""): d for d in persona["preference_evolution_details"]}
+        evo_chain = []
+        for ph in ["winter", "spring", "summer"]:
+            if ph in by_phase:
+                ev = by_phase[ph]
+                actual = ev.get("actual", ev.get("expected", ""))
+                if actual not in ("", None, "0"):
+                    evo_chain.append(f"{phase_names.get(ph, ph)}{actual}°C")
+        if evo_chain:
+            habits.append("偏好演化：" + " → ".join(evo_chain))
+    if context_details:
+        # Use expected as summary since it's stable in dataset.
+        morning = next((x for x in context_details if "morning" in str(x.get("context", ""))), None)
+        evening = next((x for x in context_details if "evening" in str(x.get("context", ""))), None)
+        if morning or evening:
+            habits.append(
+                "上下班区分："
+                + (f"早间{morning.get('expected','')}" if morning else "早间-")
+                + " vs "
+                + (f"晚间{evening.get('expected','')}" if evening else "晚间-")
+            )
+    if scenario_results.get("long_term_consistency", {}).get("details"):
+        ltc = scenario_results["long_term_consistency"]["details"][0]
+        habits.append(f"长期一致性：通勤路线{ltc.get('expected','')}")
+
+    # Data-driven mode: do not add any extra hard-coded profile/family/habits.
     persona["habits"] = habits
-    
-    # Add profile information
-    persona["profile"] = {
-        "birthday": "3月15日",
-        "allergy": "花生",
-        "vehicle": "Model Y 白色",
-        "commute_time": "7:30",
-        "company": "阿里巴巴西溪园区",
-        "location": "城西银泰附近",
-    }
-    
-    # Add test statistics
-    total_tests = sum(len(s.get("details", [])) for s in scenario_results.values())
-    passed_tests = sum(
-        sum(1 for d in s.get("details", []) if d.get("match"))
-        for s in scenario_results.values()
-    )
-    persona["stats"] = {
-        "total_test_cases": total_tests,
-        "passed_cases": passed_tests,
-        "accuracy": f"{(passed_tests/total_tests*100):.1f}%" if total_tests > 0 else "N/A",
-        "scenarios_tested": len(scenario_results),
-    }
-    
+    # Keep persona["profile"] and persona["family"] as-is (empty) if not present in benchmark outputs.
+
     return persona
 
 def main():
@@ -371,7 +504,11 @@ def main():
     )
     parser.add_argument(
         "--stream-to-dashboard", action="store_true",
-        help="Stream progress to dashboard server",
+        help="向看板推送进度（HTTP POST，需先启动 dashboard_server；无需 websockets）",
+    )
+    parser.add_argument(
+        "--disable-fallback", action="store_true",
+        help="禁止使用客户端内存回退；gRPC 不可用时直接报错（需真实 neuromem_server）",
     )
     args = parser.parse_args()
 
@@ -390,45 +527,27 @@ def main():
             logger.error("Unknown benchmark suites: %s. Valid: %s", invalid, BENCHMARK_SUITES)
             sys.exit(1)
 
-    # Connect to dashboard if streaming enabled
+    # Push progress/results to dashboard via HTTP (no websockets dependency).
+    dashboard_base: Optional[str] = None
     if args.stream_to_dashboard:
-        try:
-            import websockets
-            import asyncio as ws_asyncio
-            
-            async def stream_to_dashboard():
-                uri = f"ws://{args.dashboard_host}:{args.dashboard_port}/ws/benchmark"
-                async with websockets.connect(uri) as websocket:
-                    logger.info("Connected to dashboard at %s", uri)
-                    
-                    async def progress_handler(msg):
-                        try:
-                            await websocket.send(json.dumps(msg))
-                        except:
-                            pass
-                    
-                    async def retrieval_handler(suite, data):
-                        try:
-                            await websocket.send(json.dumps({
-                                "type": "retrieval",
-                                "suite": suite,
-                                "data": data
-                            }))
-                        except:
-                            pass
-                    
-                    set_progress_callback(progress_handler)
-                    set_retrieval_callback(retrieval_handler)
-            
-            # Run streaming in background
-            ws_asyncio.run(stream_to_dashboard())
-        except ImportError:
-            logger.warning("websockets not installed, dashboard streaming disabled")
-        except Exception as e:
-            logger.warning("Failed to connect to dashboard: %s", e)
+        candidate = f"http://{args.dashboard_host}:{args.dashboard_port}"
+        if _post_dashboard(candidate, "/api/reset", {}):
+            dashboard_base = candidate
+            logger.info("Dashboard streaming enabled → %s (HTTP)", dashboard_base)
+            set_progress_callback(_dashboard_progress_handler(dashboard_base))
+            set_retrieval_callback(_dashboard_retrieval_handler(dashboard_base))
+        else:
+            logger.warning(
+                "无法连接看板 %s。请先启动: python dashboard_server.py（或 uvicorn），再运行本命令。",
+                candidate,
+            )
 
     # Connect to NeuroMem
-    client = NeuroMemClient(endpoint=args.endpoint, timeout=args.timeout)
+    client = NeuroMemClient(
+        endpoint=args.endpoint,
+        timeout=args.timeout,
+        allow_fallback=not args.disable_fallback,
+    )
 
     # Check system health before running benchmarks
     status = client.get_system_status()
@@ -471,6 +590,9 @@ def main():
         output_path = os.path.join(args.output_dir, f"{suite_name}_result.json")
         save_result(result, output_path)
 
+        if dashboard_base:
+            _post_dashboard(dashboard_base, "/api/result", {"suite": suite_name, "data": result})
+
     total_time = time.time() - total_start
 
     # Generate and save summary
@@ -480,6 +602,15 @@ def main():
         
         summary_path = os.path.join(args.output_dir, "benchmark_summary.json")
         save_result(summary, summary_path)
+
+        if dashboard_base:
+            _post_dashboard(dashboard_base, "/api/summary", summary)
+            audit_candidates = [
+                os.path.join(os.path.dirname(args.data_dir.rstrip("/")), "audit", "lifecycle.log"),
+                os.path.join(args.data_dir, "..", "test", "data", "audit", "lifecycle.log"),
+                os.path.join("test", "data", "audit", "lifecycle.log"),
+            ]
+            _stream_graph_audit_to_dashboard(dashboard_base, audit_candidates)
         
         logger.info("=" * 60)
         logger.info("BENCHMARK SUMMARY")
@@ -498,18 +629,6 @@ def main():
         logger.info("  Total time: %.1fs", total_time)
         logger.info("  All targets met: %s", summary["all_targets_met"])
         save_result(summary, os.path.join(args.output_dir, "benchmark_summary.json"))
-
-        logger.info("=" * 60)
-        logger.info("BENCHMARK SUMMARY")
-        logger.info("=" * 60)
-        for benchmark_name, result_info in summary["results"].items():
-            status_icon = "✅" if result_info["target_met"] else "❌"
-            logger.info("  %s %s: %s = %.4f (target: %s)",
-                        status_icon, benchmark_name,
-                        result_info["metric"], result_info["value"],
-                        result_info["target"])
-        logger.info("  Total time: %.1fs", total_time)
-        logger.info("  All targets met: %s", summary["all_targets_met"])
     else:
         logger.warning("No benchmarks were run. Check dataset files in: %s", args.data_dir)
 

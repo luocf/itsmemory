@@ -61,11 +61,14 @@ async def update_progress(data: Dict[str, Any]):
     suite = data.get("suite")
     progress = data.get("progress")
     if suite is not None and progress is not None:
-        asyncio.create_task(broadcast_message({
+        msg: Dict[str, Any] = {
             "type": "progress",
             "suite": suite,
-            "progress": progress
-        }))
+            "progress": progress,
+        }
+        if data.get("message") is not None:
+            msg["message"] = data["message"]
+        asyncio.create_task(broadcast_message(msg))
     return {"status": "ok"}
 
 @app.post("/api/result")
@@ -114,6 +117,17 @@ async def update_summary(data: Dict[str, Any]):
         "data": data
     }))
     return {"status": "ok"}
+
+@app.post("/api/graph_audit")
+async def update_graph_audit(data: Dict[str, Any]):
+    """P3: stream entity graph consolidation / contradiction audit events."""
+    events = data.get("events", [])
+    if events:
+        asyncio.create_task(broadcast_message({
+            "type": "graph_audit",
+            "events": events,
+        }))
+    return {"status": "ok", "count": len(events)}
 
 @app.post("/api/reset")
 async def reset_state():
@@ -231,6 +245,9 @@ async def benchmark_websocket(websocket: WebSocket):
             
             if msg.get("type") == "ping":
                 await websocket.send_json({"type": "pong"})
+            else:
+                # 外部 benchmark 客户端通过 WebSocket 推送时，中继给浏览器端
+                await broadcast_message(msg)
                 
     except WebSocketDisconnect:
         connected_clients.remove(websocket)
@@ -286,7 +303,16 @@ def update_persona(persona_data: Dict[str, Any]):
 
 def run_dashboard(host: str = "0.0.0.0", port: int = 8000):
     """Run the dashboard server."""
-    import uvicorn
+    # Uvicorn 需要 websockets（或 wsproto）才能处理 /ws/*；否则浏览器会看到 404 / Unsupported upgrade
+    try:
+        import websockets  # noqa: F401
+    except ImportError:
+        logger.error(
+            "未安装 websockets，看板 WebSocket 不可用。请执行: pip install websockets  "
+            "或 pip install -r requirements.txt（含 uvicorn[standard]）"
+        )
+        sys.exit(1)
+
     logger.info("Starting Dashboard Server on http://%s:%d", host, port)
     uvicorn.run(app, host=host, port=port, log_level="info")
 
