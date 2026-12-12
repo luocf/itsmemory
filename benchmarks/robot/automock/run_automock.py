@@ -220,11 +220,25 @@ def stage_agent_harness(gates: Dict[str, Any]) -> Dict[str, Any]:
     ag = gates.get("agent_harness", {})
     min_sc = int(ag.get("min_scenarios", 3))
     count_ok = int(offline.get("scenario_count") or 0) >= min_sc
-    passed = bool(offline.get("passed")) and count_ok
+    require_dp = bool(ag.get("require_decision_path_asserts", False))
+    dp_ok = True
+    if require_dp:
+        from dialogue_agent import SCENARIO_DIR, load_scenarios
+
+        dp_ok = False
+        for doc in load_scenarios(SCENARIO_DIR):
+            for turn in doc.get("turns") or []:
+                if (turn.get("expect") or {}).get("decision_path_in"):
+                    dp_ok = True
+                    break
+            if dp_ok:
+                break
+    passed = bool(offline.get("passed")) and count_ok and dp_ok
     return {
         "passed": passed,
         "count_ok": count_ok,
         "min_scenarios": min_sc,
+        "decision_path_asserts_ok": dp_ok,
         "offline": offline,
     }
 

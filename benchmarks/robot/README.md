@@ -85,7 +85,8 @@ python3 benchmarks/robot/generate_robot_datasets.py --scale 3
 |------|---------|---------------------|
 | 数据集生成 + lint | ✅ | — |
 | RCO/契约 / Agent 策略映射 | ✅ | — |
-| 记忆写入/召回效果 | 部分（策略 RPC） | ✅ `robot_adapter` + Agent live |
+| 记忆写入/召回效果 | 部分（策略 RPC） | ✅ `robot_adapter` + Agent live（含多用户隔离 / `decision_path`） |
+| 生成数据校验 | ✅ `dataset_lint`（必填、动作、query type、suite 唯一、visual） | — |
 
 ## 服务端 live
 

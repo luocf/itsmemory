@@ -11,8 +11,9 @@ offline:
   min_total_events: 44
 
 agent_harness:
-  min_scenarios: 5
+  min_scenarios: 6
   require_policy_rpc_match: true
+  require_decision_path_asserts: true
 
 live:
   enabled_by_default: false
