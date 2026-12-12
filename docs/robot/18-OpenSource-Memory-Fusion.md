@@ -40,10 +40,10 @@
 
 | 外部能力 | 落到本仓库 | 阶段 |
 |----------|------------|------|
-| Mem0 作用域 | RCO 字段 `home_id`/`robot_id`；检索强制过滤 | R0–R1 |
+| Mem0 作用域 | RCO 字段 `home_id`/`robot_id`；检索强制过滤；host `r:*` 跨机共享 | Round4–5 |
 | Graphiti 时序事实 | Profile timeline + 物体位置 EMU 的 supersede 边 | R1–R2 |
 | Letta 分层 | 保持三层四引擎；文档化 core/recall/archival 对照 | R0（文档） |
-| gbrain RRF/巩固 | 已有 RRF + `runConsolidation` | ✅ / 强化 R1 |
+| gbrain RRF/巩固 | 已有 RRF + `runConsolidation`；mission-end `onTripEnd` 评测 | Round5 |
 | 场景图 | Entity Graph 空间边 + place fingerprint | R2 |
 | KnowRob 动作本体 | `config/profiles/robot_actions.json` + AttentionGate 外置 | R1 |
 | Voyager 技能库 | SkillStore + 成功反馈强化；机器人场景 benchmark | R1–R3 |

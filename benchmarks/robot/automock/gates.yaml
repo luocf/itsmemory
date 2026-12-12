@@ -6,9 +6,9 @@ offline:
   require_rco_valid: true
   require_fixtures: true
   require_dataset_lint: true
-  min_fixture_suites: 10
-  min_total_queries: 30
-  min_total_events: 32
+  min_fixture_suites: 12
+  min_total_queries: 36
+  min_total_events: 40
 
 live:
   enabled_by_default: false

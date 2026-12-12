@@ -36,7 +36,7 @@
 | **R0** | PlatformAdapter、Robot-UCO v0、robot 配置、automock 测试平台与扩展数据集 | 冒烟：构建 + offline automock 绿 | ✅（本分支） |
 | **R1** | ParsedAction/Scene 机器人本体、AttentionGate 外置、画像角色迁移 | 家居对话/任务小集 `--disable-fallback` 可跑 | ✅ Round1–2：外置 map + LOCATED_IN supersede + live 绿 |
 | **R2** | Place/Object 空间记忆、VMU v2、GraphBoost 空间边 | 「东西在哪」类 case 稳定 | 🔶 Round2–3：LOCATED_IN + live 全绿；VMU v2 仍待 |
-| **R3** | 安全合规（机器人）、多租户 home/robot_id、proto v2 Session API | 审计可追溯 + nightly | 📋 |
+| **R3** | 安全合规（机器人）、多租户 home/robot_id、proto v2 Session API | 审计可追溯 + nightly | 🔶 Round4–5：guest TTL + multi-home + host 跨 robot 共享；Session API 仍待 |
 
 ---
 

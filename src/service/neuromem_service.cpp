@@ -110,8 +110,10 @@ std::string buildRobotTenantUserId(const std::string& homeId,
     return "h:" + homeId + "|r:" + robotId + "|role:" + role + "|u:" + userId;
 }
 
-// Mem0-style scopes for robot domain: home + robot + role + user.
-void applyRobotTenantScope(UnifiedContextObject& uco, bool enabled) {
+// Mem0-style scopes: home + robot + role + user.
+// When shareHostAcrossRobots, host uses r:* so all home robots share host memory.
+void applyRobotTenantScope(UnifiedContextObject& uco, bool enabled,
+                           bool shareHostAcrossRobots) {
     if (!enabled || !oemLooksRobot(uco.oemExtensions)) return;
     if (uco.userId.empty() || isAlreadyTenantScoped(uco.userId)) return;
 
@@ -122,6 +124,9 @@ void applyRobotTenantScope(UnifiedContextObject& uco, bool enabled) {
     std::string role = extractOemJsonString(uco.oemExtensions, "role");
     if (role.empty()) {
         role = (uco.userId.rfind("guest_", 0) == 0) ? "guest" : "host";
+    }
+    if (role == "host" && shareHostAcrossRobots) {
+        robot = "*";
     }
     uco.userId = buildRobotTenantUserId(home, robot, role, uco.userId);
 }
@@ -672,8 +677,9 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
         return result;
     }
 
-    // Round4: robot tenant isolation (home|robot|role|user)
-    applyRobotTenantScope(uco, impl_->config.domain.tenantIsolation);
+    // Round4/5: robot tenant isolation (+ host r:* share across robots)
+    applyRobotTenantScope(uco, impl_->config.domain.tenantIsolation,
+                          impl_->config.domain.shareHostAcrossRobots);
 
     // Step 2: Noise pruning
     impl_->noisePruner->prune(uco);

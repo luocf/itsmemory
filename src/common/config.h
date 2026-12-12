@@ -254,6 +254,8 @@ struct Config {
         int32_t guestTtlHours = 72;
         // Rewrite robot userId to h|r|role|u tenant key on ingest
         bool tenantIsolation = true;
+        // Host memories shared across robots in the same home (r:*); guests stay robot-bound
+        bool shareHostAcrossRobots = true;
     } domain;
 };
 

@@ -106,6 +106,7 @@ def stage_contracts() -> Dict[str, Any]:
     profile_ids = {a["id"] for a in action_profile.get("actions", [])}
     oem = uco.get("oem_extensions") or {}
     tenant = scoped_user_id("home_demo", "alice", robot_id="robot_sim_01", role="host")
+    tenant_b = scoped_user_id("home_demo", "alice", robot_id="robot_b", role="host")
     guest = scoped_user_id("home_demo", "guest_bob", robot_id="robot_sim_01", role="guest")
     checks = {
         "rco_valid": not errors,
@@ -115,8 +116,9 @@ def stage_contracts() -> Dict[str, Any]:
         "domain_extension": oem.get("domain") == "robot",
         "oem_home_id": oem.get("home_id") == "home_demo",
         "oem_role_default_host": oem.get("role") == "host",
-        "tenant_scope_format": tenant.startswith("h:home_demo|r:robot_sim_01|role:host|u:alice"),
-        "guest_scope_format": "|role:guest|" in guest,
+        "tenant_host_shared_robot": tenant == "h:home_demo|r:*|role:host|u:alice",
+        "tenant_cross_robot_same_host_key": tenant == tenant_b,
+        "guest_scope_format": "|role:guest|" in guest and "|r:robot_sim_01|" in guest,
         "action_map_covers_pick_place": "PICK_PLACE" in ACTION_MAP,
         "action_profile_loaded": "PICK_PLACE" in profile_ids,
         "safety_no_motion": action_profile.get("safety", {}).get("memory_emits_motion") is False,

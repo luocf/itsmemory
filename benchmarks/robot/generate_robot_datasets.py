@@ -662,6 +662,126 @@ def build_guest_ttl() -> dict:
     }
 
 
+def build_cross_robot_share() -> dict:
+    """Host memories written on robot_a must be readable on robot_b (same home)."""
+    return {
+        "suite": "robot_cross_robot_share",
+        "domain": "robot",
+        "inspired_by": ["Mem0 agent share", "home fleet"],
+        "sessions": [
+            _session(
+                "mission_cross_robot_01",
+                "alice",
+                [
+                    {
+                        "context_id": "cr_e1",
+                        "raw_text": "家里默认温度设为二十四度",
+                        "parsed_action": "SOCIAL",
+                        "place_id": "home_living_room",
+                        "nearby_objects": [],
+                    },
+                    {
+                        "context_id": "cr_e2",
+                        "raw_text": "扫地机器人夜间不要进卧室",
+                        "parsed_action": "SOCIAL",
+                        "place_id": "home_bedroom",
+                        "nearby_objects": ["扫地机器人"],
+                    },
+                ],
+                [
+                    {
+                        "id": "q1",
+                        "question": "家里默认温度多少",
+                        "expected": "二十四",
+                        "type": "preference",
+                        "as_robot": "robot_b",
+                    },
+                    {
+                        "id": "q2",
+                        "question": "夜间扫地机器人能不能进卧室",
+                        "expected": "不要",
+                        "type": "preference",
+                        "as_robot": "robot_b",
+                    },
+                    {
+                        "id": "q3",
+                        "question": "默认温度",
+                        "expected": "二十四",
+                        "type": "preference",
+                        "as_robot": "robot_a",
+                    },
+                ],
+                home_id="home_fleet",
+                robot_id="robot_a",
+            )
+        ],
+    }
+
+
+def build_mission_end() -> dict:
+    """Memories must survive on_trip_end / mission boundary + feedback reinforce."""
+    return {
+        "suite": "robot_mission_end",
+        "domain": "robot",
+        "protocol": "mission_end",
+        "inspired_by": ["gbrain consolidate", "Letta session boundary"],
+        "sessions": [
+            {
+                "session_id": "mission_end_clean_01",
+                "user_id": "carol",
+                "home_id": "home_demo",
+                "robot_id": "robot_sim_01",
+                "role": "host",
+                "protocol": "mission_end",
+                "call_mission_end": True,
+                "events": [
+                    {
+                        "context_id": "me_e1",
+                        "raw_text": "本轮任务：清理客厅地毯",
+                        "parsed_action": "CLEANING",
+                        "place_id": "home_living_room",
+                        "nearby_objects": ["地毯"],
+                    },
+                    {
+                        "context_id": "me_e2",
+                        "raw_text": "客厅地毯已清完，抹布放回厨房水槽边",
+                        "parsed_action": "PICK_PLACE",
+                        "place_id": "home_kitchen",
+                        "nearby_objects": ["抹布", "水槽"],
+                    },
+                    {
+                        "context_id": "me_e3",
+                        "raw_text": "任务结束前确认：下次优先打扫阳台",
+                        "parsed_action": "SOCIAL",
+                        "place_id": "home_balcony",
+                        "nearby_objects": [],
+                    },
+                ],
+                "queries": [
+                    {
+                        "id": "q1",
+                        "question": "本轮清理了什么",
+                        "expected": "地毯",
+                        "type": "session_recall",
+                    },
+                    {
+                        "id": "q2",
+                        "question": "抹布放在哪",
+                        "expected": "水槽",
+                        "type": "object_locate",
+                    },
+                    {
+                        "id": "q3",
+                        "question": "下次优先打扫哪里",
+                        "expected": "阳台",
+                        "type": "preference",
+                    },
+                ],
+            }
+        ],
+    }
+
+
 SUITE_BUILDERS = {
     "home_recall.json": build_home_recall,
     "spatial_multihop.json": build_spatial_multihop,
@@ -673,6 +793,8 @@ SUITE_BUILDERS = {
     "safety_boundary.json": build_safety_boundary,
     "multi_home_isolation.json": build_multi_home_isolation,
     "guest_ttl.json": build_guest_ttl,
+    "cross_robot_share.json": build_cross_robot_share,
+    "mission_end.json": build_mission_end,
 }
 
 

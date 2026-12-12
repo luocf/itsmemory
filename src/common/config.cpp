@@ -342,6 +342,8 @@ Config loadConfig(const std::string& filePath) {
         getInt(map, "domain", "guest_ttl_hours", 72);
     config.domain.tenantIsolation =
         getBool(map, "domain", "tenant_isolation", true);
+    config.domain.shareHostAcrossRobots =
+        getBool(map, "domain", "share_host_across_robots", true);
 
     return config;
 }

@@ -110,6 +110,7 @@ class RobotMemStoneAdapter:
         for q in queries:
             logical = str(q.get("as_user") or default_user_id or self.user_id)
             role = str(q.get("as_role") or default_role)
+            q_robot = str(q.get("as_robot") or robot_id)
             # If logical already looks scoped, use as-is
             if "|u:" in logical and logical.startswith("h:"):
                 uid = logical
@@ -117,13 +118,13 @@ class RobotMemStoneAdapter:
                 uid = scoped_user_id(
                     home_id,
                     logical,
-                    robot_id=robot_id,
+                    robot_id=q_robot,
                     role=role,
                 )
             resp = self.client.retrieve_memory(
                 query=q["question"],
                 user_id=uid,
-                max_results=5,
+                max_results=8,
                 task_type="PARTICIPATORY_DIALOG",
             )
             snippets = [getattr(r, "snippet", "") or "" for r in getattr(resp, "results", [])]
@@ -220,7 +221,8 @@ class RobotMemStoneAdapter:
         session_scores = []
         protocol = str(dataset.get("protocol") or "")
         for session in dataset.get("sessions", []):
-            if protocol == "guest_ttl" or session.get("protocol") == "guest_ttl":
+            sess_protocol = str(session.get("protocol") or protocol)
+            if sess_protocol == "guest_ttl":
                 session_scores.append(self._run_guest_ttl_session(session))
                 continue
 
@@ -240,6 +242,21 @@ class RobotMemStoneAdapter:
                 user_id=logical_uid,
                 role=role,
             )
+
+            # Round5: mission-end flush + optional ACCEPTED feedback (Voyager-style reinforce)
+            if sess_protocol == "mission_end" or session.get("call_mission_end"):
+                for eid in list(self.emu_ids):
+                    try:
+                        self.client.provide_feedback(
+                            eid, feedback_type="ACCEPTED", user_id=scoped
+                        )
+                    except Exception as exc:  # noqa: BLE001
+                        logger.warning("feedback failed for %s: %s", eid, exc)
+                try:
+                    self.client.on_trip_end(sid, scoped)
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning("on_trip_end failed for %s: %s", sid, exc)
+
             eval_result = self.evaluate_queries(
                 session.get("queries", []),
                 home_id=home_id,
@@ -251,6 +268,7 @@ class RobotMemStoneAdapter:
                 {
                     "session_id": sid,
                     "emus_created": created,
+                    "protocol": sess_protocol or "default",
                     **eval_result,
                 }
             )
