@@ -1,8 +1,8 @@
 {
   "schema": "neuromem.robot.evidence.v1",
-  "stamp": "20261212T122647Z",
-  "generated_at_utc": "2026-12-12T12:26:51.249012+00:00",
-  "git_sha": "01b5c47440348910a1d48e0993b5c2ada653f7ae",
+  "stamp": "20261212T122715Z",
+  "generated_at_utc": "2026-12-12T12:27:18.411695+00:00",
+  "git_sha": "56070a5a21c71891da5e41ca351b2580a8d6eb82",
   "git_branch": "feature/robot-memstone",
   "gate": {
     "command": "./scripts/run_robot_release_gate.sh",
@@ -55,11 +55,11 @@
     }
   },
   "artifacts": {
-    "automock_report.json": "a576406a227069b82f0bb16dfd20a16b180b67cd4f7c769223bb282b6fbb14a0",
+    "automock_report.json": "222c5d2592fa3971faf8d21ff1d85d63b8879d9e40654edef76d7a3aaf27f36b",
     "junit.xml": "659847c22cbfffc7c3cf17f7aa5ae97e485418f6931fe025e67cf1d4d1681ced",
     "neuromem_robot_prod.conf": "db0a6484e6c2b6377c71b5276987da2fb890038d2930e6f48dac3c92768766af",
     "ACCEPTANCE.md": "57f8f351858d948639062c1cbd43c6c3b0ab3f70381596634a04338c5c620eb8",
-    "release_gate.log": "d51723b0929f4269d4f0cc648c556f3124a8fcb30ca8905d83bef3ac1d764499"
+    "release_gate.log": "4e6ba1210e5a412d53fab17f49c741b7d8d41bfc97d72fc45f93613647f850da"
   },
   "acceptance_refs": {
     "requirements": "docs/robot/20-Robot-Only-Architecture.md",
