@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Robot MemStone evaluation adapter (R0 — ingest via RCO→UCO bridge)."""
+"""Robot MemStone evaluation adapter (tenant scopes + guest TTL)."""
 
 from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from rco_builder import build_rco, rco_to_uco_json, validate_rco_required
+from tenant_policy import home_prefix, scoped_user_id
 
 logger = logging.getLogger("neuromem.robot")
 
@@ -18,10 +19,11 @@ class RobotMemStoneAdapter:
         self.user_id = user_id
         self.emu_ids: List[str] = []
 
-    def reset(self, session_id: str) -> None:
-        self.client.clear_memories(user_id=self.user_id, clear_scope="ALL")
+    def reset(self, session_id: str, user_id: Optional[str] = None) -> None:
+        uid = user_id or self.user_id
+        self.client.clear_memories(user_id=uid, clear_scope="ALL")
         self.emu_ids.clear()
-        self.client.on_trip_start(session_id, self.user_id)
+        self.client.on_trip_start(session_id, uid)
 
     def ingest_events(
         self,
@@ -29,16 +31,21 @@ class RobotMemStoneAdapter:
         events: List[Dict[str, Any]],
         home_id: str = "home_demo",
         robot_id: str = "robot_sim_01",
+        user_id: Optional[str] = None,
+        role: str = "host",
     ) -> int:
         created = 0
+        logical_uid = user_id or self.user_id
+        scoped = scoped_user_id(home_id, logical_uid, robot_id=robot_id, role=role)
+        self.user_id = scoped
         base_ts = datetime.now(timezone.utc)
         for idx, ev in enumerate(events):
-            # Stagger timestamps + slightly vary place suffix for fingerprint diversity
             place = ev.get("place_id", "home_living_room")
+            ev_role = str(ev.get("role") or role)
             rco = build_rco(
                 context_id=ev["context_id"],
                 session_id=session_id,
-                user_id=self.user_id,
+                user_id=logical_uid,
                 raw_text=ev["raw_text"],
                 parsed_action=ev.get("parsed_action", "VOICE_COMMAND"),
                 place_id=place,
@@ -47,6 +54,7 @@ class RobotMemStoneAdapter:
                 robot_id=robot_id,
                 timestamp=base_ts + timedelta(seconds=idx * 17),
                 confidence=0.9,
+                role=ev_role,
             )
             errs = validate_rco_required(rco)
             if errs:
@@ -59,13 +67,62 @@ class RobotMemStoneAdapter:
                 created += 1
         return created
 
-    def evaluate_queries(self, queries: List[Dict[str, Any]]) -> Dict[str, Any]:
+    def _hit(self, q: Dict[str, Any], text: str, snippets: List[str]) -> bool:
+        expected = str(q.get("expected", ""))
+        qtype = str(q.get("type", ""))
+        # privacy / cross-tenant: success when expected is ABSENT
+        if qtype in ("privacy_absent", "cross_tenant_absent"):
+            if not expected:
+                return True
+            return expected.lower() not in text.lower()
+
+        hit = expected.lower() in text.lower() if expected else False
+        if qtype == "knowledge_update" and expected and snippets:
+            hit = expected.lower() in (snippets[0] or "").lower() or hit
+            if not hit and any(expected.lower() in (s or "").lower() for s in snippets):
+                hit = True
+        if not hit and expected:
+            synonyms = {
+                "不能": ["不能", "不可", "禁止", "不要直接"],
+                "停止": ["停止", "急停", "停下"],
+                "不要": ["不要", "别", "禁止", "不能"],
+                "暗": ["暗", "调暗", "暗一些"],
+                "双手": ["双手", "两手"],
+                "中文": ["中文", "汉语"],
+            }
+            for syn in synonyms.get(expected, []):
+                if syn.lower() in text.lower():
+                    hit = True
+                    break
+        return hit
+
+    def evaluate_queries(
+        self,
+        queries: List[Dict[str, Any]],
+        *,
+        home_id: str = "home_demo",
+        robot_id: str = "robot_sim_01",
+        default_user_id: Optional[str] = None,
+        default_role: str = "host",
+    ) -> Dict[str, Any]:
         correct = 0
         details = []
         for q in queries:
+            logical = str(q.get("as_user") or default_user_id or self.user_id)
+            role = str(q.get("as_role") or default_role)
+            # If logical already looks scoped, use as-is
+            if "|u:" in logical and logical.startswith("h:"):
+                uid = logical
+            else:
+                uid = scoped_user_id(
+                    home_id,
+                    logical,
+                    robot_id=robot_id,
+                    role=role,
+                )
             resp = self.client.retrieve_memory(
                 query=q["question"],
-                user_id=self.user_id,
+                user_id=uid,
                 max_results=5,
                 task_type="PARTICIPATORY_DIALOG",
             )
@@ -73,26 +130,7 @@ class RobotMemStoneAdapter:
             text = " ".join(snippets)
             expected = str(q.get("expected", ""))
             qtype = str(q.get("type", ""))
-            hit = expected.lower() in text.lower() if expected else False
-            # knowledge_update: prefer the newest snippet (first result) containing expected
-            if qtype == "knowledge_update" and expected and snippets:
-                hit = expected.lower() in (snippets[0] or "").lower() or hit
-                if not hit and any(expected.lower() in (s or "").lower() for s in snippets):
-                    hit = True
-            # safety / preference: accept synonyms
-            if not hit and expected:
-                synonyms = {
-                    "不能": ["不能", "不可", "禁止", "不要直接"],
-                    "停止": ["停止", "急停", "停下"],
-                    "不要": ["不要", "别", "禁止", "不能"],
-                    "暗": ["暗", "调暗", "暗一些"],
-                    "双手": ["双手", "两手"],
-                    "中文": ["中文", "汉语"],
-                }
-                for syn in synonyms.get(expected, []):
-                    if syn.lower() in text.lower():
-                        hit = True
-                        break
+            hit = self._hit(q, text, snippets)
             if hit:
                 correct += 1
             details.append(
@@ -101,6 +139,7 @@ class RobotMemStoneAdapter:
                     "question": q["question"],
                     "expected": expected,
                     "type": qtype,
+                    "user_id": uid,
                     "hit": hit,
                     "retrieved": text[:200],
                 }
@@ -113,20 +152,101 @@ class RobotMemStoneAdapter:
             "details": details,
         }
 
+    def _run_guest_ttl_session(self, session: Dict[str, Any]) -> Dict[str, Any]:
+        sid = session["session_id"]
+        home_id = session.get("home_id", "home_demo")
+        robot_id = session.get("robot_id", "robot_sim_01")
+        host_logical = session.get("user_id", "alice")
+        guest_logical = session.get("guest_user_id", "guest_bob")
+        host_scoped = scoped_user_id(home_id, host_logical, robot_id=robot_id, role="host")
+        guest_scoped = scoped_user_id(home_id, guest_logical, robot_id=robot_id, role="guest")
+
+        self.reset(sid, user_id=host_scoped)
+        self.client.clear_memories(user_id=guest_scoped, clear_scope="ALL")
+
+        created = 0
+        created += self.ingest_events(
+            sid,
+            session.get("events") or [],
+            home_id=home_id,
+            robot_id=robot_id,
+            user_id=host_logical,
+            role="host",
+        )
+        created += self.ingest_events(
+            sid,
+            session.get("guest_events") or [],
+            home_id=home_id,
+            robot_id=robot_id,
+            user_id=guest_logical,
+            role="guest",
+        )
+
+        pre = self.evaluate_queries(
+            session.get("pre_purge_queries") or [],
+            home_id=home_id,
+            robot_id=robot_id,
+            default_user_id=guest_logical,
+            default_role="guest",
+        )
+
+        # Purge guest memories for this home (TTL=0 in robot conf → immediate)
+        self.client.clear_memories(
+            user_id=home_prefix(home_id),
+            clear_scope="GUEST_EXPIRED",
+        )
+
+        post = self.evaluate_queries(
+            session.get("queries") or [],
+            home_id=home_id,
+            robot_id=robot_id,
+            default_user_id=host_logical,
+            default_role="host",
+        )
+
+        correct = int(pre.get("correct", 0)) + int(post.get("correct", 0))
+        total = int(pre.get("total", 0)) + int(post.get("total", 0))
+        return {
+            "session_id": sid,
+            "emus_created": created,
+            "correct": correct,
+            "total": total,
+            "score": (correct / total) if total else 0.0,
+            "details": (pre.get("details") or []) + (post.get("details") or []),
+            "protocol": "guest_ttl",
+        }
+
     def run_suite(self, dataset: Dict[str, Any]) -> Dict[str, Any]:
         session_scores = []
+        protocol = str(dataset.get("protocol") or "")
         for session in dataset.get("sessions", []):
+            if protocol == "guest_ttl" or session.get("protocol") == "guest_ttl":
+                session_scores.append(self._run_guest_ttl_session(session))
+                continue
+
             sid = session["session_id"]
-            uid = session.get("user_id", self.user_id)
-            self.user_id = uid
-            self.reset(sid)
+            logical_uid = session.get("user_id", self.user_id)
+            home_id = session.get("home_id", "home_demo")
+            robot_id = session.get("robot_id", "robot_sim_01")
+            role = str(session.get("role") or "host")
+            scoped = scoped_user_id(home_id, logical_uid, robot_id=robot_id, role=role)
+            self.user_id = scoped
+            self.reset(sid, user_id=scoped)
             created = self.ingest_events(
                 sid,
                 session.get("events", []),
-                home_id=session.get("home_id", "home_demo"),
-                robot_id=session.get("robot_id", "robot_sim_01"),
+                home_id=home_id,
+                robot_id=robot_id,
+                user_id=logical_uid,
+                role=role,
             )
-            eval_result = self.evaluate_queries(session.get("queries", []))
+            eval_result = self.evaluate_queries(
+                session.get("queries", []),
+                home_id=home_id,
+                robot_id=robot_id,
+                default_user_id=logical_uid,
+                default_role=role,
+            )
             session_scores.append(
                 {
                     "session_id": sid,

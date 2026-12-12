@@ -338,6 +338,10 @@ Config loadConfig(const std::string& filePath) {
         getString(map, "domain", "attention_map_path", "");
     config.domain.actionsProfilePath =
         getString(map, "domain", "actions_profile_path", "");
+    config.domain.guestTtlHours =
+        getInt(map, "domain", "guest_ttl_hours", 72);
+    config.domain.tenantIsolation =
+        getBool(map, "domain", "tenant_isolation", true);
 
     return config;
 }

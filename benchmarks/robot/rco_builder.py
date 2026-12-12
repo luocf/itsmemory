@@ -57,8 +57,12 @@ def build_rco(
     battery_pct: float = 87.0,
     confidence: float = 0.9,
     timestamp: Optional[datetime] = None,
+    role: str = "host",
 ) -> Dict[str, Any]:
     ts = timestamp or datetime.now(timezone.utc)
+    resolved_role = role or "host"
+    if resolved_role == "host" and str(user_id).startswith("guest_"):
+        resolved_role = "guest"
     return {
         "schema_version": "robot-0.1",
         "context_id": context_id,
@@ -68,6 +72,7 @@ def build_rco(
         "robot_id": robot_id,
         "user": {
             "user_id": user_id,
+            "role": resolved_role,
             "humans_present": [user_id],
         },
         "intent": {
@@ -160,6 +165,7 @@ def rco_to_uco_json(rco: Dict[str, Any]) -> str:
             "domain": "robot",
             "home_id": rco.get("home_id"),
             "robot_id": rco.get("robot_id"),
+            "role": (user.get("role") or "host"),
             "robot_action": intent.get("parsed_action"),
             "nearby_objects": objects,
         },

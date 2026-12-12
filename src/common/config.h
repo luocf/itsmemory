@@ -250,6 +250,10 @@ struct Config {
         std::string name = "cockpit";  // cockpit | robot
         std::string attentionMapPath;  // optional JSON for AttentionGate overrides
         std::string actionsProfilePath;
+        // Robot guest privacy: hours before GUEST_EXPIRED purge (0 = expire immediately)
+        int32_t guestTtlHours = 72;
+        // Rewrite robot userId to h|r|role|u tenant key on ingest
+        bool tenantIsolation = true;
     } domain;
 };
 

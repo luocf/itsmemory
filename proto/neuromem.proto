@@ -119,7 +119,7 @@ message UserProfileSummaryProto {
 // === ClearMemories ===
 message ClearMemoriesRequest {
     string user_id = 1;
-    string clear_scope = 2;        // ALL, EMU_ONLY, SMK_ONLY, SKILL_ONLY
+    string clear_scope = 2;        // ALL, EMU, SELECTIVE, GUEST_EXPIRED
     repeated string memory_ids = 3; // Specific IDs to clear (if scope is SELECTIVE)
 }
 

@@ -77,6 +77,55 @@ void enrichGraphMatches(std::vector<GraphMatch>& matches,
     }
 }
 
+bool oemLooksRobot(const std::string& oem) {
+    return oem.find("\"domain\":\"robot\"") != std::string::npos ||
+           oem.find("\"domain\": \"robot\"") != std::string::npos;
+}
+
+std::string extractOemJsonString(const std::string& oem, const char* key) {
+    const std::string needle = std::string("\"") + key + "\"";
+    auto pos = oem.find(needle);
+    if (pos == std::string::npos) return {};
+    pos = oem.find(':', pos + needle.size());
+    if (pos == std::string::npos) return {};
+    pos = oem.find('"', pos + 1);
+    if (pos == std::string::npos) return {};
+    auto end = oem.find('"', pos + 1);
+    if (end == std::string::npos) return {};
+    return oem.substr(pos + 1, end - pos - 1);
+}
+
+bool isAlreadyTenantScoped(const std::string& userId) {
+    return userId.find("|u:") != std::string::npos && userId.find("h:") == 0;
+}
+
+bool isGuestScopedUser(const std::string& userId) {
+    return userId.find("|role:guest|") != std::string::npos;
+}
+
+std::string buildRobotTenantUserId(const std::string& homeId,
+                                   const std::string& robotId,
+                                   const std::string& role,
+                                   const std::string& userId) {
+    return "h:" + homeId + "|r:" + robotId + "|role:" + role + "|u:" + userId;
+}
+
+// Mem0-style scopes for robot domain: home + robot + role + user.
+void applyRobotTenantScope(UnifiedContextObject& uco, bool enabled) {
+    if (!enabled || !oemLooksRobot(uco.oemExtensions)) return;
+    if (uco.userId.empty() || isAlreadyTenantScoped(uco.userId)) return;
+
+    std::string home = extractOemJsonString(uco.oemExtensions, "home_id");
+    if (home.empty()) home = "home_default";
+    std::string robot = extractOemJsonString(uco.oemExtensions, "robot_id");
+    if (robot.empty()) robot = "robot_default";
+    std::string role = extractOemJsonString(uco.oemExtensions, "role");
+    if (role.empty()) {
+        role = (uco.userId.rfind("guest_", 0) == 0) ? "guest" : "host";
+    }
+    uco.userId = buildRobotTenantUserId(home, robot, role, uco.userId);
+}
+
 } // namespace
 
 struct NeuroMemService::Impl {
@@ -622,6 +671,9 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
         result.errorMessage = validation.errors.empty() ? "Validation failed" : validation.errors[0];
         return result;
     }
+
+    // Round4: robot tenant isolation (home|robot|role|user)
+    applyRobotTenantScope(uco, impl_->config.domain.tenantIsolation);
 
     // Step 2: Noise pruning
     impl_->noisePruner->prune(uco);
@@ -2102,6 +2154,55 @@ ClearResult NeuroMemService::clearMemories(
                 result.emusDeleted++;
             }
         }
+    } else if (normalizedScope == "GUEST_EXPIRED" || normalizedScope == "GUEST_TTL") {
+        // Round4: purge guest-scoped EMUs past guest_ttl_hours (0 = immediate).
+        std::lock_guard<std::mutex> lock(impl_->emuCacheMutex);
+        const int32_t ttlHours = impl_->config.domain.guestTtlHours;
+        const auto now = std::chrono::system_clock::now();
+        auto shouldExpire = [&](const EventMemoryUnit& emu) -> bool {
+            if (!isGuestScopedUser(emu.userId)) return false;
+            if (!userId.empty()) {
+                // Exact tenant key, or home prefix "h:home_x|" filter.
+                if (emu.userId != userId && emu.userId.find(userId) != 0) {
+                    return false;
+                }
+            }
+            if (ttlHours <= 0) return true;
+            const auto ageHours = std::chrono::duration_cast<std::chrono::hours>(
+                                      now - emu.createdTime)
+                                      .count();
+            return ageHours >= ttlHours;
+        };
+        // Only drop guest rows from indexes — do NOT clearAllEmus (would wipe host FTS).
+        for (const auto& [id, emu] : impl_->emuCacheMap) {
+            if (shouldExpire(emu)) {
+                impl_->fingerprintMatcher->removeFingerprint(emu.contextFingerprint, emu.emuId);
+                impl_->keywordSearcher->removeEmu(emu.emuId);
+                impl_->vectorSearcher->removeEmbedding(emu.emuId);
+                if (impl_->entityGraphStore) {
+                    // best-effort: graph clear is per-user; deferred after erase
+                }
+            }
+        }
+        // Collect guest userIds before erase for graph cleanup
+        std::vector<std::string> guestUsers;
+        for (const auto& [id, emu] : impl_->emuCacheMap) {
+            if (shouldExpire(emu)) {
+                guestUsers.push_back(emu.userId);
+            }
+        }
+        result.emusDeleted = impl_->eraseEmusIf(shouldExpire);
+        if (impl_->entityGraphStore) {
+            std::sort(guestUsers.begin(), guestUsers.end());
+            guestUsers.erase(std::unique(guestUsers.begin(), guestUsers.end()), guestUsers.end());
+            for (const auto& gu : guestUsers) {
+                impl_->entityGraphStore->clearForUser(gu);
+            }
+        }
+        impl_->vectorSearcher->compact();
+        impl_->emuCacheMap.rehash(impl_->emuCacheMap.size());
+        NM_LOG_INFO("GUEST_EXPIRED purged %d EMUs (ttl_hours=%d)",
+                    result.emusDeleted, ttlHours);
     }
 
     // Also clear persisted data for the user

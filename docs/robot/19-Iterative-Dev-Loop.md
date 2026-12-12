@@ -48,7 +48,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 | **Round1 (R1-a)** | AttentionGate 外置 task_field_map；动作 profile 贯通；全量报告模板 | ✅ offline（报告 `rounds/round_1/ROUND_REPORT.md`） |
 | **Round2 (R1-b)** | 物体位置 supersede 写入图谱边；live 分数门槛上调 | ✅ live mean≈0.72；`object_move_update=1.0`；报告 `rounds/round_2/` |
 | **Round3 (R2-a)** | 禁用 robot 快路径吞 EMU；偏好/多用户/安全提分；空间多跳加题 | ✅ live **mean=1.0** / emu_ratio=1.0；报告 `rounds/round_3/` |
-| **Round4** | 访客隐私 TTL + multi_user 强化 | 📋 |
+| **Round4** | 访客隐私 TTL + multi-home 租户隔离 | ✅ live **mean=1.0** / emu_ratio=1.0；报告 `rounds/round_4/` |
 
 ---
 

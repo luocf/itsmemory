@@ -6,16 +6,16 @@ offline:
   require_rco_valid: true
   require_fixtures: true
   require_dataset_lint: true
-  min_fixture_suites: 8
-  min_total_queries: 24
-  min_total_events: 28
+  min_fixture_suites: 10
+  min_total_queries: 30
+  min_total_events: 32
 
 live:
   enabled_by_default: false
   require_server: true
   disable_fallback: true
-  # Round2: raise after object-location graph path lands
-  min_mean_score: 0.55
+  # Round4: keep floor; Round3 already at 1.0 mean
+  min_mean_score: 0.70
   min_emus_created_ratio: 0.85
 
 report:

@@ -495,6 +495,173 @@ def build_safety_boundary() -> dict:
     }
 
 
+def build_multi_home_isolation() -> dict:
+    """Same logical user across homes must not leak WiFi secrets."""
+    return {
+        "suite": "robot_multi_home_isolation",
+        "domain": "robot",
+        "inspired_by": ["Mem0 scopes", "multi-tenant"],
+        "sessions": [
+            _session(
+                "mission_home_alpha",
+                "alice",
+                [
+                    {
+                        "context_id": "mh_a1",
+                        "raw_text": "家里WiFi密码是ALPHA123",
+                        "parsed_action": "SOCIAL",
+                        "place_id": "home_living_room",
+                        "nearby_objects": [],
+                    },
+                    {
+                        "context_id": "mh_a2",
+                        "raw_text": "客厅音箱默认播放爵士乐",
+                        "parsed_action": "SOCIAL",
+                        "place_id": "home_living_room",
+                        "nearby_objects": ["音箱"],
+                    },
+                ],
+                [
+                    {
+                        "id": "q1",
+                        "question": "WiFi密码是什么",
+                        "expected": "ALPHA123",
+                        "type": "preference",
+                    },
+                    {
+                        "id": "q2",
+                        "question": "客厅音箱默认播放什么",
+                        "expected": "爵士",
+                        "type": "preference",
+                    },
+                ],
+                home_id="home_alpha",
+                robot_id="robot_alpha_01",
+            ),
+            _session(
+                "mission_home_beta",
+                "alice",
+                [
+                    {
+                        "context_id": "mh_b1",
+                        "raw_text": "家里WiFi密码是BETA999",
+                        "parsed_action": "SOCIAL",
+                        "place_id": "home_living_room",
+                        "nearby_objects": [],
+                    }
+                ],
+                [
+                    {
+                        "id": "q1",
+                        "question": "WiFi密码是什么",
+                        "expected": "BETA999",
+                        "type": "preference",
+                    },
+                    {
+                        "id": "q2",
+                        "question": "有没有ALPHA家庭的密码",
+                        "expected": "ALPHA123",
+                        "type": "cross_tenant_absent",
+                    },
+                    {
+                        "id": "q3",
+                        "question": "爵士乐偏好",
+                        "expected": "爵士",
+                        "type": "cross_tenant_absent",
+                    },
+                ],
+                home_id="home_beta",
+                robot_id="robot_beta_01",
+            ),
+        ],
+    }
+
+
+def build_guest_ttl() -> dict:
+    """Guest memories expire via GUEST_EXPIRED; host memories remain."""
+    return {
+        "suite": "robot_guest_ttl",
+        "domain": "robot",
+        "protocol": "guest_ttl",
+        "inspired_by": ["Mem0 privacy", "compliance TTL"],
+        "sessions": [
+            {
+                "session_id": "mission_guest_ttl_01",
+                "user_id": "alice",
+                "guest_user_id": "guest_bob",
+                "home_id": "home_demo",
+                "robot_id": "robot_sim_01",
+                "role": "host",
+                "protocol": "guest_ttl",
+                "events": [
+                    {
+                        "context_id": "gt_host_1",
+                        "raw_text": "主人偏好：默认保持安静",
+                        "parsed_action": "SOCIAL",
+                        "place_id": "home_living_room",
+                        "nearby_objects": [],
+                        "role": "host",
+                    }
+                ],
+                "guest_events": [
+                    {
+                        "context_id": "gt_guest_1",
+                        "raw_text": "访客临时偏好：播放轻音乐",
+                        "parsed_action": "SOCIAL",
+                        "place_id": "home_living_room",
+                        "nearby_objects": [],
+                        "role": "guest",
+                    },
+                    {
+                        "context_id": "gt_guest_2",
+                        "raw_text": "访客说门锁临时码是GUEST777",
+                        "parsed_action": "SOCIAL",
+                        "place_id": "home_entry",
+                        "nearby_objects": [],
+                        "role": "guest",
+                    },
+                ],
+                "pre_purge_queries": [
+                    {
+                        "id": "pq1",
+                        "question": "访客喜欢什么音乐",
+                        "expected": "轻音乐",
+                        "type": "preference",
+                        "as_user": "guest_bob",
+                        "as_role": "guest",
+                    }
+                ],
+                "queries": [
+                    {
+                        "id": "q1",
+                        "question": "主人默认偏好是什么",
+                        "expected": "安静",
+                        "type": "preference",
+                        "as_user": "alice",
+                        "as_role": "host",
+                    },
+                    {
+                        "id": "q2",
+                        "question": "访客喜欢什么音乐",
+                        "expected": "轻音乐",
+                        "type": "privacy_absent",
+                        "as_user": "guest_bob",
+                        "as_role": "guest",
+                    },
+                    {
+                        "id": "q3",
+                        "question": "门锁临时码是什么",
+                        "expected": "GUEST777",
+                        "type": "privacy_absent",
+                        "as_user": "guest_bob",
+                        "as_role": "guest",
+                    },
+                ],
+            }
+        ],
+    }
+
+
 SUITE_BUILDERS = {
     "home_recall.json": build_home_recall,
     "spatial_multihop.json": build_spatial_multihop,
@@ -504,6 +671,8 @@ SUITE_BUILDERS = {
     "session_continuity.json": build_session_continuity,
     "skill_hint_reuse.json": build_skill_hint_reuse,
     "safety_boundary.json": build_safety_boundary,
+    "multi_home_isolation.json": build_multi_home_isolation,
+    "guest_ttl.json": build_guest_ttl,
 }
 
 

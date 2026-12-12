@@ -47,7 +47,7 @@
 | 场景图 | Entity Graph 空间边 + place fingerprint | R2 |
 | KnowRob 动作本体 | `config/profiles/robot_actions.json` + AttentionGate 外置 | R1 |
 | Voyager 技能库 | SkillStore + 成功反馈强化；机器人场景 benchmark | R1–R3 |
-| 隐私/遗忘 | compliance_cleaner + 访客 TTL（家用） | R3 |
+| 隐私/遗忘 | compliance_cleaner + `GUEST_EXPIRED` / guest_ttl_hours | Round4 |
 
 ```mermaid
 flowchart TB
