@@ -73,6 +73,18 @@ required = [
     "release_gate_script",
     "production_readiness_doc",
     "evidence_acceptance_doc",
+    # Round14–18 OPC / lab / identity / ROS
+    "eval_platform_server",
+    "eval_platform_html",
+    "itsme_adapter_module",
+    "itsme_vendor_plugin_ok",
+    "ros2_bridge_mock_ok",
+    "ros2_bridge_setup_py",
+    "nightly_live_script",
+    "lab_prepare_script",
+    "lab_runner_doc",
+    "lab_gate_script",
+    "ros_ws_setup_script",
 ]
 missing = [k for k in required if not checks.get(k)]
 if missing:

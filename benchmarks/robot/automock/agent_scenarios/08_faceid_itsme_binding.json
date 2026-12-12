@@ -29,7 +29,7 @@
         "rpc": ["ProcessContext"],
         "must_write": true,
         "emu_created": true,
-        "decision_path_in": ["NORMAL_RETRIEVAL", "PREDICTION_ERROR", "COGNITIVE_OFFLOADING"]
+        "decision_path_in": ["NORMAL_RETRIEVAL", "PREDICTION_ERROR", "COGNITIVE_OFFLOADING", "SKILL_FAST_PATH"]
       }
     },
     {

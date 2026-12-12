@@ -384,6 +384,10 @@
             <strong>ROS Bridge Mock</strong>
             <span>无 rclpy 话题映射冒烟</span>
           </button>
+          <button class="action" data-mode="lab-gate" onclick="startRun(this.dataset.mode)">
+            <strong>Lab Gate</strong>
+            <span>软件实验室就绪总门禁 → LAB_READY</span>
+          </button>
         </div>
       </div>
       <div class="panel">
@@ -594,6 +598,9 @@
       }
       if (ops.nightly_live_latest) {
         pills.push(`<div class="pill">Nightly LIVE · ${esc((ops.nightly_live_latest.path || "").split("/").slice(-3).join("/"))}</div>`);
+      }
+      if (ops.lab_gate_latest) {
+        pills.push(`<div class="pill">Lab Gate · ${esc((ops.lab_gate_latest.path || "").split("/").slice(-3).join("/"))}</div>`);
       }
       const rounds = ops.rounds || [];
       if (rounds.length) {

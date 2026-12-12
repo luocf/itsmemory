@@ -63,6 +63,10 @@ cat benchmarks/benchmark_results/robot/evidence/LATEST/EVIDENCE_MANIFEST.json
 | PRD-3 | session 存储可追溯 | ADR-R03′ 迁移窗口 | `session_id` 双写 + `*_by_session` 视图 | emu/conv/visual store 代码；导出 JSON `session_id` |
 | PRD-4 | Agent 可控记/召回可测 | [23](./23-Memory-Control-and-Agent-Harness.md) | `automock/dialogue_agent.py` + `agent_scenarios/` | automock `dialogue_agent_harness`；live `agent_harness` |
 | PRD-5 | 模拟真机联调可测 | [24](./24-Sim-HIL-Integration.md) | `automock/sim_hil.py` + `sim_hil_missions/`；`run_robot_sim_hil.sh` | automock `sim_hil`；`./scripts/run_robot_sim_hil.sh` |
+| PRD-6 | OPC 评测平台可操作 | [26](./26-OPC-Eval-Autopilot.md)/[27](./27-Eval-Platform-UI.md) | `eval_autopilot`；`platform/eval_platform_*` | `:8100`；`opc_autopilot`；`eval_platform_*` 契约 |
+| PRD-7 | FaceID 仅 opaque id | [28](./28-Itsme-FaceID-Adapter.md) | `itsme_adapter` + `itsme_plugins/example_vendor_sdk` | `itsme_*` / `rco_no_face_embedding`；vendor plugin |
+| PRD-8 | ROS2 具身桥可封装 | [29](./29-ROS2-NeuroMem-Bridge.md) | `integrations/ros2/neuromem_robot_bridge` | `ros2_bridge_*`；`run_robot_ros_bridge_mock.sh` |
+| PRD-9 | 实验室 live 路径可复现 | [30](./30-Lab-Self-Hosted-Runner.md) | `run_robot_nightly_live.sh`；`run_robot_lab_gate.sh` | `LAB_READY.md`；nightly_live LATEST |
 
 非目标（明确不做，避免无验收）：稠密 3D 场景图、座舱 LoCoMo 作本分支主门禁。
 
@@ -105,9 +109,11 @@ cat benchmarks/benchmark_results/robot/evidence/LATEST/EVIDENCE_MANIFEST.json
 2. `EVIDENCE_MANIFEST.json` 中 `passed=true` 且记录 `git_sha`  
 3. `config/neuromem_robot_prod.conf` 中 `guest_ttl_hours = 72`、`domain.name = robot`  
 4. `GetSystemStatus.ready` 在绑定 PlatformAdapter 后为 true（见 `test_embodiment_service`）  
-5. 本文 §2 表中 REQ-1…6 与 PRD-1…3 对应契约/单测均为绿  
+5. 本文 §2 表中 REQ-1…6 与 PRD-1…5 对应契约/单测均为绿  
+6. （OPC 量产节奏）`./scripts/run_robot_lab_gate.sh` 退出 0 并产出 `lab_gate/LATEST/LAB_READY.md`  
+7. （实验室 live）self-hosted runner + `run_robot_nightly_live.sh` 绿（PRD-9；需真机/实验室）  
 
-**不包含：** 具体硬件认证、产线烧录、整机 ROS 驱动联调（需整机项目另立证据）。
+**不包含：** 具体硬件认证、产线烧录、整机 ROS 驱动联调验收（桥接骨架 PRD-8 已覆盖软件侧）。
 
 ---
 

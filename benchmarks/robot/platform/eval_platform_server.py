@@ -41,6 +41,7 @@ SIM_HIL_REPORT = OUT_DIR / "sim_hil_report.json"
 EVIDENCE_LATEST = OUT_DIR / "evidence" / "LATEST"
 NIGHTLY_LATEST = OUT_DIR / "nightly" / "LATEST"
 NIGHTLY_LIVE_LATEST = OUT_DIR / "nightly_live" / "LATEST"
+LAB_GATE_LATEST = OUT_DIR / "lab_gate" / "LATEST"
 ROUNDS_DIR = OUT_DIR / "rounds"
 
 logger = logging.getLogger("neuromem.robot.eval_platform")
@@ -140,6 +141,8 @@ def _command_for_mode(mode: str) -> List[str]:
         return ["bash", str(ROOT / "scripts/run_robot_nightly_live.sh")]
     if mode == "ros-bridge-mock":
         return ["bash", str(ROOT / "scripts/run_robot_ros_bridge_mock.sh")]
+    if mode == "lab-gate":
+        return ["bash", str(ROOT / "scripts/run_robot_lab_gate.sh")]
     raise ValueError(f"unknown mode: {mode}")
 
 
@@ -167,6 +170,13 @@ def build_ops() -> Dict[str, Any]:
             "path": str(NIGHTLY_LIVE_LATEST),
             "summary_md": summary_l.read_text(encoding="utf-8") if summary_l.is_file() else "",
         }
+    lab_gate = None
+    if LAB_GATE_LATEST.is_dir():
+        ready = LAB_GATE_LATEST / "LAB_READY.md"
+        lab_gate = {
+            "path": str(LAB_GATE_LATEST),
+            "ready_md": ready.read_text(encoding="utf-8") if ready.is_file() else "",
+        }
     rounds: List[Dict[str, Any]] = []
     if ROUNDS_DIR.is_dir():
         for p in sorted(ROUNDS_DIR.glob("round_*"), reverse=True)[:8]:
@@ -183,6 +193,7 @@ def build_ops() -> Dict[str, Any]:
         "evidence_latest": evidence,
         "nightly_latest": nightly,
         "nightly_live_latest": nightly_live,
+        "lab_gate_latest": lab_gate,
         "rounds": rounds,
     }
 
@@ -396,6 +407,7 @@ async def start_run(payload: Dict[str, Any]):
         "nightly",
         "nightly-live",
         "ros-bridge-mock",
+        "lab-gate",
     }
     if mode not in allowed:
         return JSONResponse({"error": f"mode must be one of {sorted(allowed)}"}, status_code=400)

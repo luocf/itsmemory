@@ -28,6 +28,9 @@ generated/
 # Data directory
 data/
 
+# Local ROS colcon workspace (setup_neuromem_ros_ws.sh default)
+.neuromem_ws/
+
 # Temporary files
 *.tmp
 *.bak

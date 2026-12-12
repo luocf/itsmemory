@@ -22,10 +22,19 @@ CI 开关：仓库变量 `ROBOT_NIGHTLY_LIVE=1`，runner labels：`self-hosted,n
 ## 2. 一键准备
 
 ```bash
+# 软件侧总门禁（推荐先跑；产出 LAB_READY.md）
+./scripts/run_robot_lab_gate.sh
+
+# 或逐步准备
 ./scripts/lab_prepare_self_hosted.sh
+
+# ROS 工作空间布局（默认仓库内 .neuromem_ws；真机可改）
+./scripts/setup_neuromem_ros_ws.sh
+# NEUROMEM_ROS_WS=$HOME/neuromem_ws ./scripts/setup_neuromem_ros_ws.sh
 ```
 
-会检查 venv、precommit、ROS mock、itsme 厂商插件示例。
+`lab_gate` 覆盖：precommit + OPC offline + ROS mock + itsme 厂商插件 + 资产契约。  
+有 :50051 时额外跑 live。
 
 ---
 
@@ -57,13 +66,15 @@ export NEUROMEM_ITSME_BACKEND=module:itsme_plugins.example_vendor_sdk:create_bac
 ## 5. colcon 进整机工作空间
 
 ```bash
-mkdir -p ~/neuromem_ws/src
-ln -sfn "$PWD/integrations/ros2/neuromem_robot_bridge" ~/neuromem_ws/src/neuromem_robot_bridge
-cd ~/neuromem_ws
-colcon build --packages-select neuromem_robot_bridge
-source install/setup.bash
-ros2 run neuromem_robot_bridge bridge_node --ros-args -p # or CLI flags
-# 或：
+./scripts/setup_neuromem_ros_ws.sh
+# 真机自定义路径：
+# NEUROMEM_ROS_WS=$HOME/neuromem_ws ./scripts/setup_neuromem_ros_ws.sh
+
+cd "${NEUROMEM_ROS_WS:-$PWD/.neuromem_ws}"
+# 若已安装 colcon，上一脚本会自动 build；否则手动：
+# colcon build --packages-select neuromem_robot_bridge
+source install/setup.bash   # after colcon build
+ros2 run neuromem_robot_bridge bridge_node -- --endpoint 127.0.0.1:50051
 ros2 launch neuromem_robot_bridge bridge.launch.py endpoint:=127.0.0.1:50051
 ```
 

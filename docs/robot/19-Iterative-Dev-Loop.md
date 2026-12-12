@@ -63,6 +63,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 | **Round16** | Nightly/OPC 硬化 + HIL 扩容 + itsme FaceID 骨架 + UI 运营 | ✅ nightly LATEST；HIL×4；`itsme_adapter`；fail-only/证据条 |
 | **Round17** | ROS2 bridge + nightly-live + itsme 可插拔后端 | ✅ `integrations/ros2/...`；`run_robot_nightly_live.sh`；`NEUROMEM_ITSME_BACKEND` |
 | **Round18** | 实验室 runner + 厂商插件示例 + colcon 包布局 | ✅ 文档 30；`example_vendor_sdk`；ament `setup.py`/launch |
+| **Round19** | Lab Gate 总门禁 + ROS ws 脚本 + 发版契约扩容 | ✅ `run_robot_lab_gate.sh`；`setup_neuromem_ros_ws.sh`；PRD-6…9 |
 
 ---
 

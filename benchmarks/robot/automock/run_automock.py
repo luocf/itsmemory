@@ -286,6 +286,10 @@ def stage_contracts() -> Dict[str, Any]:
     checks["lab_runner_doc"] = (
         ROOT / "docs" / "robot" / "30-Lab-Self-Hosted-Runner.md"
     ).is_file()
+    checks["lab_gate_script"] = (ROOT / "scripts" / "run_robot_lab_gate.sh").is_file()
+    checks["ros_ws_setup_script"] = (
+        ROOT / "scripts" / "setup_neuromem_ros_ws.sh"
+    ).is_file()
     if ros_node.is_file():
         import subprocess
 

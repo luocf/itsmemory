@@ -18,6 +18,10 @@
 ./scripts/run_robot_nightly_live.sh
 # ROS bridge 映射冒烟（无 rclpy）
 ./scripts/run_robot_ros_bridge_mock.sh
+# 软件实验室总门禁 → LAB_READY.md
+./scripts/run_robot_lab_gate.sh
+# ROS 工作空间布局（colcon 可选）
+./scripts/setup_neuromem_ros_ws.sh
 
 # 提交前强制回归（防回退；本地可安装 hook）
 ./scripts/run_robot_precommit_gate.sh

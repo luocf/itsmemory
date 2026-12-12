@@ -147,6 +147,8 @@ def triage(report: Dict[str, Any]) -> List[Finding]:
                 "ros2_bridge_launch",
                 "lab_prepare_script",
                 "lab_runner_doc",
+                "lab_gate_script",
+                "ros_ws_setup_script",
             }
         )
         # missing scripts/docs are not auto-created; mark manual unless empty fail due to import
@@ -388,6 +390,9 @@ def heal(findings: List[Finding], *, endpoint: str, allow_start_server: bool) ->
         "scripts/run_robot_nightly.sh",
         "scripts/run_robot_nightly_live.sh",
         "scripts/run_robot_ros_bridge_mock.sh",
+        "scripts/run_robot_lab_gate.sh",
+        "scripts/setup_neuromem_ros_ws.sh",
+        "scripts/lab_prepare_self_hosted.sh",
     ):
         p = ROOT / rel
         if p.is_file():

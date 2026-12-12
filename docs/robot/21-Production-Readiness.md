@@ -38,6 +38,11 @@
 ## 2. 生产启动
 
 ```bash
+# 软件实验室就绪（OPC 量产节奏）
+./scripts/run_robot_lab_gate.sh
+# 发版证据
+./scripts/run_robot_release_gate.sh
+
 sudo mkdir -p /var/lib/neuromem/robot/{indexes,audit,encrypted,keys}
 sudo chown -R "$(whoami)" /var/lib/neuromem/robot
 

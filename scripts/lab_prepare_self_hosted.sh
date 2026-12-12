@@ -60,9 +60,8 @@ cat <<EOF
   3. Repo variable: ROBOT_NIGHTLY_LIVE=1
   4. On the runner host, keep build/neuromem_server available
   5. Test: ./scripts/run_robot_nightly_live.sh
-  6. ROS workspace (optional):
-       mkdir -p ~/neuromem_ws/src && ln -sfn ${ROOT}/integrations/ros2/neuromem_robot_bridge ~/neuromem_ws/src/
-       cd ~/neuromem_ws && colcon build --packages-select neuromem_robot_bridge
+  6. ROS workspace: ./scripts/setup_neuromem_ros_ws.sh
+     (optional) NEUROMEM_ROS_WS=\$HOME/neuromem_ws ./scripts/setup_neuromem_ros_ws.sh
 
 Docs: docs/robot/30-Lab-Self-Hosted-Runner.md
 EOF
