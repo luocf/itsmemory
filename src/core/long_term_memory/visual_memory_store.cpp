@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <sstream>
+#include <string>
 #include <unordered_set>
 
 #include "common/logger.h"
@@ -438,13 +439,6 @@ ErrorCode VisualMemoryStore::createTables() {
         CREATE INDEX IF NOT EXISTS idx_vmu_session_id ON visual_memories(trip_chain_id);
         CREATE INDEX IF NOT EXISTS idx_vmu_time ON visual_memories(timestamp);
 
-        CREATE VIEW IF NOT EXISTS visual_memories_by_session AS
-        SELECT vmu_id, timestamp, trip_chain_id AS session_id, trip_chain_id,
-               user_id, visual_type, type_info, engram_strength, state,
-               location_cluster, time_bin, cabin_temp, passenger_count,
-               access_count, last_access_time, created_time
-        FROM visual_memories;
-
         CREATE TABLE IF NOT EXISTS visual_objects (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             vmu_id TEXT NOT NULL,
@@ -472,6 +466,38 @@ ErrorCode VisualMemoryStore::createTables() {
         sqlite3_free(errMsg);
         return ErrorCode::STORAGE_ERROR;
     }
+
+    bool hasSessionCol = false;
+    sqlite3_stmt* info = nullptr;
+    if (sqlite3_prepare_v2(impl_->db, "PRAGMA table_info(visual_memories);", -1, &info, nullptr) == SQLITE_OK) {
+        while (sqlite3_step(info) == SQLITE_ROW) {
+            const char* name = reinterpret_cast<const char*>(sqlite3_column_text(info, 1));
+            if (name && std::string(name) == "session_id") {
+                hasSessionCol = true;
+                break;
+            }
+        }
+        sqlite3_finalize(info);
+    }
+    if (!hasSessionCol) {
+        sqlite3_exec(impl_->db, "ALTER TABLE visual_memories ADD COLUMN session_id TEXT;",
+                     nullptr, nullptr, nullptr);
+    }
+    sqlite3_exec(impl_->db,
+                 "UPDATE visual_memories SET session_id = trip_chain_id "
+                 "WHERE session_id IS NULL OR session_id = '';",
+                 nullptr, nullptr, nullptr);
+    sqlite3_exec(impl_->db, "DROP VIEW IF EXISTS visual_memories_by_session;", nullptr, nullptr, nullptr);
+    sqlite3_exec(impl_->db, R"(
+        CREATE VIEW visual_memories_by_session AS
+        SELECT vmu_id, timestamp,
+               COALESCE(NULLIF(session_id, ''), trip_chain_id) AS session_id,
+               trip_chain_id, user_id, visual_type, type_info, engram_strength, state,
+               location_cluster, time_bin, cabin_temp, passenger_count,
+               access_count, last_access_time, created_time
+        FROM visual_memories;
+    )", nullptr, nullptr, nullptr);
+
     return ErrorCode::OK;
 }
 
@@ -570,10 +596,10 @@ ErrorCode VisualMemoryStore::saveVisualMemory(const VisualMemoryUnit& vmu) {
 
     const char* insertSql = R"(
         INSERT OR REPLACE INTO visual_memories
-        (vmu_id, timestamp, trip_chain_id, user_id, visual_type, type_info,
+        (vmu_id, timestamp, trip_chain_id, session_id, user_id, visual_type, type_info,
          engram_strength, state, location_cluster, time_bin, cabin_temp,
          passenger_count, access_count, last_access_time, created_time)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     )";
 
     sqlite3_stmt* stmt = nullptr;
@@ -587,18 +613,19 @@ ErrorCode VisualMemoryStore::saveVisualMemory(const VisualMemoryUnit& vmu) {
     sqlite3_bind_text(stmt, 1, vmu.vmuId.c_str(), -1, SQLITE_TRANSIENT);
     sqlite3_bind_text(stmt, 2, serializeTimestamp(vmu.timestamp).c_str(), -1, SQLITE_TRANSIENT);
     sqlite3_bind_text(stmt, 3, vmu.tripChainId.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 4, vmu.userId.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_int(stmt, 5, static_cast<int>(vmu.visualType));
-    sqlite3_bind_text(stmt, 6, typeInfo.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_double(stmt, 7, vmu.engramStrength);
-    sqlite3_bind_int(stmt, 8, static_cast<int>(vmu.state));
-    sqlite3_bind_text(stmt, 9, vmu.contextSnapshot.locationCluster.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_int(stmt, 10, static_cast<int>(vmu.contextSnapshot.timeBin));
-    sqlite3_bind_double(stmt, 11, vmu.contextSnapshot.cabinTemperatureCelsius);
-    sqlite3_bind_int(stmt, 12, vmu.contextSnapshot.passengerCount);
-    sqlite3_bind_int(stmt, 13, vmu.accessCount);
-    sqlite3_bind_text(stmt, 14, serializeTimestamp(vmu.lastAccessTime).c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 15, now.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 4, vmu.tripChainId.c_str(), -1, SQLITE_TRANSIENT);  // session_id
+    sqlite3_bind_text(stmt, 5, vmu.userId.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(stmt, 6, static_cast<int>(vmu.visualType));
+    sqlite3_bind_text(stmt, 7, typeInfo.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_double(stmt, 8, vmu.engramStrength);
+    sqlite3_bind_int(stmt, 9, static_cast<int>(vmu.state));
+    sqlite3_bind_text(stmt, 10, vmu.contextSnapshot.locationCluster.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(stmt, 11, static_cast<int>(vmu.contextSnapshot.timeBin));
+    sqlite3_bind_double(stmt, 12, vmu.contextSnapshot.cabinTemperatureCelsius);
+    sqlite3_bind_int(stmt, 13, vmu.contextSnapshot.passengerCount);
+    sqlite3_bind_int(stmt, 14, vmu.accessCount);
+    sqlite3_bind_text(stmt, 15, serializeTimestamp(vmu.lastAccessTime).c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 16, now.c_str(), -1, SQLITE_TRANSIENT);
 
     rc = sqlite3_step(stmt);
     if (rc != SQLITE_DONE) {

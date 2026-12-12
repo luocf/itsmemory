@@ -84,9 +84,10 @@ scripts/run_robot_tests.sh  # 一键自动化入口
 
 R3 收口（20 §3 A–I）已完成。后续按优先级：
 
-1. ~~中间件传感器 JSON 注入~~ → `NEUROMEM_ROBOT_STATE_FILE` **mtime 热加载**（Round7）  
-2. **可选**：真机 ROS/中间件桥（写上述 JSON 或直接 `setEmbodimentState`）  
-3. **可选**：物理列 `trip_chain_id` → `session_id`（已有 `*_by_session` 视图）  
-4. 保持 `scripts/run_robot_tests.sh offline` + nightly 为分支主门禁  
+1. ~~中间件传感器 JSON 注入~~ → 热加载（R7）+ `robot_state_publisher.py`（R8）  
+2. ~~`session_id` 双写~~ → emu/conversation/visual 物理列 + trigger（R8；`trip_chain_id` 仍保留）  
+3. **可选**：真机 ROS 节点直接调 publisher / `setEmbodimentState`  
+4. **可选**：废弃 `trip_chain_id` 列（需长双写窗口后再 DROP）  
+5. 保持 `scripts/run_robot_tests.sh offline` + nightly 为分支主门禁  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

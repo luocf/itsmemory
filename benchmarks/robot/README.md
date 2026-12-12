@@ -60,4 +60,12 @@ python3 benchmarks/robot/generate_robot_datasets.py --scale 3
 python3 benchmarks/robot/automock/run_automock.py --live
 ```
 
+## 中间件状态注入
+
+```bash
+export NEUROMEM_ROBOT_STATE_FILE=/tmp/neuromem_robot_state.json
+python3 scripts/robot_state_publisher.py --place home_kitchen --battery 63 --mode assisting
+# 服务端 DefaultRobotAdapter 会按 mtime 热加载；ProcessContext 补全缺失 RCO 字段
+```
+
 融合调研见：`docs/robot/18-OpenSource-Memory-Fusion.md`

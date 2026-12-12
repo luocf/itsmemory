@@ -3,6 +3,7 @@
 #include <sqlite3.h>
 #include <algorithm>
 #include <sstream>
+#include <string>
 #include <unordered_set>
 
 #include "common/logger.h"
@@ -264,12 +265,6 @@ ErrorCode ConversationMemoryStore::createTables() {
         CREATE INDEX IF NOT EXISTS idx_entities_type ON conversation_entities(entity_type);
 
         CREATE INDEX IF NOT EXISTS idx_conv_session_id ON conversations(trip_chain_id);
-
-        CREATE VIEW IF NOT EXISTS conversations_by_session AS
-        SELECT conversation_id, trip_chain_id AS session_id, trip_chain_id,
-               user_id, start_time, end_time, summary, engram_strength, state,
-               access_count, last_access_time, created_at
-        FROM conversations;
     )";
 
     char* errMsg = nullptr;
@@ -280,6 +275,38 @@ ErrorCode ConversationMemoryStore::createTables() {
         sqlite3_free(errMsg);
         return ErrorCode::STORAGE_ERROR;
     }
+
+    // Soft migration: dual-write session_id beside trip_chain_id.
+    bool hasSessionCol = false;
+    sqlite3_stmt* info = nullptr;
+    if (sqlite3_prepare_v2(impl_->db, "PRAGMA table_info(conversations);", -1, &info, nullptr) == SQLITE_OK) {
+        while (sqlite3_step(info) == SQLITE_ROW) {
+            const char* name = reinterpret_cast<const char*>(sqlite3_column_text(info, 1));
+            if (name && std::string(name) == "session_id") {
+                hasSessionCol = true;
+                break;
+            }
+        }
+        sqlite3_finalize(info);
+    }
+    if (!hasSessionCol) {
+        sqlite3_exec(impl_->db, "ALTER TABLE conversations ADD COLUMN session_id TEXT;",
+                     nullptr, nullptr, nullptr);
+    }
+    sqlite3_exec(impl_->db,
+                 "UPDATE conversations SET session_id = trip_chain_id "
+                 "WHERE session_id IS NULL OR session_id = '';",
+                 nullptr, nullptr, nullptr);
+    sqlite3_exec(impl_->db, "DROP VIEW IF EXISTS conversations_by_session;", nullptr, nullptr, nullptr);
+    sqlite3_exec(impl_->db, R"(
+        CREATE VIEW conversations_by_session AS
+        SELECT conversation_id,
+               COALESCE(NULLIF(session_id, ''), trip_chain_id) AS session_id,
+               trip_chain_id, user_id, start_time, end_time, summary,
+               engram_strength, state, access_count, last_access_time, created_at
+        FROM conversations;
+    )", nullptr, nullptr, nullptr);
+
     return ErrorCode::OK;
 }
 
@@ -318,9 +345,9 @@ ErrorCode ConversationMemoryStore::saveConversation(const ConversationMemory& co
     // Insert conversation metadata
     const char* insertConvSql = R"(
         INSERT OR REPLACE INTO conversations
-        (conversation_id, trip_chain_id, user_id, start_time, end_time,
+        (conversation_id, trip_chain_id, session_id, user_id, start_time, end_time,
          summary, engram_strength, state, access_count, last_access_time, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     )";
 
     sqlite3_stmt* stmt = nullptr;
@@ -333,15 +360,16 @@ ErrorCode ConversationMemoryStore::saveConversation(const ConversationMemory& co
     auto now = serializeTimestamp(std::chrono::system_clock::now());
     sqlite3_bind_text(stmt, 1, conv.conversationId.c_str(), -1, SQLITE_TRANSIENT);
     sqlite3_bind_text(stmt, 2, conv.tripChainId.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 3, conv.userId.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 4, serializeTimestamp(conv.startTime).c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 5, serializeTimestamp(conv.endTime).c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 6, conv.summary.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_double(stmt, 7, conv.engramStrength);
-    sqlite3_bind_int(stmt, 8, static_cast<int>(conv.state));
-    sqlite3_bind_int(stmt, 9, conv.accessCount);
-    sqlite3_bind_text(stmt, 10, serializeTimestamp(conv.lastAccessTime).c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 11, now.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 3, conv.tripChainId.c_str(), -1, SQLITE_TRANSIENT);  // session_id
+    sqlite3_bind_text(stmt, 4, conv.userId.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 5, serializeTimestamp(conv.startTime).c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 6, serializeTimestamp(conv.endTime).c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 7, conv.summary.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_double(stmt, 8, conv.engramStrength);
+    sqlite3_bind_int(stmt, 9, static_cast<int>(conv.state));
+    sqlite3_bind_int(stmt, 10, conv.accessCount);
+    sqlite3_bind_text(stmt, 11, serializeTimestamp(conv.lastAccessTime).c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 12, now.c_str(), -1, SQLITE_TRANSIENT);
 
     rc = sqlite3_step(stmt);
     sqlite3_finalize(stmt);

@@ -68,6 +68,8 @@ public:
 private:
     ErrorCode createTables();
     ErrorCode createIndexes();
+    // Soft migration: physical session_id column dual-written with trip_chain_id.
+    ErrorCode ensureSessionIdDualWrite();
     EventMemoryUnit rowToEmu(void* statement);
     std::string serializeContextSnapshot(const ContextSnapshot& snapshot);
     ContextSnapshot deserializeContextSnapshot(const std::string& json);

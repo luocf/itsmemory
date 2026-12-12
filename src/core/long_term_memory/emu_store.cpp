@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstring>
 #include <sstream>
+#include <string>
 
 #include "common/logger.h"
 #include "common/metrics.h"
@@ -184,10 +185,77 @@ ErrorCode EmuStore::createIndexes() {
         }
     }
 
-    // Read-only robot view: session_id mirrors trip_chain_id during migration window.
+    return ensureSessionIdDualWrite();
+}
+
+ErrorCode EmuStore::ensureSessionIdDualWrite() {
+    char* errorMessage = nullptr;
+
+    // Detect existing session_id column
+    bool hasSessionCol = false;
+    sqlite3_stmt* info = nullptr;
+    if (sqlite3_prepare_v2(impl_->database, "PRAGMA table_info(emu);", -1, &info, nullptr) == SQLITE_OK) {
+        while (sqlite3_step(info) == SQLITE_ROW) {
+            const char* name = reinterpret_cast<const char*>(sqlite3_column_text(info, 1));
+            if (name && std::string(name) == "session_id") {
+                hasSessionCol = true;
+                break;
+            }
+        }
+        sqlite3_finalize(info);
+    }
+    if (!hasSessionCol) {
+        if (sqlite3_exec(impl_->database, "ALTER TABLE emu ADD COLUMN session_id TEXT;",
+                         nullptr, nullptr, &errorMessage) != SQLITE_OK) {
+            NM_LOG_WARN("Failed to add emu.session_id: %s", errorMessage);
+            sqlite3_free(errorMessage);
+            errorMessage = nullptr;
+        } else {
+            NM_LOG_INFO("Added emu.session_id dual-write column");
+        }
+    }
+
+    sqlite3_exec(impl_->database,
+                 "UPDATE emu SET session_id = trip_chain_id "
+                 "WHERE session_id IS NULL OR session_id = '';",
+                 nullptr, nullptr, nullptr);
+    sqlite3_exec(impl_->database,
+                 "CREATE INDEX IF NOT EXISTS idx_emu_session_id_col ON emu(session_id);",
+                 nullptr, nullptr, nullptr);
+
+    // Keep session_id in sync for any writers that only touch trip_chain_id.
+    sqlite3_exec(impl_->database, "DROP TRIGGER IF EXISTS emu_session_id_ai;", nullptr, nullptr, nullptr);
+    sqlite3_exec(impl_->database, "DROP TRIGGER IF EXISTS emu_session_id_au;", nullptr, nullptr, nullptr);
+    const char* trigIns = R"SQL(
+        CREATE TRIGGER emu_session_id_ai AFTER INSERT ON emu
+        WHEN NEW.session_id IS NULL OR NEW.session_id = ''
+        BEGIN
+            UPDATE emu SET session_id = NEW.trip_chain_id WHERE rowid = NEW.rowid;
+        END;
+    )SQL";
+    const char* trigUpd = R"SQL(
+        CREATE TRIGGER emu_session_id_au AFTER UPDATE OF trip_chain_id ON emu
+        BEGIN
+            UPDATE emu SET session_id = NEW.trip_chain_id WHERE rowid = NEW.rowid;
+        END;
+    )SQL";
+    if (sqlite3_exec(impl_->database, trigIns, nullptr, nullptr, &errorMessage) != SQLITE_OK) {
+        NM_LOG_WARN("emu_session_id_ai: %s", errorMessage);
+        sqlite3_free(errorMessage);
+        errorMessage = nullptr;
+    }
+    if (sqlite3_exec(impl_->database, trigUpd, nullptr, nullptr, &errorMessage) != SQLITE_OK) {
+        NM_LOG_WARN("emu_session_id_au: %s", errorMessage);
+        sqlite3_free(errorMessage);
+        errorMessage = nullptr;
+    }
+
+    sqlite3_exec(impl_->database, "DROP VIEW IF EXISTS emu_by_session;", nullptr, nullptr, nullptr);
     const char* sessionView = R"SQL(
-        CREATE VIEW IF NOT EXISTS emu_by_session AS
-        SELECT emu_id, timestamp, trip_chain_id AS session_id, trip_chain_id,
+        CREATE VIEW emu_by_session AS
+        SELECT emu_id, timestamp,
+               COALESCE(NULLIF(session_id, ''), trip_chain_id) AS session_id,
+               trip_chain_id,
                user_id, event_type, context_fingerprint, context_snapshot,
                action_record, raw_text, engram_strength, state, access_count,
                last_access_time, created_time
@@ -206,10 +274,10 @@ ErrorCode EmuStore::save(const EventMemoryUnit& emu) {
 
     const char* sql = R"SQL(
         INSERT OR REPLACE INTO emu
-        (emu_id, timestamp, trip_chain_id, user_id, event_type, context_fingerprint,
+        (emu_id, timestamp, trip_chain_id, session_id, user_id, event_type, context_fingerprint,
          context_snapshot, action_record, raw_text, engram_strength, state,
          access_count, last_access_time, created_time)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
     )SQL";
 
     sqlite3_stmt* stmt = nullptr;
@@ -228,17 +296,18 @@ ErrorCode EmuStore::save(const EventMemoryUnit& emu) {
     sqlite3_bind_text(stmt, 1, emu.emuId.c_str(), -1, SQLITE_TRANSIENT);
     sqlite3_bind_text(stmt, 2, timestampStr.c_str(), -1, SQLITE_TRANSIENT);
     sqlite3_bind_text(stmt, 3, emu.tripChainId.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 4, emu.userId.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_int(stmt, 5, static_cast<int>(emu.eventType));
-    sqlite3_bind_text(stmt, 6, emu.contextFingerprint.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 7, snapshotJson.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 8, actionJson.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 9, emu.rawText.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_double(stmt, 10, emu.engramStrength);
-    sqlite3_bind_int(stmt, 11, static_cast<int>(emu.state));
-    sqlite3_bind_int(stmt, 12, emu.accessCount);
-    sqlite3_bind_text(stmt, 13, lastAccessTimeStr.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_bind_text(stmt, 14, createdTimeStr.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 4, emu.tripChainId.c_str(), -1, SQLITE_TRANSIENT);  // session_id dual-write
+    sqlite3_bind_text(stmt, 5, emu.userId.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int(stmt, 6, static_cast<int>(emu.eventType));
+    sqlite3_bind_text(stmt, 7, emu.contextFingerprint.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 8, snapshotJson.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 9, actionJson.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 10, emu.rawText.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_double(stmt, 11, emu.engramStrength);
+    sqlite3_bind_int(stmt, 12, static_cast<int>(emu.state));
+    sqlite3_bind_int(stmt, 13, emu.accessCount);
+    sqlite3_bind_text(stmt, 14, lastAccessTimeStr.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 15, createdTimeStr.c_str(), -1, SQLITE_TRANSIENT);
 
     result = sqlite3_step(stmt);
     sqlite3_finalize(stmt);

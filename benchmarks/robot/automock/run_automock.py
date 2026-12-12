@@ -37,6 +37,8 @@ DATA_DIR = ROOT / "data" / "benchmarks" / "robot"
 OUT_DIR = ROOT / "benchmarks" / "benchmark_results" / "robot"
 GATES_PATH = AUTO / "gates.yaml"
 ACTIONS_PATH = ROOT / "config" / "profiles" / "robot_actions.json"
+STATE_EXAMPLE_PATH = ROOT / "config" / "profiles" / "robot_state.example.json"
+STATE_PUBLISHER = ROOT / "scripts" / "robot_state_publisher.py"
 
 
 def load_gates() -> Dict[str, Any]:
@@ -134,6 +136,28 @@ def stage_contracts() -> Dict[str, Any]:
         "action_profile_loaded": "PICK_PLACE" in profile_ids,
         "safety_no_motion": action_profile.get("safety", {}).get("memory_emits_motion") is False,
     }
+
+    # Round8: embodiment state example + atomic publisher
+    state_ok = False
+    publisher_ok = False
+    if STATE_EXAMPLE_PATH.is_file() and STATE_PUBLISHER.is_file():
+        example = json.loads(STATE_EXAMPLE_PATH.read_text(encoding="utf-8"))
+        required = {"place_id", "battery_pct", "mode", "home_id", "robot_id"}
+        state_ok = required.issubset(example.keys())
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from robot_state_publisher import write_state  # noqa: WPS433
+
+        tmp = OUT_DIR / "_tmp_robot_state_contract.json"
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        doc = write_state(tmp, {"place_id": "home_contract", "battery_pct": 12.0}, merge=False)
+        publisher_ok = doc.get("place_id") == "home_contract" and tmp.is_file()
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+    checks["robot_state_example"] = state_ok
+    checks["robot_state_publisher"] = publisher_ok
+
     return {"passed": all(checks.values()), "checks": checks, "rco_errors": errors}
 
 
