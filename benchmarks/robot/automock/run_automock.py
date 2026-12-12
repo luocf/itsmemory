@@ -158,6 +158,25 @@ def stage_contracts() -> Dict[str, Any]:
     checks["robot_state_example"] = state_ok
     checks["robot_state_publisher"] = publisher_ok
 
+    # Round9: regenerated stubs expose embodiment RPCs
+    try:
+        import neuromem_pb2  # noqa: WPS433
+        import neuromem_pb2_grpc  # noqa: WPS433
+
+        checks["grpc_update_embodiment_stub"] = hasattr(
+            neuromem_pb2, "UpdateEmbodimentStateRequest"
+        ) and hasattr(neuromem_pb2_grpc, "NeuroMemGrpcServiceStub")
+        checks["grpc_get_embodiment_stub"] = hasattr(neuromem_pb2, "GetEmbodimentStateRequest")
+        checks["grpc_bridge_script"] = (ROOT / "scripts" / "robot_grpc_state_bridge.py").is_file()
+        # Servicer declares RPC handlers even before a channel exists.
+        checks["grpc_update_embodiment_servicer"] = hasattr(
+            neuromem_pb2_grpc.NeuroMemGrpcServiceServicer, "UpdateEmbodimentState"
+        )
+    except Exception:
+        checks["grpc_update_embodiment_stub"] = False
+        checks["grpc_get_embodiment_stub"] = False
+        checks["grpc_bridge_script"] = False
+
     return {"passed": all(checks.values()), "checks": checks, "rco_errors": errors}
 
 

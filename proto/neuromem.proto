@@ -40,6 +40,10 @@ service NeuroMemGrpcService {
     // Legacy aliases (same handlers as Session*; kept for older clients)
     rpc OnTripStart(OnTripStartRequest) returns (OnTripStartResponse);
     rpc OnTripEnd(OnTripEndRequest) returns (OnTripEndResponse);
+
+    // Robot embodiment injection (middleware / ROS bridge → PlatformAdapter)
+    rpc UpdateEmbodimentState(UpdateEmbodimentStateRequest) returns (UpdateEmbodimentStateResponse);
+    rpc GetEmbodimentState(GetEmbodimentStateRequest) returns (GetEmbodimentStateResponse);
 }
 
 // === ProcessContext ===
@@ -243,6 +247,57 @@ message OnTripEndResponse {
     string error_message = 2;
     int32 emus_flushed = 3;
     float flush_time_ms = 4;
+}
+
+// === UpdateEmbodimentState (robot middleware bridge) ===
+message UpdateEmbodimentStateRequest {
+    // Optional structured fields (unset fields leave prior state unchanged).
+    optional string place_id = 1;
+    optional float battery_pct = 2;
+    optional float ambient_c = 3;
+    optional int32 human_count = 4;
+    optional string mode = 5;
+    optional string home_id = 6;
+    optional string robot_id = 7;
+    optional bool emergency_stop = 8;
+    optional float stress_proxy = 9;
+    optional string user_id = 10;
+    // If non-empty, parsed first as a merge patch (same schema as state file JSON).
+    string state_json = 11;
+    // When true, also start/refresh session with session_id (or keep current).
+    bool start_session = 12;
+    string session_id = 13;
+}
+
+message UpdateEmbodimentStateResponse {
+    int32 error_code = 1;
+    string error_message = 2;
+    string place_id = 3;
+    float battery_pct = 4;
+    string mode = 5;
+    string robot_id = 6;
+    bool session_active = 7;
+    string session_id = 8;
+}
+
+message GetEmbodimentStateRequest {
+}
+
+message GetEmbodimentStateResponse {
+    int32 error_code = 1;
+    string error_message = 2;
+    string place_id = 3;
+    float battery_pct = 4;
+    float ambient_c = 5;
+    int32 human_count = 6;
+    string mode = 7;
+    string home_id = 8;
+    string robot_id = 9;
+    bool emergency_stop = 10;
+    float stress_proxy = 11;
+    string user_id = 12;
+    bool session_active = 13;
+    string session_id = 14;
 }
 
 // === Shared Message Types ===

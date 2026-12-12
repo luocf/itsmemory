@@ -63,9 +63,13 @@ python3 benchmarks/robot/automock/run_automock.py --live
 ## 中间件状态注入
 
 ```bash
+# 推荐：经 gRPC 注入 C++ PlatformAdapter（需 neuromem_server 在线）
+python3 scripts/robot_grpc_state_bridge.py --place home_kitchen --battery 63 --mode assisting --start-session --session-id mission_1
+python3 scripts/robot_grpc_state_bridge.py --get
+
+# 备选：写状态文件（服务端 mtime 热加载）
 export NEUROMEM_ROBOT_STATE_FILE=/tmp/neuromem_robot_state.json
 python3 scripts/robot_state_publisher.py --place home_kitchen --battery 63 --mode assisting
-# 服务端 DefaultRobotAdapter 会按 mtime 热加载；ProcessContext 补全缺失 RCO 字段
 ```
 
 融合调研见：`docs/robot/18-OpenSource-Memory-Fusion.md`

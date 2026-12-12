@@ -161,16 +161,12 @@ void DefaultRobotAdapter::setCurrentUserId(const UserId& userId) {
     }
 }
 
-bool DefaultRobotAdapter::loadStateFromJsonFile(const std::string& path) const {
+
+bool DefaultRobotAdapter::mergeEmbodimentJsonObject(const std::string& jsonText) const {
 #ifndef NEUROMEM_JSON_STUB
-    std::ifstream in(path);
-    if (!in.is_open()) {
-        NM_LOG_WARN("Robot state file missing: %s", path.c_str());
-        return false;
-    }
     try {
-        nlohmann::json doc;
-        in >> doc;
+        const nlohmann::json doc = nlohmann::json::parse(jsonText);
+        if (!doc.is_object()) return false;
         EmbodimentState s = state_;
         if (doc.contains("place_id") && doc["place_id"].is_string()) {
             s.placeId = doc["place_id"].get<std::string>();
@@ -205,6 +201,28 @@ bool DefaultRobotAdapter::loadStateFromJsonFile(const std::string& path) const {
             if (!uid.empty()) userId_ = uid;
         }
         state_ = s;
+        return true;
+    } catch (const std::exception& ex) {
+        NM_LOG_WARN("Robot state JSON parse failed: %s", ex.what());
+        return false;
+    }
+#else
+    (void)jsonText;
+    return false;
+#endif
+}
+
+bool DefaultRobotAdapter::loadStateFromJsonFile(const std::string& path) const {
+#ifndef NEUROMEM_JSON_STUB
+    std::ifstream in(path);
+    if (!in.is_open()) {
+        NM_LOG_WARN("Robot state file missing: %s", path.c_str());
+        return false;
+    }
+    try {
+        std::stringstream buf;
+        buf << in.rdbuf();
+        if (!mergeEmbodimentJsonObject(buf.str())) return false;
         if (path == stateFilePath_ || stateFilePath_.empty()) {
             struct stat st {};
             if (::stat(path.c_str(), &st) == 0) {
@@ -223,6 +241,27 @@ bool DefaultRobotAdapter::loadStateFromJsonFile(const std::string& path) const {
     (void)path;
     return false;
 #endif
+}
+
+
+bool DefaultRobotAdapter::applyEmbodimentState(const EmbodimentState& state) {
+    setEmbodimentState(state);
+    return true;
+}
+
+bool DefaultRobotAdapter::applyEmbodimentStateJson(const std::string& json) {
+    if (json.empty()) return false;
+    const bool ok = mergeEmbodimentJsonObject(json);
+    if (ok) {
+        NM_LOG_INFO("Applied robot embodiment JSON (place=%s battery=%.1f)",
+                    state_.placeId.c_str(), state_.batteryPercent);
+    }
+    return ok;
+}
+
+bool DefaultRobotAdapter::beginSession(const TripChainId& sessionId) {
+    startSession(sessionId);
+    return true;
 }
 
 void DefaultRobotAdapter::setStateFilePath(const std::string& path) {

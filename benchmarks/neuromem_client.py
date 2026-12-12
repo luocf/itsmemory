@@ -855,3 +855,88 @@ class NeuroMemClient:
             )
         else:
             return TripEndResponse()
+
+    def update_embodiment_state(
+        self,
+        *,
+        place_id: Optional[str] = None,
+        battery_pct: Optional[float] = None,
+        ambient_c: Optional[float] = None,
+        human_count: Optional[int] = None,
+        mode: Optional[str] = None,
+        home_id: Optional[str] = None,
+        robot_id: Optional[str] = None,
+        emergency_stop: Optional[bool] = None,
+        stress_proxy: Optional[float] = None,
+        user_id: Optional[str] = None,
+        state_json: str = "",
+        start_session: bool = False,
+        session_id: str = "",
+    ) -> Dict[str, Any]:
+        """Push live robot embodiment into the C++ PlatformAdapter via gRPC."""
+        if not self._use_grpc:
+            return {"error_code": 0, "offline": True}
+        if not hasattr(self._pb2, "UpdateEmbodimentStateRequest"):
+            return {"error_code": -1, "error_message": "stub missing UpdateEmbodimentState"}
+        kwargs: Dict[str, Any] = {
+            "state_json": state_json or "",
+            "start_session": start_session,
+            "session_id": session_id or "",
+        }
+        if place_id is not None:
+            kwargs["place_id"] = place_id
+        if battery_pct is not None:
+            kwargs["battery_pct"] = float(battery_pct)
+        if ambient_c is not None:
+            kwargs["ambient_c"] = float(ambient_c)
+        if human_count is not None:
+            kwargs["human_count"] = int(human_count)
+        if mode is not None:
+            kwargs["mode"] = mode
+        if home_id is not None:
+            kwargs["home_id"] = home_id
+        if robot_id is not None:
+            kwargs["robot_id"] = robot_id
+        if emergency_stop is not None:
+            kwargs["emergency_stop"] = bool(emergency_stop)
+        if stress_proxy is not None:
+            kwargs["stress_proxy"] = float(stress_proxy)
+        if user_id is not None:
+            kwargs["user_id"] = user_id
+        request = self._pb2.UpdateEmbodimentStateRequest(**kwargs)
+        response = self._stub.UpdateEmbodimentState(request, timeout=self.timeout)
+        return {
+            "error_code": response.error_code,
+            "error_message": response.error_message,
+            "place_id": response.place_id,
+            "battery_pct": response.battery_pct,
+            "mode": response.mode,
+            "robot_id": response.robot_id,
+            "session_active": response.session_active,
+            "session_id": response.session_id,
+        }
+
+    def get_embodiment_state(self) -> Dict[str, Any]:
+        """Read current embodiment state from the C++ PlatformAdapter."""
+        if not self._use_grpc:
+            return {"error_code": 0, "offline": True}
+        if not hasattr(self._pb2, "GetEmbodimentStateRequest"):
+            return {"error_code": -1, "error_message": "stub missing GetEmbodimentState"}
+        request = self._pb2.GetEmbodimentStateRequest()
+        response = self._stub.GetEmbodimentState(request, timeout=self.timeout)
+        return {
+            "error_code": response.error_code,
+            "error_message": response.error_message,
+            "place_id": response.place_id,
+            "battery_pct": response.battery_pct,
+            "ambient_c": response.ambient_c,
+            "human_count": response.human_count,
+            "mode": response.mode,
+            "home_id": response.home_id,
+            "robot_id": response.robot_id,
+            "emergency_stop": response.emergency_stop,
+            "stress_proxy": response.stress_proxy,
+            "user_id": response.user_id,
+            "session_active": response.session_active,
+            "session_id": response.session_id,
+        }

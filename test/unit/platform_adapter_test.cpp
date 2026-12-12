@@ -92,6 +92,25 @@ TEST(PlatformAdapterTest, LoadStateFromJsonFile) {
     EXPECT_EQ(robot->getPlatformId(), "robot_json_01");
 }
 
+TEST(PlatformAdapterTest, ApplyEmbodimentStateJsonViaBridgeApi) {
+    auto raw = PlatformAdapter::create("robot");
+    auto* robot = dynamic_cast<DefaultRobotAdapter*>(raw.get());
+    ASSERT_NE(robot, nullptr);
+    Config cfg;
+    ASSERT_EQ(robot->initialize(cfg), ErrorCode::OK);
+
+    ASSERT_TRUE(robot->applyEmbodimentStateJson(
+        R"({"place_id":"home_garage","battery_pct":19,"mode":"charging","user_id":"carol"})"));
+    auto got = robot->readState();
+    EXPECT_EQ(got.placeId, "home_garage");
+    EXPECT_FLOAT_EQ(got.batteryPercent, 19.0f);
+    EXPECT_EQ(got.interactionMode, "charging");
+    EXPECT_EQ(robot->getCurrentUserId(), "carol");
+    EXPECT_TRUE(robot->beginSession("session_bridge_01"));
+    EXPECT_TRUE(robot->isSessionActive());
+    EXPECT_EQ(robot->getCurrentSessionId(), "session_bridge_01");
+}
+
 TEST(PlatformAdapterTest, HotReloadsStateFileOnMtimeChange) {
     auto raw = PlatformAdapter::create("robot");
     auto* robot = dynamic_cast<DefaultRobotAdapter*>(raw.get());

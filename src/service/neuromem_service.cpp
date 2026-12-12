@@ -295,6 +295,93 @@ void NeuroMemService::setPlatformAdapter(std::shared_ptr<PlatformAdapter> adapte
     impl_->platformAdapter = std::move(adapter);
 }
 
+EmbodimentStateView NeuroMemService::getEmbodimentState() const {
+    EmbodimentStateView out;
+    if (!impl_->platformAdapter) {
+        out.errorCode = ErrorCode::FIELD_MISSING;
+        out.errorMessage = "platform adapter not set";
+        return out;
+    }
+    const auto st = impl_->platformAdapter->readState();
+    out.placeId = st.placeId;
+    out.batteryPercent = st.batteryPercent;
+    out.ambientTemperatureC = st.ambientTemperatureC;
+    out.humanCount = st.humanCount;
+    out.mode = st.interactionMode;
+    out.homeId = st.homeId;
+    out.robotId = st.robotId.empty() ? impl_->platformAdapter->getPlatformId() : st.robotId;
+    out.emergencyStop = st.emergencyStop;
+    out.stressProxy = st.stressProxy;
+    out.userId = impl_->platformAdapter->getCurrentUserId();
+    out.sessionActive = impl_->platformAdapter->isSessionActive();
+    out.sessionId = impl_->platformAdapter->getCurrentSessionId();
+    return out;
+}
+
+EmbodimentStateView NeuroMemService::updateEmbodimentState(const EmbodimentUpdateRequest& req) {
+    EmbodimentStateView out;
+    if (!impl_->platformAdapter) {
+        out.errorCode = ErrorCode::FIELD_MISSING;
+        out.errorMessage = "platform adapter not set";
+        return out;
+    }
+
+    if (!req.stateJson.empty()) {
+        if (!impl_->platformAdapter->applyEmbodimentStateJson(req.stateJson)) {
+            out.errorCode = ErrorCode::SCHEMA_VALIDATION_FAILED;
+            out.errorMessage = "failed to parse state_json";
+            return out;
+        }
+    }
+
+    EmbodimentState st = impl_->platformAdapter->readState();
+    bool touched = !req.stateJson.empty();
+    if (req.placeId) { st.placeId = *req.placeId; touched = true; }
+    if (req.batteryPercent) { st.batteryPercent = *req.batteryPercent; touched = true; }
+    if (req.ambientTemperatureC) { st.ambientTemperatureC = *req.ambientTemperatureC; touched = true; }
+    if (req.humanCount) { st.humanCount = *req.humanCount; touched = true; }
+    if (req.mode) { st.interactionMode = *req.mode; touched = true; }
+    if (req.homeId) { st.homeId = *req.homeId; touched = true; }
+    if (req.robotId) { st.robotId = *req.robotId; touched = true; }
+    if (req.emergencyStop) { st.emergencyStop = *req.emergencyStop; touched = true; }
+    if (req.stressProxy) { st.stressProxy = *req.stressProxy; touched = true; }
+
+    if (touched) {
+        if (!impl_->platformAdapter->applyEmbodimentState(st)) {
+            out.errorCode = ErrorCode::INTERNAL_ERROR;
+            out.errorMessage = "adapter rejected embodiment update";
+            return out;
+        }
+    }
+    if (req.userId && !req.userId->empty()) {
+        nlohmann::json patch = {{"user_id", *req.userId}};
+        (void)impl_->platformAdapter->applyEmbodimentStateJson(patch.dump());
+    }
+    if (req.startSession) {
+        const std::string sid = req.sessionId.empty()
+            ? impl_->platformAdapter->getCurrentSessionId()
+            : req.sessionId;
+        if (!impl_->platformAdapter->beginSession(sid)) {
+            out.errorCode = ErrorCode::INTERNAL_ERROR;
+            out.errorMessage = "adapter rejected beginSession";
+            return out;
+        }
+        // Also open NeuroMem session lifecycle if not already.
+        onSessionStart(sid, impl_->platformAdapter->getCurrentUserId());
+    }
+
+    out = getEmbodimentState();
+    if (impl_->auditLogger && impl_->config.domain.name == "robot") {
+        impl_->auditLogger->logLifecycle(
+            "EMBODIMENT_UPDATE",
+            "place=" + out.placeId +
+                " battery=" + std::to_string(out.batteryPercent) +
+                " mode=" + out.mode +
+                " session=" + out.sessionId);
+    }
+    return out;
+}
+
 ErrorCode NeuroMemService::initialize(const std::string& dataDir) {
     impl_->dataDir = dataDir;
     impl_->config.general.dataDir = dataDir;

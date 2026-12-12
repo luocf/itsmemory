@@ -100,6 +100,16 @@ class NeuroMemGrpcServiceStub(object):
                 request_serializer=neuromem__pb2.OnTripEndRequest.SerializeToString,
                 response_deserializer=neuromem__pb2.OnTripEndResponse.FromString,
                 _registered_method=True)
+        self.UpdateEmbodimentState = channel.unary_unary(
+                '/neuromem.NeuroMemGrpcService/UpdateEmbodimentState',
+                request_serializer=neuromem__pb2.UpdateEmbodimentStateRequest.SerializeToString,
+                response_deserializer=neuromem__pb2.UpdateEmbodimentStateResponse.FromString,
+                _registered_method=True)
+        self.GetEmbodimentState = channel.unary_unary(
+                '/neuromem.NeuroMemGrpcService/GetEmbodimentState',
+                request_serializer=neuromem__pb2.GetEmbodimentStateRequest.SerializeToString,
+                response_deserializer=neuromem__pb2.GetEmbodimentStateResponse.FromString,
+                _registered_method=True)
 
 
 class NeuroMemGrpcServiceServicer(object):
@@ -195,6 +205,19 @@ class NeuroMemGrpcServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def UpdateEmbodimentState(self, request, context):
+        """Robot embodiment injection (middleware / ROS bridge → PlatformAdapter)
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetEmbodimentState(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_NeuroMemGrpcServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -262,6 +285,16 @@ def add_NeuroMemGrpcServiceServicer_to_server(servicer, server):
                     servicer.OnTripEnd,
                     request_deserializer=neuromem__pb2.OnTripEndRequest.FromString,
                     response_serializer=neuromem__pb2.OnTripEndResponse.SerializeToString,
+            ),
+            'UpdateEmbodimentState': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpdateEmbodimentState,
+                    request_deserializer=neuromem__pb2.UpdateEmbodimentStateRequest.FromString,
+                    response_serializer=neuromem__pb2.UpdateEmbodimentStateResponse.SerializeToString,
+            ),
+            'GetEmbodimentState': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetEmbodimentState,
+                    request_deserializer=neuromem__pb2.GetEmbodimentStateRequest.FromString,
+                    response_serializer=neuromem__pb2.GetEmbodimentStateResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -616,6 +649,60 @@ class NeuroMemGrpcService(object):
             '/neuromem.NeuroMemGrpcService/OnTripEnd',
             neuromem__pb2.OnTripEndRequest.SerializeToString,
             neuromem__pb2.OnTripEndResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def UpdateEmbodimentState(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/neuromem.NeuroMemGrpcService/UpdateEmbodimentState',
+            neuromem__pb2.UpdateEmbodimentStateRequest.SerializeToString,
+            neuromem__pb2.UpdateEmbodimentStateResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetEmbodimentState(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/neuromem.NeuroMemGrpcService/GetEmbodimentState',
+            neuromem__pb2.GetEmbodimentStateRequest.SerializeToString,
+            neuromem__pb2.GetEmbodimentStateResponse.FromString,
             options,
             channel_credentials,
             insecure,

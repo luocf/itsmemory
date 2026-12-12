@@ -355,6 +355,66 @@ grpc::Status NeuroMemGrpcServiceImpl::OnTripEnd(
     return grpc::Status::OK;
 }
 
+grpc::Status NeuroMemGrpcServiceImpl::UpdateEmbodimentState(
+    grpc::ServerContext* context,
+    const UpdateEmbodimentStateRequest* request,
+    UpdateEmbodimentStateResponse* response) {
+
+    (void)context;
+    EmbodimentUpdateRequest req;
+    if (request->has_place_id()) req.placeId = request->place_id();
+    if (request->has_battery_pct()) req.batteryPercent = request->battery_pct();
+    if (request->has_ambient_c()) req.ambientTemperatureC = request->ambient_c();
+    if (request->has_human_count()) req.humanCount = request->human_count();
+    if (request->has_mode()) req.mode = request->mode();
+    if (request->has_home_id()) req.homeId = request->home_id();
+    if (request->has_robot_id()) req.robotId = request->robot_id();
+    if (request->has_emergency_stop()) req.emergencyStop = request->emergency_stop();
+    if (request->has_stress_proxy()) req.stressProxy = request->stress_proxy();
+    if (request->has_user_id()) req.userId = request->user_id();
+    req.stateJson = request->state_json();
+    req.startSession = request->start_session();
+    req.sessionId = request->session_id();
+
+    NM_LOG_INFO("gRPC UpdateEmbodimentState (json=%zu start_session=%d)",
+                req.stateJson.size(), req.startSession ? 1 : 0);
+    auto result = service_->updateEmbodimentState(req);
+    response->set_error_code(static_cast<int32_t>(result.errorCode));
+    response->set_error_message(result.errorMessage);
+    response->set_place_id(result.placeId);
+    response->set_battery_pct(result.batteryPercent);
+    response->set_mode(result.mode);
+    response->set_robot_id(result.robotId);
+    response->set_session_active(result.sessionActive);
+    response->set_session_id(result.sessionId);
+    return grpc::Status::OK;
+}
+
+grpc::Status NeuroMemGrpcServiceImpl::GetEmbodimentState(
+    grpc::ServerContext* context,
+    const GetEmbodimentStateRequest* request,
+    GetEmbodimentStateResponse* response) {
+
+    (void)context;
+    (void)request;
+    auto result = service_->getEmbodimentState();
+    response->set_error_code(static_cast<int32_t>(result.errorCode));
+    response->set_error_message(result.errorMessage);
+    response->set_place_id(result.placeId);
+    response->set_battery_pct(result.batteryPercent);
+    response->set_ambient_c(result.ambientTemperatureC);
+    response->set_human_count(result.humanCount);
+    response->set_mode(result.mode);
+    response->set_home_id(result.homeId);
+    response->set_robot_id(result.robotId);
+    response->set_emergency_stop(result.emergencyStop);
+    response->set_stress_proxy(result.stressProxy);
+    response->set_user_id(result.userId);
+    response->set_session_active(result.sessionActive);
+    response->set_session_id(result.sessionId);
+    return grpc::Status::OK;
+}
+
 ErrorCode GrpcServer::start() {
     if (!service_) {
         NM_LOG_ERROR("Cannot start gRPC server: no service set");

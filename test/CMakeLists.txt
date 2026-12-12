@@ -266,6 +266,20 @@ if(GTest_FOUND)
     )
     add_test(NAME unit_rco_platform_enrich COMMAND test_rco_platform_enrich)
 
+    add_executable(test_embodiment_service
+        unit/embodiment_service_test.cpp
+    )
+    target_include_directories(test_embodiment_service PRIVATE
+        ${CMAKE_SOURCE_DIR}/src
+    )
+    target_link_libraries(test_embodiment_service PRIVATE
+        neuromem_adapter
+        neuromem_service_lib
+        GTest::gtest
+        GTest::gtest_main
+    )
+    add_test(NAME unit_embodiment_service COMMAND test_embodiment_service)
+
     add_executable(test_attention_gate_overlay
         unit/attention_gate_overlay_test.cpp
     )

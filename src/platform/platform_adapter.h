@@ -44,6 +44,20 @@ public:
     virtual void reportFault(int32_t code, int32_t severity,
                              const std::string& message) = 0;
 
+    // Live injection from middleware / gRPC (default: unsupported).
+    virtual bool applyEmbodimentState(const EmbodimentState& state) {
+        (void)state;
+        return false;
+    }
+    virtual bool applyEmbodimentStateJson(const std::string& json) {
+        (void)json;
+        return false;
+    }
+    virtual bool beginSession(const TripChainId& sessionId) {
+        (void)sessionId;
+        return false;
+    }
+
     // domain: "robot" | legacy adapter names
     static std::unique_ptr<PlatformAdapter> create(const std::string& name);
 };
@@ -64,6 +78,10 @@ public:
     void startSession(const TripChainId& sessionId);
     void endSession();
 
+    bool applyEmbodimentState(const EmbodimentState& state) override;
+    bool applyEmbodimentStateJson(const std::string& json) override;
+    bool beginSession(const TripChainId& sessionId) override;
+
     // Inject live/sim state (tests, bridge from ROS/middleware).
     void setEmbodimentState(const EmbodimentState& state);
     void setPlatformId(const std::string& robotId);
@@ -75,6 +93,7 @@ public:
 
 private:
     void maybeReloadStateFile() const;
+    bool mergeEmbodimentJsonObject(const std::string& jsonText) const;
 
     Config config_;
     bool initialized_ = false;

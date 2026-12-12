@@ -76,6 +76,14 @@ public:
                             const OnTripEndRequest* request,
                             OnTripEndResponse* response) override;
 
+    grpc::Status UpdateEmbodimentState(grpc::ServerContext* context,
+                                        const UpdateEmbodimentStateRequest* request,
+                                        UpdateEmbodimentStateResponse* response) override;
+
+    grpc::Status GetEmbodimentState(grpc::ServerContext* context,
+                                     const GetEmbodimentStateRequest* request,
+                                     GetEmbodimentStateResponse* response) override;
+
 private:
     std::shared_ptr<class NeuroMemService> service_;
 };

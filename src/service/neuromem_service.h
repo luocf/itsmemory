@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <string>
 
 #include "common/config.h"
@@ -103,6 +104,40 @@ struct TripEndResult {
     float flushTimeMs = 0.0f;
 };
 
+struct EmbodimentStateView {
+    ErrorCode errorCode = ErrorCode::OK;
+    std::string errorMessage;
+    std::string placeId;
+    float batteryPercent = 100.0f;
+    float ambientTemperatureC = 22.0f;
+    int32_t humanCount = 1;
+    std::string mode;
+    std::string homeId;
+    std::string robotId;
+    bool emergencyStop = false;
+    float stressProxy = 0.0f;
+    std::string userId;
+    bool sessionActive = false;
+    std::string sessionId;
+};
+
+struct EmbodimentUpdateRequest {
+    // Empty optional means "leave unchanged".
+    std::optional<std::string> placeId;
+    std::optional<float> batteryPercent;
+    std::optional<float> ambientTemperatureC;
+    std::optional<int32_t> humanCount;
+    std::optional<std::string> mode;
+    std::optional<std::string> homeId;
+    std::optional<std::string> robotId;
+    std::optional<bool> emergencyStop;
+    std::optional<float> stressProxy;
+    std::optional<std::string> userId;
+    std::string stateJson;  // optional merge patch
+    bool startSession = false;
+    std::string sessionId;
+};
+
 // NeuroMem Service - core business logic orchestrator
 // Coordinates all layers and engines to process requests
 class NeuroMemService {
@@ -159,6 +194,10 @@ public:
 
     // Optional embodiment source for RCO field fill-in (robot domain).
     void setPlatformAdapter(std::shared_ptr<PlatformAdapter> adapter);
+
+    // Middleware / ROS bridge: push live embodiment into PlatformAdapter.
+    EmbodimentStateView updateEmbodimentState(const EmbodimentUpdateRequest& req);
+    EmbodimentStateView getEmbodimentState() const;
 
     // Reset circuit breaker to CLOSED state (used by stress tests to
     // isolate test cases from each other's timeout history).
