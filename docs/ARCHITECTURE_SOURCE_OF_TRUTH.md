@@ -10,7 +10,7 @@
 |------|------|------|
 | **战略 / 总览** | [01-NeuroMem-AI-Ultimate-Architecture-Design.md](./01-NeuroMem-AI-Ultimate-Architecture-Design.md) | 设计哲学、认知科学映射、三层四引擎 |
 | **工程蓝图** | [10-Architecture-Blueprint.md](./10-Architecture-Blueprint.md) | C4 拓扑、部署、ADR、目录结构 |
-| **融合演进（必读）** | [16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md) | 与 gbrain 等 Memory OS 思想对齐、架构/时序/流程图、实现分期 |
+| **融合演进（必读）** | [16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md) | Memory OS 思想对齐、**§1.3 理论→模块映射**、P0–P3 状态（v1.1：已落地） |
 | **数据流** | [12-Module-DataFlow-Topology-Reference.md](./12-Module-DataFlow-Topology-Reference.md) | Runtime Dashboard 模块拓扑与边说明 |
 | **模块详设** | [02](./02-Memory-Engram-Lifecycle-Engine-Detail-Design.md) / [04](./04-Context-Aware-Retrieval-Engine-Detail-Design.md) / [06](./06-User-Profile-Engine-Detail-Design.md) 等 | 生命周期、CAR、画像等 |
 | **评测与 E2E** | [E2E_TEST_PLAN.md](./E2E_TEST_PLAN.md)、[14-Benchmark-Testing-Guide.md](./14-Benchmark-Testing-Guide.md) | 数据集、门禁、看板 |
@@ -31,14 +31,28 @@
 - Git **commit**（短 SHA）
 - **数据目录**（`data/benchmarks/` 或 `data/benchmarks/scaled/`）及生成命令
 - 是否 **`--disable-fallback`**（必须为 true 才算服务端原生 E2E）
-- 架构文档版本：**16 号文档** 中标注的「已实现 / P0–P3」阶段
+- 架构文档版本：**16 号文档 v1.1** — **P0–P3 ✅**（可选 LLM Rerank / FaceID 绑定仍为 📋）
+
+---
+
+## 实现基线（2026-12-12）
+
+| 层 | 状态 | 复核入口 |
+|----|------|----------|
+| 认知科学骨架（01） | ✅ 映射到三层四引擎 | [01 §1.2](./01-NeuroMem-AI-Ultimate-Architecture-Design.md) |
+| Memory OS 融合（16） | ✅ P0–P3 | [16 §1.3 / §7](./16-Memory-OS-Fusion-Architecture.md) |
+| 机器人开源对照（18） | ✅ Round0–10 能力面 | [18](./robot/18-OpenSource-Memory-Fusion.md) |
+| 软件量产证据（22） | ✅ release gate + 证据包 | [22](./robot/22-Evidence-and-Acceptance.md) |
+
+**口径：** 「理论可查」= 01/16/18；「有据可依」= 22 + `src/` 锚点。禁止无文档/无代码依据的能力宣称。
 
 ---
 
 ## 外部参考（非本仓库 SoT）
 
 - [gbrain](https://github.com/garrytan/gbrain) — 通用 Agent 记忆大脑（混合检索、自生长图谱、时间线事实）；NeuroMem 吸收其**思想子集**，不复制 Markdown/Git 双写形态。对照说明见 [16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md) 第二章。
+- Mem0 / Graphiti / Letta / 场景图等 — 见 [robot/18-OpenSource-Memory-Fusion.md](./robot/18-OpenSource-Memory-Fusion.md)。
 
 ---
 
-*维护：新增 ADR、CAR/图谱/API 变更时，先改 16 号文档与对应模块详设，再改本索引。*
+*维护：新增 ADR、CAR/图谱/API 变更时，先改 16 号文档与对应模块详设，再改本索引；机器人交付变更同步 22 号证据表。*

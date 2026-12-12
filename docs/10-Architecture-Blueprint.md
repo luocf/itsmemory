@@ -19,14 +19,14 @@
 
 | 组件 | 职责 | 状态 |
 |------|------|------|
-| **Entity Graph Layer** | 实体节点、类型边、多跳 GraphBoost 召回 | 📋 P0 |
-| **Preference Timeline** | `since` / `valid_until` / supersede，对标轨迹查询 | 📋 P2 |
-| **CAR v2** | 四路融合 + RRF + 可选 Rerank | 📋 P1 |
+| **Entity Graph Layer** | 实体节点、类型边、多跳 GraphBoost 召回 | ✅ P0（`src/engine/entity_graph/`） |
+| **Preference Timeline** | `since` / `valid_until` / supersede，对标轨迹查询 | ✅ P2（引擎内）；🔶 独立 Slot Timeline RPC |
+| **CAR v2** | 四路融合 + score-weighted RRF；可选 LLM Rerank | ✅ P1（RRF）；📋 LLM Rerank 默认关 |
 
 ### 0.2 与本文档关系
 
-- **已实现**：下文 §2.2–§2.3 的感知层、工作层、LTM、四引擎、安全总线、存储层。  
-- **规划增量**：仅扩展检索与知识组织，**不**将 Markdown/Git 设为记忆权威源（ADR-F01，见 16 号文档 §9）。
+- **已实现**：下文 §2.2–§2.3 的感知层、工作层、LTM、四引擎、安全总线、存储层，以及上表融合扩展层（P0–P3）。  
+- **原则**：仅扩展检索与知识组织，**不**将 Markdown/Git 设为记忆权威源（ADR-F01，见 16 号文档 §9）。理论映射与状态以 [16 §1.3](./16-Memory-OS-Fusion-Architecture.md) 为准。
 
 ---
 

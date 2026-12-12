@@ -5,20 +5,20 @@
 **所属模块：** 情境感知检索引擎（Context-Aware Retrieval Engine, CAR）  
 **密级：** 内部公开  
 **发布日期：** 2026年2月16日  
-**版本：** v2.1（2026-05-19 更新：融合架构 CAR v2 / 第四路规划，实现见 16 号文档）  
+**版本：** v2.2（2026-12-12：CAR v2 四路 + score-weighted RRF 已落地；状态对齐 16 号文档 v1.1）  
 **关联演进文档：** [16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md)
 
 ---
 
-## 0. CAR 演进路线（架构先行）
+## 0. CAR 演进路线（已实现基线）
 
-| 能力 | 当前（v2.0 已实现） | 目标（CAR v2，分期） |
-|------|---------------------|----------------------|
-| 并行通道 | 指纹 + FTS5/BM25 + FAISS 向量 | + **GraphBoost**（Entity Graph 1–2 hop） |
-| 融合 | 加权 `α·V + β·K + γ·F` + 自适应反馈 | + **RRF**；可选二阶段 Rerank（配置开关） |
-| 延迟预算 | P99 &lt; 50ms | 保持；Rerank 默认关闭（ADR-F03） |
+| 能力 | v2.0 | v2.2（当前） |
+|------|------|--------------|
+| 并行通道 | 指纹 + FTS5/BM25 + FAISS 向量 | ✅ + **GraphBoost**（Entity Graph 1–2 hop） |
+| 融合 | 加权 `α·V + β·K + γ·F` + 自适应反馈 | ✅ + **score-weighted RRF**（`use_rrf_fusion` / `retrieval_mode`） |
+| 延迟预算 | P99 &lt; 50ms | 保持；📋 可选二阶段 LLM Rerank 默认关闭（ADR-F03） |
 
-流程与时序图见 **16 号文档 §4.2、§5.2**。代码实现前以该文档状态图例（✅/🔶/📋）为准。
+流程与时序图见 **16 号文档 §4.2、§5.2**；理论与状态图例以该文档 §1.2 / §1.3 为准。
 
 ---
 

@@ -16,10 +16,11 @@
 
 ### 架构演进与外部 Memory OS 对齐（2026-05）
 
-在保持「EMU 印迹 + 车规合规」主骨架不变的前提下，吸收业界 Memory OS（如 [gbrain](https://github.com/garrytan/gbrain)）的**混合检索、实体图谱、时间线事实、巩固闭环**等思想，形成可落地的融合路线图。图示（C4、时序图、流程图、ADR）与实现分期见：
+在保持「EMU 印迹 + 合规」主骨架不变的前提下，吸收业界 Memory OS（如 [gbrain](https://github.com/garrytan/gbrain)）的**混合检索、实体图谱、时间线事实、巩固闭环**等思想，形成可落地的融合路线图。图示（C4、时序图、流程图、ADR）与实现状态见：
 
-- **[16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md)**（架构先行，代码 P0→P3）
-- **[ARCHITECTURE_SOURCE_OF_TRUTH.md](./ARCHITECTURE_SOURCE_OF_TRUTH.md)**（文档索引）
+- **[16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md)**（v1.1：**P0–P3 已落地**；§1.3 理论→模块→代码锚点）
+- **[ARCHITECTURE_SOURCE_OF_TRUTH.md](./ARCHITECTURE_SOURCE_OF_TRUTH.md)**（文档索引 + 实现基线）
+- 机器人域对照与证据：[robot/18](./robot/18-OpenSource-Memory-Fusion.md)、[robot/22](./robot/22-Evidence-and-Acceptance.md)
 
 ---
 

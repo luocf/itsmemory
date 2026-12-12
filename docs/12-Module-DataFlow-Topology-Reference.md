@@ -11,7 +11,7 @@
 
 ## 第一章 文档概述
 
-> **规划增量（P0）：** Runtime Dashboard 拓扑将新增模块 `entity_graph`（Entity Graph Layer），边：`emu_generator → entity_graph`、`entity_graph → fusion_ranker`。详见 [16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md) §3.2、§6。当前 Dashboard 仍以 20 模块 / 23 边为**已实现**基线。
+> **融合层（✅ P0）：** 运行时已具备 `entity_graph`（Entity Graph Layer），边：`emu_generator → entity_graph`、`entity_graph → fusion_ranker`（GraphBoost）。详见 [16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md) §3.2、§6、§1.3。下文历史「20 模块 / 23 边」拓扑仍描述核心主干；图谱为增强召回通道，不替代 EMU SoR。
 
 ### 1.1 目的
 
