@@ -17,6 +17,7 @@
 | **机器人方向** | [robot/17-Robot-MemStone-Plan.md](./robot/17-Robot-MemStone-Plan.md) | Robot MemStone 规划（R0–R3）、适配层与测试门禁；分支 `feature/robot-memstone` |
 | **开源融合** | [robot/18-OpenSource-Memory-Fusion.md](./robot/18-OpenSource-Memory-Fusion.md) | Mem0/Graphiti/Letta/场景图/KnowRob 等所长映射 |
 | **机器人自动化测试** | [../benchmarks/robot/README.md](../benchmarks/robot/README.md) | automock 平台、数据集、gates、JUnit |
+| **迭代闭环** | [robot/19-Iterative-Dev-Loop.md](./robot/19-Iterative-Dev-Loop.md) | Plan→实现→测试→报告 Round 节奏 |
 
 ---
 

@@ -110,6 +110,15 @@ int main(int argc, char* argv[]) {
     if (const char* modeEnv = std::getenv("NEUROMEM_RETRIEVAL_MODE")) {
         config.carRetrieval.retrievalMode = parseRetrievalMode(modeEnv);
     }
+    if (const char* domainEnv = std::getenv("NEUROMEM_DOMAIN")) {
+        config.domain.name = domainEnv;
+        if (config.domain.name == "robot" && config.domain.attentionMapPath.empty()) {
+            config.domain.attentionMapPath = "config/profiles/robot_task_field_map.json";
+        }
+    }
+    if (const char* attnEnv = std::getenv("NEUROMEM_ATTENTION_MAP")) {
+        config.domain.attentionMapPath = attnEnv;
+    }
 
     NM_LOG_INFO("NeuroMem-AI Ultimate starting...");
     NM_LOG_INFO("  Config: %s", configPath.c_str());

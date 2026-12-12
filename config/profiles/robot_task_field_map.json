@@ -1,0 +1,18 @@
+{
+  "domain": "robot",
+  "version": "0.1",
+  "description": "AttentionGate overrides keyed by cockpit ParsedAction names (after robot action map).",
+  "task_fields": {
+    "NAVIGATION": ["geo_cluster", "time_of_day", "day_of_week", "trip_duration", "speed"],
+    "ITEM_PLACEMENT": ["geo_cluster", "time_of_day", "passengers", "light_level"],
+    "VOICE_COMMAND": ["geo_cluster", "time_of_day", "passengers", "driver_mood", "current_app"],
+    "SYSTEM_ALERT": ["speed", "stress_level", "current_app", "cabin_temperature"],
+    "CLIMATE_ADJUST": ["cabin_temperature", "cabin_humidity", "time_of_day", "geo_cluster"],
+    "MEDIA_CONTROL": ["time_of_day", "passengers", "driver_mood", "current_app"],
+    "UNKNOWN": [
+      "cabin_temperature", "cabin_humidity", "light_level", "geo_cluster",
+      "time_of_day", "day_of_week", "driver_mood", "stress_level", "speed",
+      "passengers", "current_app", "bluetooth", "trip_duration", "poi_nearby"
+    ]
+  }
+}

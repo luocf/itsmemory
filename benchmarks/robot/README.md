@@ -3,6 +3,10 @@
 ## 一键入口
 
 ```bash
+# 推荐：迭代闭环（实现后跑测试+出报告）
+./scripts/run_robot_iteration.sh 1
+./scripts/run_robot_iteration.sh 2 --scale 2 --live
+
 ./scripts/run_robot_tests.sh offline   # 契约 + 数据集 lint + 门禁（默认）
 ./scripts/run_robot_tests.sh live      # 要求 gRPC 服务在线
 ./scripts/run_robot_tests.sh all       # offline，若 :50051 可用再 live

@@ -332,6 +332,13 @@ Config loadConfig(const std::string& filePath) {
     config.userProfile.carPreferenceBoost = getFloat(map, "user_profile",
                                                       "car_preference_boost", 1.2f);
 
+    // [domain]
+    config.domain.name = getString(map, "domain", "name", "cockpit");
+    config.domain.attentionMapPath =
+        getString(map, "domain", "attention_map_path", "");
+    config.domain.actionsProfilePath =
+        getString(map, "domain", "actions_profile_path", "");
+
     return config;
 }
 

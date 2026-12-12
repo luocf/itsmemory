@@ -252,6 +252,19 @@ if(GTest_FOUND)
     )
     add_test(NAME unit_platform_adapter COMMAND test_platform_adapter)
 
+    add_executable(test_attention_gate_overlay
+        unit/attention_gate_overlay_test.cpp
+    )
+    target_include_directories(test_attention_gate_overlay PRIVATE
+        ${CMAKE_SOURCE_DIR}/src
+    )
+    target_link_libraries(test_attention_gate_overlay PRIVATE
+        neuromem_core
+        GTest::gtest
+        GTest::gtest_main
+    )
+    add_test(NAME unit_attention_gate_overlay COMMAND test_attention_gate_overlay)
+
     # Config user_profile section unit tests
     add_executable(test_config_user_profile
         unit/config_user_profile_test.cpp

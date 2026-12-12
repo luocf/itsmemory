@@ -50,10 +50,18 @@ public:
     // Get relevant field names for a task type
     std::vector<std::string> getRelevantFields(ParsedAction action) const;
 
+    // Overlay fields from JSON profile (robot / cockpit domain). Returns true if loaded.
+    bool loadFieldMapOverlay(const std::string& jsonPath);
+
+    // True when an external overlay was applied
+    bool hasExternalOverlay() const { return overlayLoaded_; }
+
 private:
     void initializeFieldMaps();
+    static ParsedAction parseActionName(const std::string& name);
 
     [[maybe_unused]] const Config& config_;
+    bool overlayLoaded_ = false;
 
     // Task → relevant fields mapping
     using FieldSet = std::unordered_set<std::string>;

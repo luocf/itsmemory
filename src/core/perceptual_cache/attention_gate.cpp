@@ -1,11 +1,93 @@
 #include "core/perceptual_cache/attention_gate.h"
 
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
+
 #include "common/logger.h"
+
+#ifndef NEUROMEM_JSON_STUB
+#include <nlohmann/json.hpp>
+#endif
 
 namespace neuromem {
 
 AttentionGate::AttentionGate(const Config& config) : config_(config) {
     initializeFieldMaps();
+    std::string mapPath = config.domain.attentionMapPath;
+    if (const char* envPath = std::getenv("NEUROMEM_ATTENTION_MAP")) {
+        if (envPath[0] != '\0') {
+            mapPath = envPath;
+        }
+    }
+    if (!mapPath.empty()) {
+        if (loadFieldMapOverlay(mapPath)) {
+            NM_LOG_INFO("AttentionGate loaded overlay: %s", mapPath.c_str());
+        } else {
+            NM_LOG_WARN("AttentionGate failed to load overlay: %s", mapPath.c_str());
+        }
+    }
+}
+
+ParsedAction AttentionGate::parseActionName(const std::string& name) {
+    if (name == "CLIMATE_ADJUST") return ParsedAction::CLIMATE_ADJUST;
+    if (name == "MEDIA_CONTROL") return ParsedAction::MEDIA_CONTROL;
+    if (name == "NAVIGATION") return ParsedAction::NAVIGATION;
+    if (name == "SEAT_ADJUST") return ParsedAction::SEAT_ADJUST;
+    if (name == "LIGHTING_ADJUST") return ParsedAction::LIGHTING_ADJUST;
+    if (name == "WINDOW_CONTROL") return ParsedAction::WINDOW_CONTROL;
+    if (name == "BLUETOOTH_EVENT") return ParsedAction::BLUETOOTH_EVENT;
+    if (name == "CHILD_CARE") return ParsedAction::CHILD_CARE;
+    if (name == "VOICE_COMMAND") return ParsedAction::VOICE_COMMAND;
+    if (name == "SYSTEM_ALERT") return ParsedAction::SYSTEM_ALERT;
+    if (name == "ITEM_PLACEMENT") return ParsedAction::ITEM_PLACEMENT;
+    if (name == "TRIP_PLANNING") return ParsedAction::TRIP_PLANNING;
+    return ParsedAction::UNKNOWN;
+}
+
+bool AttentionGate::loadFieldMapOverlay(const std::string& jsonPath) {
+    std::ifstream in(jsonPath);
+    if (!in.is_open()) {
+        return false;
+    }
+    std::stringstream buffer;
+    buffer << in.rdbuf();
+    const std::string content = buffer.str();
+    if (content.empty()) {
+        return false;
+    }
+
+#ifndef NEUROMEM_JSON_STUB
+    try {
+        const auto doc = nlohmann::json::parse(content);
+        if (!doc.contains("task_fields") || !doc["task_fields"].is_object()) {
+            return false;
+        }
+        for (auto it = doc["task_fields"].begin(); it != doc["task_fields"].end(); ++it) {
+            const ParsedAction action = parseActionName(it.key());
+            FieldSet fields;
+            if (it.value().is_array()) {
+                for (const auto& field : it.value()) {
+                    if (field.is_string()) {
+                        fields.insert(field.get<std::string>());
+                    }
+                }
+            }
+            if (!fields.empty()) {
+                taskFieldMap_[action] = std::move(fields);
+            }
+        }
+        overlayLoaded_ = true;
+        return true;
+    } catch (const std::exception& ex) {
+        NM_LOG_WARN("AttentionGate overlay parse error: %s", ex.what());
+        return false;
+    }
+#else
+    (void)content;
+    NM_LOG_WARN("AttentionGate overlay skipped (NEUROMEM_JSON_STUB)");
+    return false;
+#endif
 }
 
 void AttentionGate::initializeFieldMaps() {

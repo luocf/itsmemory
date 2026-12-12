@@ -1,0 +1,65 @@
+# Robot MemStone 迭代闭环（规划 → 实现 → 自动化测试 → 报告）
+
+**分支：** `feature/robot-memstone`  
+**入口脚本：** `scripts/run_robot_iteration.sh`
+
+---
+
+## 1. 固定节奏（每一 Round）
+
+```text
+Plan  →  Implement  →  Expand fixtures  →  Automock offline
+      →  (optional) Live gRPC full  →  Write report  →  Update plan status
+      →  Next Round
+```
+
+| 步骤 | 产出 | 门禁 |
+|------|------|------|
+| Plan | Round 目标写进本文件 §3 + 17 号文档 | 目标可测 |
+| Implement | 代码/配置 PR 切片 | 编译过 |
+| Expand fixtures | `generate_robot_datasets.py` | lint 绿 |
+| Automock offline | `automock_report.json` + `junit.xml` | `passed=true` |
+| Full/live | 有服务时 `--live` | mean_score / emu ratio |
+| Report | `ROUND_REPORT.md` | 归档到 `benchmark_results/robot/rounds/` |
+| Retro | 更新 17/18/19 状态 | 明确下一 Round |
+
+---
+
+## 2. 命令速查
+
+```bash
+# 单轮离线闭环（默认）
+./scripts/run_robot_iteration.sh 1
+
+# 指定 round 号 + 扩量
+./scripts/run_robot_iteration.sh 2 --scale 2
+
+# 含 live（需 neuromem_server 在 50051）
+./scripts/run_robot_iteration.sh 2 --live
+```
+
+---
+
+## 3. Round 看板
+
+| Round | 目标 | 状态 |
+|-------|------|------|
+| **R0** | PlatformAdapter + automock 脚手架 + 7 套基础集 | ✅ |
+| **Round1 (R1-a)** | AttentionGate 外置 task_field_map；动作 profile 贯通；全量报告模板 | ✅ offline（报告 `rounds/round_1/ROUND_REPORT.md`） |
+| **Round2 (R1-b)** | 物体位置 supersede 写入图谱边；live 分数门槛上调 | 📋 |
+| **Round3 (R2-a)** | LOCATED_IN / NEAR 空间边 + spatial_multihop 提分 | 📋 |
+| **Round4** | 访客隐私 TTL + multi_user 强化 | 📋 |
+
+---
+
+## 4. Round1 验收清单
+
+- [x] `config/profiles/robot_task_field_map.json`
+- [x] AttentionGate 可从配置/环境变量加载外置 map
+- [x] automock 输出 Markdown 全量报告
+- [x] `scripts/run_robot_iteration.sh` 闭环
+- [ ] live 全量（环境有服务时）
+
+---
+
+*每完成一轮：把报告路径与分数贴到本表「状态」列。*

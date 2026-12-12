@@ -244,6 +244,13 @@ struct Config {
         bool traceRetrieveMemory = true;
         bool traceProvideFeedback = true;
     } introspection;
+
+    // [domain] — cockpit | robot profile overlays
+    struct Domain {
+        std::string name = "cockpit";  // cockpit | robot
+        std::string attentionMapPath;  // optional JSON for AttentionGate overrides
+        std::string actionsProfilePath;
+    } domain;
 };
 
 } // namespace neuromem
