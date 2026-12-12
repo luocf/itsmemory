@@ -2,7 +2,8 @@
 
 **文档编号：** NM-ROBOT-EVIDENCE-20261212  
 **分支：** `feature/robot-memstone`  
-**原则：** 任何“已完成 / 可量产”表述必须能追溯到：**需求条目 → 设计依据 → 实现位置 → 可复现门禁 → 报告产物**。
+**原则：** 任何“已完成 / 可量产”表述必须能追溯到：**需求条目 → 设计依据 → 实现位置 → 可复现门禁 → 报告产物**。  
+**需求 SoT：** [33-Robot-Memory-PRD.md](./33-Robot-Memory-PRD.md)（统一 **RM-\***；下文旧 REQ/PRD 仍作历史锚点）。
 
 **理论可查（上层依据，禁止凭空）：**
 
@@ -67,6 +68,8 @@ cat benchmarks/benchmark_results/robot/evidence/LATEST/EVIDENCE_MANIFEST.json
 | PRD-7 | FaceID 仅 opaque id | [28](./28-Itsme-FaceID-Adapter.md) | `itsme_adapter` + vendor / `native_ctypes` | `itsme_*` / `rco_no_face_embedding`；`itsme_native_strip_biometrics` |
 | PRD-7b | 开源集不进记忆内核 | [31](./31-Open-Datasets-Survey.md) | `open_datasets_catalog` + `dataset_harness` | `open_datasets_*` / `faceid_dataset_harness_ok` |
 | PRD-7c | 合成 FaceID 管线 | [31](./31-Open-Datasets-Survey.md) / UI FaceID | `generate_faceid_synthetic` + `faceid_pipeline` | `faceid_pipeline_ok` / `eval_platform_faceid_cases` |
+| PRD-8b | 软件实验室就绪 | [32](./32-Software-Lab-Ready.md) | `run_robot_software_ready.sh` | `software_ready_*` / SOFTWARE_READY |
+| PRD-3b | session 一等 / trip 软废弃 | [20](./20-Robot-Only-Architecture.md) | schema + RCO builder | `session_id_public_only` / `trip_chain_id_not_required` |
 | PRD-8 | ROS2 具身桥可封装 | [29](./29-ROS2-NeuroMem-Bridge.md) | `integrations/ros2/neuromem_robot_bridge` | `ros2_bridge_*`；`run_robot_ros_bridge_mock.sh` |
 | PRD-9 | 实验室 live 路径可复现 | [30](./30-Lab-Self-Hosted-Runner.md) | `run_robot_nightly_live.sh`；`run_robot_lab_gate.sh` | `LAB_READY.md`；nightly_live LATEST |
 

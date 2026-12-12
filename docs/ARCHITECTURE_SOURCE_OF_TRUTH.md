@@ -14,6 +14,7 @@
 | **数据流** | [12-Module-DataFlow-Topology-Reference.md](./12-Module-DataFlow-Topology-Reference.md) | Runtime Dashboard 模块拓扑与边说明 |
 | **模块详设** | [02](./02-Memory-Engram-Lifecycle-Engine-Detail-Design.md) / [04](./04-Context-Aware-Retrieval-Engine-Detail-Design.md) / [06](./06-User-Profile-Engine-Detail-Design.md) 等 | 生命周期、CAR、画像等 |
 | **评测与 E2E** | [E2E_TEST_PLAN.md](./E2E_TEST_PLAN.md)、[14-Benchmark-Testing-Guide.md](./14-Benchmark-Testing-Guide.md) | 数据集、门禁、看板 |
+| **机器人记忆 PRD** | [robot/33-Robot-Memory-PRD.md](./robot/33-Robot-Memory-PRD.md) | **需求 SoT（RM-\*）**；旧 REQ/PRD 对照；非目标与开放项 |
 | **机器人方向** | [robot/17-Robot-MemStone-Plan.md](./robot/17-Robot-MemStone-Plan.md) | Robot MemStone 规划（R0–R3）、适配层与测试门禁；分支 `feature/robot-memstone` |
 | **机器人-only 架构** | [robot/20-Robot-Only-Architecture.md](./robot/20-Robot-Only-Architecture.md) | 本分支去座舱化：RCO 一等、Session API、字段映射 |
 | **机器人量产就绪** | [robot/21-Production-Readiness.md](./robot/21-Production-Readiness.md) | prod 配置、ready 探针、发布门禁脚本 |
@@ -27,6 +28,7 @@
 | **ROS2 具身桥** | [robot/29-ROS2-NeuroMem-Bridge.md](./robot/29-ROS2-NeuroMem-Bridge.md) | 真机话题 → UpdateEmbodimentState（含 CI mock） |
 | **实验室 Runner** | [robot/30-Lab-Self-Hosted-Runner.md](./robot/30-Lab-Self-Hosted-Runner.md) | Self-hosted nightly LIVE + colcon / itsme 接线；`run_robot_lab_gate.sh` |
 | **开源数据集调研** | [robot/31-Open-Datasets-Survey.md](./robot/31-Open-Datasets-Survey.md) | FaceID/活体/家居记忆开源集；catalog + harness；合成管线 / 评测台 FaceID 页 |
+| **软件实验室就绪** | [robot/32-Software-Lab-Ready.md](./robot/32-Software-Lab-Ready.md) | 无 Runner 的 SOFTWARE_READY；`trip_chain_id` 软废弃 |
 | **开源融合** | [robot/18-OpenSource-Memory-Fusion.md](./robot/18-OpenSource-Memory-Fusion.md) | Mem0/Graphiti/Letta/场景图/KnowRob 等所长映射 |
 | **机器人自动化测试** | [../benchmarks/robot/README.md](../benchmarks/robot/README.md) | automock 短入口；细节见 25 号文档 |
 | **迭代闭环** | [robot/19-Iterative-Dev-Loop.md](./robot/19-Iterative-Dev-Loop.md) | Plan→实现→测试→报告 Round 节奏 |

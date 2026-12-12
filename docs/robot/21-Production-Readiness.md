@@ -38,7 +38,9 @@
 ## 2. 生产启动
 
 ```bash
-# 软件实验室就绪（OPC 量产节奏）
+# 本机软件就绪（无需 GitHub Runner）
+./scripts/run_robot_software_ready.sh
+# 实验室总门禁
 ./scripts/run_robot_lab_gate.sh
 # 发版证据
 ./scripts/run_robot_release_gate.sh

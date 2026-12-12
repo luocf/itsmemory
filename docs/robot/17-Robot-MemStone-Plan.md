@@ -2,7 +2,7 @@
 
 **文档编号：** NM-ROBOT-PLAN-20260325  
 **分支：** `feature/robot-memstone`  
-**关联：** [16-Memory-OS-Fusion](../16-Memory-OS-Fusion-Architecture.md)、[ARCHITECTURE_SOURCE_OF_TRUTH](../ARCHITECTURE_SOURCE_OF_TRUTH.md)、[E2E_TEST_PLAN](../E2E_TEST_PLAN.md)
+**关联：** [33-Robot-Memory-PRD](./33-Robot-Memory-PRD.md)（**需求 SoT**）、[16-Memory-OS-Fusion](../16-Memory-OS-Fusion-Architecture.md)、[ARCHITECTURE_SOURCE_OF_TRUTH](../ARCHITECTURE_SOURCE_OF_TRUTH.md)、[E2E_TEST_PLAN](../E2E_TEST_PLAN.md)
 
 ---
 
@@ -88,7 +88,7 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 2. ~~`session_id` 双写~~ → emu/conversation/visual（R8）  
 3. ~~量产门禁~~ → `neuromem_robot_prod.conf` + `run_robot_release_gate.sh` + `GetSystemStatus.ready`（R10）  
 4. ~~真机 ROS 节点封装 gRPC bridge~~ → Round17（`integrations/ros2/neuromem_robot_bridge`；CI mock）  
-5. **可选**：废弃 `trip_chain_id` 列  
+5. ~~`trip_chain_id` 软废弃~~ → Round23（对外仅 `session_id`；列暂留，DROP 另立项）  
 6. 发布前固定跑：`./scripts/run_robot_release_gate.sh`（可选 `--live`）  
 7. ~~OPC 评测平台 / Nightly~~ → Round14–16（`:8100` + `run_robot_nightly.sh`）  
 8. ~~itsme FaceID 骨架 / 可插拔~~ → Round16–17（`NEUROMEM_ITSME_BACKEND`）；~~原生 ctypes~~ → Round20  
@@ -97,6 +97,7 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 11. ~~Lab Gate / ROS ws / 发版契约~~ → Round19（`run_robot_lab_gate.sh`；PRD-6…9）  
 12. ~~开源 FaceID/活体/家居数据集调研~~ → Round21（文档 31 + catalog + harness）  
 13. ~~合成 FaceID 管线 + 评测台 FaceID~~ → Round22（`faceid_pipeline`；UI tab；lab 拉取清单）  
-14. **下一步（需实验室账号/真机）**：注册 self-hosted runner；按 `scripts/lab_fetch_faceid_datasets.md` 备 DigiFace/LFW/OULU（勿入库）；厂商 SDK；`colcon build` + `nightly_live` 绿  
+14. ~~软件实验室就绪 + session 软废弃~~ → Round23（`run_robot_software_ready.sh`；文档 32；nightly 含 FaceID）  
+15. **下一步（需实验室账号/真机）**：注册 self-hosted runner；按 `scripts/lab_fetch_faceid_datasets.md` 备 DigiFace/LFW/OULU（勿入库）；厂商 SDK；`colcon build` + `nightly_live` 绿  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

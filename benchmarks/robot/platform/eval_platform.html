@@ -388,6 +388,14 @@
             <strong>Lab Gate</strong>
             <span>软件实验室就绪总门禁 → LAB_READY</span>
           </button>
+          <button class="action" data-mode="software-ready" onclick="startRun(this.dataset.mode)">
+            <strong>Software Ready</strong>
+            <span>无 Runner：precommit + FaceID + ROS mock → SOFTWARE_READY</span>
+          </button>
+          <button class="action" data-mode="faceid-pipeline" onclick="startRun(this.dataset.mode)">
+            <strong>FaceID 管线</strong>
+            <span>合成 opaque face_id → RCO（无真人）</span>
+          </button>
         </div>
       </div>
       <div class="panel">
@@ -602,6 +610,9 @@
       }
       if (ops.lab_gate_latest) {
         pills.push(`<div class="pill">Lab Gate · ${esc((ops.lab_gate_latest.path || "").split("/").slice(-3).join("/"))}</div>`);
+      }
+      if (ops.software_ready_latest) {
+        pills.push(`<div class="pill">Software Ready · ${esc((ops.software_ready_latest.path || "").split("/").slice(-3).join("/"))}</div>`);
       }
       const rounds = ops.rounds || [];
       if (rounds.length) {

@@ -2,7 +2,7 @@
 
 **文档编号：** NM-ROBOT-ONLY-20261212  
 **分支定位：** 本分支**只服务机器人场景**；座舱（cockpit / trip / cabin_*）不再作为一等产品语义。  
-**关联：** [17-Robot-MemStone-Plan](./17-Robot-MemStone-Plan.md)、[18-OpenSource-Memory-Fusion](./18-OpenSource-Memory-Fusion.md)
+**关联：** [33-Robot-Memory-PRD](./33-Robot-Memory-PRD.md)（需求）、[17-Robot-MemStone-Plan](./17-Robot-MemStone-Plan.md)、[18-OpenSource-Memory-Fusion](./18-OpenSource-Memory-Fusion.md)
 
 ---
 
@@ -75,7 +75,7 @@ flowchart TB
 | ID | 新决策 |
 |----|--------|
 | ADR-R02′ | **本分支固定 `domain=robot`**；不再维护 cockpit 双域产品路径 |
-| ADR-R03′ | Session 为对外 API；内部仍可写 `trip_chain_id` 列，直至存储迁移 |
+| ADR-R03′ | Session 为对外 API；`trip_chain_id` **软废弃**（Round23：RCO 不要求/不发射该根字段；存储列可暂留） |
 | ADR-R06 | RCO 为一等输入；座舱 UCO v3 仅作遗留解析兼容，不作为机器人推荐契约 |
 
 ---
@@ -97,8 +97,8 @@ flowchart TB
 | K | 量产配置 + ready 探针 + release gate | ✅ |
 | L | 证据与验收对照（有据可查） | ✅ |
 
-**后续（非本轮阻塞）：** 真机 ROS 节点封装；最终 DROP `trip_chain_id`。  
-量产入口：[21-Production-Readiness](./21-Production-Readiness.md)；证据依据：[22-Evidence-and-Acceptance](./22-Evidence-and-Acceptance.md)。
+**后续（非本轮阻塞）：** 最终 DROP `trip_chain_id` 列（存储迁移专项）。  
+软件实验室：[32-Software-Lab-Ready](./32-Software-Lab-Ready.md)；量产入口：[21-Production-Readiness](./21-Production-Readiness.md)；证据：[22-Evidence-and-Acceptance](./22-Evidence-and-Acceptance.md)。
 
 ---
 

@@ -126,6 +126,10 @@ def stage_contracts() -> Dict[str, Any]:
         "rco_valid": not errors,
         "schema_robot_0_1": payload.get("schema_version") == "robot-0.1",
         "session_id_present": payload.get("session_id") == "session_automock",
+        # Round23 soft-deprecation: public robot-0.1 must not require / emit trip_chain_id.
+        "session_id_public_only": bool(payload.get("session_id")) and "trip_chain_id" not in payload,
+        "trip_chain_id_not_required": "trip_chain_id"
+        not in set((json.loads((ROOT / "schemas" / "robot_uco_v0.json").read_text(encoding="utf-8")).get("required") or [])),
         "place_id_present": (payload.get("spatial") or {}).get("place_id") == "home_entry",
         "home_id_root": payload.get("home_id") == "home_demo",
         "robot_id_root": payload.get("robot_id") == "robot_sim_01",
@@ -396,6 +400,12 @@ def stage_contracts() -> Dict[str, Any]:
         ROOT / "docs" / "robot" / "30-Lab-Self-Hosted-Runner.md"
     ).is_file()
     checks["lab_gate_script"] = (ROOT / "scripts" / "run_robot_lab_gate.sh").is_file()
+    checks["software_ready_script"] = (
+        ROOT / "scripts" / "run_robot_software_ready.sh"
+    ).is_file()
+    checks["software_ready_doc"] = (
+        ROOT / "docs" / "robot" / "32-Software-Lab-Ready.md"
+    ).is_file()
     checks["ros_ws_setup_script"] = (
         ROOT / "scripts" / "setup_neuromem_ros_ws.sh"
     ).is_file()

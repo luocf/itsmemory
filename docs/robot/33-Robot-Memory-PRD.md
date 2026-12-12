@@ -1,0 +1,226 @@
+# Robot Memory OS — 产品需求说明（PRD）
+
+**文档编号：** NM-ROBOT-PRD-20261212  
+**产品名：** Robot MemStone（NeuroMem → 家用/服务机器人记忆 OS）  
+**分支：** `feature/robot-memstone`  
+**状态：** 软件交付就绪（实验室真机/外置人脸集仍开放）  
+**关联：** [20 架构](./20-Robot-Only-Architecture.md) · [22 证据](./22-Evidence-and-Acceptance.md) · [23 控制权](./23-Memory-Control-and-Agent-Harness.md) · [32 软件就绪](./32-Software-Lab-Ready.md)
+
+> **本文是机器人记忆系统的需求 Source of Truth。**  
+> 旧表里混用的 `REQ-*` / `PRD-*` 在此统一为 **RM-***（Robot Memory）。验收仍以 automock / release / software_ready 门禁为准。
+
+---
+
+## 0. 一句话
+
+让家用/服务机器人在 **Session 生命周期**内，对 **人、空间、偏好、任务情景** 形成可召回、可遗忘、可审计的记忆；记忆只输出建议，**不直接驱动运动**。
+
+---
+
+## 1. 问题与目标
+
+### 1.1 要解决什么
+
+| 痛点 | 记忆 OS 应对 |
+|------|----------------|
+| 对话 Agent 每次从零开始 | 跨轮 / 跨 Session 召回偏好与事实 |
+| 「东西在哪」不可靠 | 空间事实 + supersede + 视觉摘要 |
+| 多用户（主人/访客）串数据 | home / robot / role 租户隔离 + guest TTL |
+| 人脸进记忆导致合规风险 | FaceID 只存 opaque id，向量留在 itsme |
+| 记忆误驱动关节/导航 | ADR-R01：记忆≠motion |
+| 一人公司难回归 | automock / OPC / Eval UI / lab gates |
+
+### 1.2 成功标准（产品）
+
+1. 主人偏好：记一次，隔 Session 仍能按称谓/face_id 召回。  
+2. 物体位置：更新后旧位置被 supersede，召回命中新位置。  
+3. 访客：默认隔离；TTL 到期可清除且有审计。  
+4. 安全：任意记忆路径不输出可执行 motion 指令。  
+5. 工程：本机 `./scripts/run_robot_software_ready.sh` 绿即可声称「软件就绪」。
+
+### 1.3 非目标（本 PRD 明确不做）
+
+| 非目标 | 说明 |
+|--------|------|
+| 稠密 3D 场景图 / SLAM SoR | 可用外部场景图，不进记忆内核 |
+| 座舱 LoCoMo 作主门禁 | 本分支 robot-only |
+| 记忆层路径规划 / 关节控制 | Planner + 安全层负责 |
+| NeuroMem 内做人脸识别训练 | itsme / 厂商 SDK |
+| 把人脸原图 / embedding 写入 LTM | 硬禁止 |
+| 最终 DROP `trip_chain_id` 列 | 软废弃已做；物理删列另立项 |
+| 硬件认证 / 产线烧录 | 另立项目 |
+
+---
+
+## 2. 角色与边界
+
+| 角色 | 职责 |
+|------|------|
+| **对话 Agent / 业务编排** | 决定「记不记、问不问」（`remember` / `recall`） |
+| **NeuroMem OS** | 怎么编码、检索、巩固、遗忘、审计 |
+| **itsme / FaceID 引擎** | 识别人脸 → opaque `face_id` |
+| **ROS / 中间件** | 具身状态 → `UpdateEmbodimentState` |
+| **Planner / 安全层** | 把记忆建议变成（或拒绝）动作 |
+
+```
+Robot App / Agent
+    │ RCO robot-0.1
+    ▼
+gRPC: ProcessContext / RetrieveMemory / OnSession* / UpdateEmbodimentState
+    ▼
+Validator → AttentionGate → EMU/CAR/Graph/Profile/Skill
+    ▲
+itsme (opaque id only)     ROS bridge (pose/battery/mode…)
+```
+
+---
+
+## 3. 需求总表（RM）
+
+优先级：**P0** 必须绿才可称软件量产；**P1** 量产节奏强烈建议；**P2** 实验室/增强；**P3** 远期。
+
+### 3.1 契约与生命周期
+
+| ID | 需求 | 细节 | P | 状态 | 验收锚点 |
+|----|------|------|---|------|----------|
+| **RM-C01** | RCO `robot-0.1` 一等输入 | `ProcessContext` 直接吃 RCO；无 cabin/vehicle shim | P0 | ✅ | `schema_robot_0_1` / `no_cabin_shim` |
+| **RM-C02** | Session / Mission 生命周期 | `OnSessionStart` / `OnSessionEnd`；对外字段 `session_id` | P0 | ✅ | `session_id_present` |
+| **RM-C03** | `trip_chain_id` 软废弃 | 客户端勿传；RCO 不要求该根字段；存储可双写 | P0 | ✅ | `session_id_public_only` / `trip_chain_id_not_required` |
+| **RM-C04** | 机器人动作本体 | `robot_actions.json` → 内部 ParsedAction | P0 | ✅ | `action_profile_loaded` |
+| **RM-C05** | 家居注意力字段 | `place_id` / `battery_pct` / `human_count` 等 | P0 | ✅ | `place_id_present` + AttentionGate overlay |
+
+### 3.2 记忆内容（记什么）
+
+| ID | 需求 | 细节 | P | 状态 | 验收锚点 |
+|----|------|------|---|------|----------|
+| **RM-M01** | 空间事实 | 物体位置、`LOCATED_IN`、可 supersede | P0 | ✅ | `visual_object_locate` 等 fixture / live |
+| **RM-M02** | 交互偏好 | 灯光/语言等；timeline + SUPERSEDES | P0 | ✅ | preference / agent scenarios |
+| **RM-M03** | 任务情景 | 绑定 `session_id` 的对话/事件 | P0 | ✅ | session_continuity |
+| **RM-M04** | 视觉事件摘要 | scene_objects → VMU；非原图 | P0 | ✅ | `visual_scene_objects_mapped` |
+| **RM-M05** | 技能/程序提示 | SkillStore；成功可强化 | P1 | ✅ | skill_hint_reuse |
+| **RM-M06** | 关系与归属 | `OWNED_BY`、多用户角色 | P0 | ✅ | tenant + graph |
+| **RM-M07** | 工作上下文 | Working Memory / Perceptual Cache | P0 | ✅ | 内核路径（16 §1.3） |
+| **RM-M08** | 显式不记 | `persist_memory=false` 只路由不落库 | P0 | ✅ | Agent harness / `persist_memory_field` |
+
+### 3.3 控制权与安全
+
+| ID | 需求 | 细节 | P | 状态 | 验收锚点 |
+|----|------|------|---|------|----------|
+| **RM-S01** | 记忆不驱动 motion | 建议经 Planner；`memory_emits_motion=false` | P0 | ✅ | `safety_no_motion` |
+| **RM-S02** | Agent 控记/召回 | remember / recall=never\|always\|if_needed | P0 | ✅ | `dialogue_agent` scenarios |
+| **RM-S03** | 多租户隔离 | `home_id` / `robot_id` / role；host 可跨机共享策略 | P0 | ✅ | `tenant_*` |
+| **RM-S04** | Guest TTL | prod 默认 72h；可清除 + 审计 | P0 | ✅ | `prod_guest_ttl_72` / guest_ttl |
+| **RM-S05** | 合规审计 | SESSION_* / ERASURE / TTL_PURGE / PORTABILITY / EMBODIMENT | P0 | ✅ | audit lifecycle |
+| **RM-S06** | 禁止生物特征入 LTM | 无 embedding / 原图 / reid | P0 | ✅ | `rco_no_face_embedding` / strip |
+
+### 3.4 具身与身份
+
+| ID | 需求 | 细节 | P | 状态 | 验收锚点 |
+|----|------|------|---|------|----------|
+| **RM-E01** | 具身状态可注入 | 文件热加载 + gRPC Update/GetEmbodimentState | P0 | ✅ | `grpc_*` / C++ embodiment test |
+| **RM-E02** | ROS2 桥接骨架 | 话题→gRPC；CI mock 无 rclpy 可跑 | P1 | ✅ | `ros2_bridge_*` |
+| **RM-E03** | FaceID opaque 绑定 | itsme → `face_id` + display_name；可插拔 backend | P0 | ✅ | `itsme_*` / agent 08 |
+| **RM-E04** | 原生 itsme ctypes | libitsme → 仅 opaque 卡 | P1 | ✅ | `native_ctypes` / strip |
+| **RM-E05** | 开源集评测路径 | catalog + harness；原图不入库 | P1 | ✅ | 文档 31 + harness |
+| **RM-E06** | 合成 FaceID 管线 | CI 无真人 BMP → RCO patches | P0 | ✅ | `faceid_pipeline_ok` |
+| **RM-E07** | 真机 colcon / 厂商 SDK | 实验室替换 mock | P2 | 🔶 | 文档 30；人工 |
+| **RM-E08** | 外置 LFW/DigiFace/OULU | 本机目录探测 | P2 | 🔶 | `FACEID_DATASET_ROOT` |
+
+### 3.5 工程与量产门禁
+
+| ID | 需求 | 细节 | P | 状态 | 验收锚点 |
+|----|------|------|---|------|----------|
+| **RM-Q01** | Offline automock | generate + 契约 + lint + Agent + HIL | P0 | ✅ | `run_automock --offline-only` |
+| **RM-Q02** | 提交前门禁 | precommit + C++ smoke | P0 | ✅ | `run_robot_precommit_gate.sh` |
+| **RM-Q03** | 发布门禁 + 证据包 | release gate → `evidence/LATEST` | P0 | ✅ | `run_robot_release_gate.sh` |
+| **RM-Q04** | 量产配置 / ready | `neuromem_robot_prod.conf`；`SystemStatus.ready` | P0 | ✅ | `prod_conf_*` |
+| **RM-Q05** | OPC 自愈评测 | 发现→分类→安全自愈→再测 | P1 | ✅ | `eval_autopilot` |
+| **RM-Q06** | 浏览器评测台 | `:8100` 用例下钻 / FaceID 页 | P1 | ✅ | 文档 27 |
+| **RM-Q07** | Sim HIL | 无 ROS 的具身+Session+Agent 时间线 | P1 | ✅ | `sim_hil` ×4 |
+| **RM-Q08** | Nightly | OPC + offline + 可选 live；含 FaceID 报告 | P1 | ✅ | `run_robot_nightly.sh` |
+| **RM-Q09** | 软件实验室就绪 | 无 Runner 一键 SOFTWARE_READY | P0 | ✅ | `run_robot_software_ready.sh` |
+| **RM-Q10** | Lab Gate | 实验室资产总门禁 LAB_READY | P1 | ✅ | `run_robot_lab_gate.sh` |
+| **RM-Q11** | Self-hosted nightly live | runner + `ROBOT_NIGHTLY_LIVE` | P2 | 🔶 | 文档 30；人工 |
+| **RM-Q12** | Live E2E 全绿常驻 | `:50051` mean/gates | P2 | 🔶 | 需服务进程 |
+
+---
+
+## 4. 用户故事（验收口径）
+
+| 故事 | 验收要点 |
+|------|----------|
+| 主人说「客厅灯暗一点」并绑定配偶 face_id | 写入偏好；再问「小丽对灯光…」召回含「暗」；payload 无 embedding |
+| 看到钥匙在玄关托盘，后移到厨房 | 第二次 supersede；「钥匙在哪」命中新位置 |
+| 访客进家 | guest scope 隔离；TTL 后可清除且有审计事件 |
+| Agent 选择不记 | `persist_memory=false`；后续召回不出现该事实 |
+| 中间件推送电量/房间 | `UpdateEmbodimentState` 后 RCO 缺省字段被补全 |
+| 实验室无外网 | 合成 FaceID 管线 + software_ready 仍绿 |
+
+---
+
+## 5. 架构对照（实现是否在正确层）
+
+| 能力 | 应在层 | 当前实现判断 |
+|------|--------|----------------|
+| 记/不记、召回策略 | Agent | ✅ `dialogue_agent` + RCO `persist_memory` |
+| 编码 / 检索 / 巩固 | OS 内核 | ✅ EMU/CAR/Graph/Skill（复用，未重写） |
+| 域语义（家居字段） | 边界 Adapter + profile | ✅ RobotAdapter + field map + actions |
+| Face 生物特征 | itsme 进程外 | ✅ adapter 硬剥离；native ctypes 仅 opaque |
+| 运动 | Planner 外 | ✅ safety 契约；记忆无 motion |
+| 具身传感 | 中间件 / ROS → gRPC | ✅ 软件桥；真机驱动 🔶 |
+
+**架构风险（已知、可接受窗口）：**
+
+1. 存储列仍名 `trip_chain_id`（对外已软废弃）— 物理迁移未做。  
+2. `visualPerception.cabinObjects` 内部复用名 — 边界已映射 `scene_objects`。  
+3. Face 真识别精度依赖外置数据集 / 厂商 SDK — CI 只用合成与 opaque 协议。
+
+---
+
+## 6. 验收门禁映射
+
+| 声称 | 必须命令 | 关键 RM |
+|------|----------|---------|
+| 提交不回退 | `./scripts/run_robot_precommit_gate.sh` | Q01–Q02 |
+| 软件实验室就绪 | `./scripts/run_robot_software_ready.sh` | Q09 + C/M/S/E 之 P0 |
+| 发版证据 | `./scripts/run_robot_release_gate.sh` | Q03–Q04 |
+| 实验室软件总检 | `./scripts/run_robot_lab_gate.sh` | Q10 |
+| 真机 live | self-hosted + `run_robot_nightly_live.sh` | Q11–Q12 |
+
+旧 ID 对照（便于读历史文档）：
+
+| 旧 | 新 |
+|----|----|
+| REQ-1…6 | RM-C01…C05 + S01 + S03 |
+| PRD-1 | RM-E01 |
+| PRD-2 | RM-Q04 |
+| PRD-3 / 3b | RM-C02 / C03 |
+| PRD-4 | RM-S02 |
+| PRD-5 | RM-Q07 |
+| PRD-6 | RM-Q05/Q06 |
+| PRD-7 / 7b / 7c | RM-E03…E06 / S06 |
+| PRD-8 / 8b | RM-E02 / Q09 |
+| PRD-9 | RM-Q11 |
+
+---
+
+## 7. 开放项（PRD backlog）
+
+| 项 | 优先级 | 依赖 |
+|----|--------|------|
+| Self-hosted runner + nightly live 常绿 | P2 | 实验室账号 |
+| DigiFace/LFW/OULU 本地探测进回归报表 | P2 | 许可下载 |
+| 厂商 itsme SDK 替换 example | P2 | 厂商交付 |
+| colcon 真机包 | P2 | ROS2 主机 |
+| 存储层 DROP `trip_chain_id` | P3 | 迁移窗口 |
+| 公平性 / 活体协议抽样自动化 | P3 | 数据集 |
+
+---
+
+## 8. 修订记录
+
+| 日期 | 变更 |
+|------|------|
+| 2026-12-12 | 初版：自 17/20/22/23/28–32 重梳为统一 RM-* PRD |
+
+*维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

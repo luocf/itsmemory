@@ -24,6 +24,9 @@ echo "[robot-nightly] OPC autopilot offline (detect→heal→retest)" | tee -a "
 bash "${ROOT}/scripts/run_robot_opc_autopilot.sh" offline --max-attempts=2 \
   2>&1 | tee -a "${LOG}" || true
 
+echo "[robot-nightly] FaceID synthetic pipeline (opaque ids)" | tee -a "${LOG}"
+bash "${ROOT}/scripts/run_robot_faceid_pipeline.sh" 2>&1 | tee -a "${LOG}" || true
+
 echo "[robot-nightly] offline automock (authoritative report)" | tee -a "${LOG}"
 "${PYTHON}" benchmarks/robot/automock/run_automock.py --offline-only --scale 1 \
   2>&1 | tee -a "${LOG}"
@@ -77,6 +80,8 @@ cp -f benchmarks/benchmark_results/robot/opc_autopilot/LATEST.json \
   "${OUT_DIR}/opc_LATEST.json" 2>/dev/null || true
 cp -f benchmarks/benchmark_results/robot/opc_autopilot/LATEST_SUMMARY.md \
   "${OUT_DIR}/opc_LATEST_SUMMARY.md" 2>/dev/null || true
+cp -f benchmarks/benchmark_results/robot/faceid_pipeline_report.json \
+  "${OUT_DIR}/faceid_pipeline_report.json" 2>/dev/null || true
 
 LIVE_OK="${LIVE_OK}" LIVE_NOTE="${LIVE_NOTE}" OUT_DIR="${OUT_DIR}" SUMMARY="${SUMMARY}" \
 STAMP="${STAMP}" python3 - <<'PY' | tee -a "${LOG}"
@@ -116,6 +121,8 @@ lines = [
     f"- **opc_findings:** `{findings}`",
     f"- **live_attempted:** `{os.environ.get('LIVE_OK')}` ({os.environ.get('LIVE_NOTE')})",
     f"- **live_mean_score:** `{mean}`",
+    f"- **faceid_pipeline_ok:** `{(stages.get('contracts') or {}).get('checks', {}).get('faceid_pipeline_ok')}`",
+    f"- **session_id_public_only:** `{(stages.get('contracts') or {}).get('checks', {}).get('session_id_public_only')}`",
     "",
     "## Stages",
 ]

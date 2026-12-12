@@ -67,6 +67,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 | **Round19** | Lab Gate 总门禁 + ROS ws 脚本 + 发版契约扩容 | ✅ `run_robot_lab_gate.sh`；`setup_neuromem_ros_ws.sh`；PRD-6…9 |
 | **Round21** | 开源数据集调研 + FaceID harness | ✅ 文档 31；`open_datasets_catalog.json`；`dataset_harness` / probe 脚本 |
 | **Round22** | 合成 FaceID 管线 + 评测台 FaceID 页 | ✅ `generate_faceid_synthetic`；`faceid_pipeline`；UI `faceid` tab |
+| **Round23** | 软件实验室就绪 + trip_chain 软废弃 | ✅ `run_robot_software_ready.sh`；文档 32；`session_id_public_only` |
 
 ---
 

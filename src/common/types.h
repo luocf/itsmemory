@@ -26,7 +26,8 @@ using SkillId = std::string;
 using UserId = std::string;
 using UserIdHash = std::string;
 using TripChainId = std::string;
-// Robot-first public name; storage/RPC may still say trip_chain_id.
+// Robot-first public name is SessionId. trip_chain_id is soft-deprecated
+// (storage dual-write window); public robot-0.1 RCO must use session_id only.
 using SessionId = TripChainId;
 using Fingerprint = std::string;
 
