@@ -12,6 +12,7 @@
 | Memory OS 工程 | [16 §1.3](../16-Memory-OS-Fusion-Architecture.md) | 理论概念 ↔ 模块 ↔ `src/` 锚点 ↔ ✅/🔶/📋 |
 | 开源对照 | [18](./18-OpenSource-Memory-Fusion.md) | Mem0/Graphiti/Letta/场景图等吸收边界 |
 | 控制权 / 分层 | [23](./23-Memory-Control-and-Agent-Harness.md) | 记什么、短中长期、Agent vs OS 谁控记/召回 |
+| 测试平台用法 | [25](./25-Automock-Platform-User-Guide.md) | 如何跑 automock / Sim HIL / 读报告 |
 | 本表 | 下文 §2–§5 | 机器人交付是否「有据可依」 |
 
 ---

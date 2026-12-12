@@ -1,5 +1,7 @@
 # Robot MemStone 自动化测试平台
 
+> **完整使用说明（推荐先读）：** [`docs/robot/25-Automock-Platform-User-Guide.md`](../../docs/robot/25-Automock-Platform-User-Guide.md)
+
 ## 一键入口
 
 ```bash
