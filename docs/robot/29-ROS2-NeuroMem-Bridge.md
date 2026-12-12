@@ -1,0 +1,69 @@
+# ROS 2 ↔ NeuroMem 具身桥（真机封装）
+
+**文档编号：** NM-ROBOT-ROS2-BRIDGE-20261212  
+**分支：** `feature/robot-memstone`  
+**关联：** [21 量产就绪](./21-Production-Readiness.md)、[24 Sim HIL](./24-Sim-HIL-Integration.md)
+
+---
+
+## 1. 目标
+
+把中间件 / 真机 ROS 2 话题映射到已有 gRPC：
+
+`UpdateEmbodimentState` ← `scripts/robot_grpc_state_bridge.py` 同源路径
+
+记忆层仍不驱动 motion（ADR-R01）。
+
+---
+
+## 2. 布局
+
+| 路径 | 角色 |
+|------|------|
+| `integrations/ros2/neuromem_robot_bridge/neuromem_bridge_node.py` | 节点 + mock loop |
+| `integrations/ros2/neuromem_robot_bridge/package.xml` | ament 元数据（可选 colcon） |
+| `scripts/run_robot_ros_bridge_mock.sh` | CI mock（无 rclpy） |
+
+默认话题：
+
+| 逻辑 | Topic |
+|------|-------|
+| place | `/neuromem/place_id` (`std_msgs/String`) |
+| battery | `/neuromem/battery_pct` (`Float32`) |
+| mode | `/neuromem/mode` (`String`) |
+| estop | `/neuromem/emergency_stop` (`Bool`) |
+| humans | `/neuromem/human_count` (`Int32`) |
+
+---
+
+## 3. 用法
+
+```bash
+# CI / 无 ROS：映射冒烟（默认 dry-run）
+./scripts/run_robot_ros_bridge_mock.sh
+
+# 有 neuromem_server：mock 时间线但真实 gRPC
+python3 integrations/ros2/neuromem_robot_bridge/neuromem_bridge_node.py --mock-live
+
+# 真机（需 rclpy）
+python3 integrations/ros2/neuromem_robot_bridge/neuromem_bridge_node.py \
+  --endpoint 127.0.0.1:50051 --hz 2
+```
+
+---
+
+## 4. 验收
+
+- automock 契约：`ros2_bridge_node` / `ros2_bridge_mock_script` / `ros2_bridge_doc`
+- `./scripts/run_robot_ros_bridge_mock.sh` 退出 0
+- 自托管 nightly live 会顺带跑 mock 冒烟
+
+---
+
+## 5. 非目标
+
+- 不发布 `/cmd_vel` 或任何执行器话题  
+- 不在本仓库 vendoring 完整 ROS distro  
+- 稠密 SLAM / 点云不进 NeuroMem  
+
+*维护：增话题时同步 TOPIC_MAP、本文 §2 与 mock loop。*

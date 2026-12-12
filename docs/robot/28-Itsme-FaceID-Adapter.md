@@ -13,26 +13,33 @@
 | **itsme** | 人脸识别、特征库、PersonaCard | — |
 | **NeuroMem** | 只存 opaque `face_id` + 可选 `display_name` / relationship | **人脸向量 / 图片 / embedding** |
 
-记忆侧用 `face_id` 做人物绑定与召回过滤；生物特征永不入 `data_dir`。
-
 ---
 
-## 2. 适配器
+## 2. 适配器与可插拔后端
 
 实现：`benchmarks/robot/itsme_adapter.py`
 
 ```python
-from itsme_adapter import PersonaCard, persona_to_rco_user_patch, mock_itsme_recognize
+from itsme_adapter import recognize_persons, persona_to_rco_user_patch, load_itsme_backend
 
-cards = mock_itsme_recognize(scene_hint="小丽")
+cards = recognize_persons(scene_hint="小丽")
 patch = persona_to_rco_user_patch(cards[0])
-# → user.face_id / user.passenger_details（无 embedding）
 ```
 
-真机替换：`mock_itsme_recognize` → itsme SDK，**返回同一 `PersonaCard` 形状**。
+环境变量：
 
-RCO 贯通：`rco_builder.build_rco(..., face_id=..., passenger_details=...)`  
-Agent 剧本：`agent_scenarios/08_faceid_itsme_binding.json`
+```bash
+# 默认 mock
+export NEUROMEM_ITSME_BACKEND=mock
+
+# 生产：指向工厂函数，返回带 recognize() 的对象
+export NEUROMEM_ITSME_BACKEND=module:my_company.itsme_plugin:create_backend
+```
+
+工厂必须产出 `PersonaCard` 列表；`recognize_persons` 会再跑 `assert_no_embeddings`。
+
+RCO：`rco_builder.build_rco(..., face_id=..., passenger_details=...)`  
+剧本：`agent_scenarios/08_faceid_itsme_binding.json`
 
 ---
 
@@ -40,11 +47,8 @@ Agent 剧本：`agent_scenarios/08_faceid_itsme_binding.json`
 
 ```bash
 ./scripts/run_robot_precommit_gate.sh
-# automock contracts: itsme_adapter_module / faceid_scenario_present
-# Agent harness 含 faceid_itsme_binding
+# contracts: itsme_* / faceid_* / rco_face_id_opaque / rco_no_face_embedding
 ```
-
-Live（可选）：跑 `08` 场景，断言偏好召回含「暗」，且 payload 经 `assert_no_embeddings`。
 
 ---
 
@@ -52,6 +56,5 @@ Live（可选）：跑 `08` 场景，断言偏好召回含「暗」，且 payloa
 
 - 不在 NeuroMem 内做人脸检测/训练  
 - 不把 itsme 进程嵌进 `neuromem_server`  
-- 不做座舱乘客座位图的完整 FaceID 图数据库（可选后续）
 
-*维护：SDK 字段变更时只改 adapter，不改记忆内核 schema。*
+*维护：SDK 变更只改 backend 插件，不改记忆内核。*
