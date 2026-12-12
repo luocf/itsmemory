@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Repo-local hook: block commits that fail robot offline regression gate.
+set -euo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+exec "$ROOT/scripts/run_robot_precommit_gate.sh"
