@@ -207,7 +207,12 @@ def stage_contracts() -> Dict[str, Any]:
     ).is_file()
     checks["dialogue_agent_module"] = (AUTO / "dialogue_agent.py").is_file()
     agent_scenarios = list((AUTO / "agent_scenarios").glob("*.json"))
-    checks["agent_scenarios_present"] = len(agent_scenarios) >= 3
+    checks["agent_scenarios_present"] = len(agent_scenarios) >= 9
+    checks["robot_memory_prd_doc"] = (
+        ROOT / "docs" / "robot" / "33-Robot-Memory-PRD.md"
+    ).is_file()
+    checks["prd_story_coverage_catalog"] = (AUTO / "prd_story_coverage.json").is_file()
+    checks["rm_acceptance_module"] = (AUTO / "rm_acceptance.py").is_file()
     checks["sim_hil_module"] = (AUTO / "sim_hil.py").is_file()
     checks["sim_hil_missions_present"] = len(list((AUTO / "sim_hil_missions").glob("*.json"))) >= 1
     checks["sim_hil_doc"] = (ROOT / "docs" / "robot" / "24-Sim-HIL-Integration.md").is_file()
@@ -437,6 +442,23 @@ def stage_contracts() -> Dict[str, Any]:
     )
     checks["persist_memory_field"] = persist_rco.get("persist_memory") is False
     checks["memory_persist_nested"] = (persist_rco.get("memory") or {}).get("persist") is False
+
+    # Round24: PRD user-story coverage + RM acceptance matrix
+    try:
+        from rm_acceptance import build_matrix, render_markdown  # noqa: WPS433
+
+        matrix = build_matrix(checks)
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        (OUT_DIR / "RM_ACCEPTANCE.md").write_text(
+            render_markdown(matrix), encoding="utf-8"
+        )
+        checks["prd_story_coverage_ok"] = bool(matrix.get("stories", {}).get("ok"))
+        checks["rm_acceptance_ok"] = bool(matrix.get("ok")) and not matrix.get("p0_gaps")
+        checks["rm_acceptance_report"] = (OUT_DIR / "RM_ACCEPTANCE.md").is_file()
+    except Exception:
+        checks["prd_story_coverage_ok"] = False
+        checks["rm_acceptance_ok"] = False
+        checks["rm_acceptance_report"] = False
 
     return {"passed": all(checks.values()), "checks": checks, "rco_errors": errors}
 

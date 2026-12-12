@@ -222,5 +222,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 日期 | 变更 |
 |------|------|
 | 2026-12-12 | 初版：自 17/20/22/23/28–32 重梳为统一 RM-* PRD |
+| 2026-12-12 | Round24：用户故事 → Agent 09/10；`RM_ACCEPTANCE.md` 进发版证据包 |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

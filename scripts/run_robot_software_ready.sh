@@ -58,6 +58,9 @@ required = [
     "faceid_pipeline_ok",
     "faceid_dataset_harness_ok",
     "open_datasets_catalog_ok",
+    "robot_memory_prd_doc",
+    "prd_story_coverage_ok",
+    "rm_acceptance_ok",
     "ros2_bridge_mock_ok",
     "eval_platform_faceid_cases",
 ]

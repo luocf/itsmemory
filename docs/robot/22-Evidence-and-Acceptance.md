@@ -45,7 +45,9 @@ cat benchmarks/benchmark_results/robot/evidence/LATEST/EVIDENCE_MANIFEST.json
 | `EVIDENCE_MANIFEST.json` | git SHA、时间、门禁结果、契约检查摘要 |
 | `automock_report.json` | offline 契约 + lint 原始报告 |
 | `junit.xml` | CI/归档用 JUnit |
-| `ACCEPTANCE.md` | 本轮需求×证据对照表快照 |
+| `ACCEPTANCE.md` | 本轮需求×证据对照表快照（历史 REQ/PRD） |
+| `PRD.md` | 机器人记忆 PRD（RM-\* SoT）快照 |
+| `RM_ACCEPTANCE.md` | RM × 契约门禁 + 用户故事覆盖矩阵 |
 
 ---
 

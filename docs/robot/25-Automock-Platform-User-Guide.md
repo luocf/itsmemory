@@ -46,7 +46,7 @@
 成功时你会看到类似：
 
 ```text
-[precommit-gate] OK datasets=13 events=45 queries=43 agent_scenarios=7
+[precommit-gate] OK datasets=13 events=45 queries=43 agent_scenarios=10
 [precommit-gate] passed
 ```
 

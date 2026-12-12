@@ -1,0 +1,66 @@
+{
+  "id": "guest_role_isolation",
+  "description": "PRD 故事：访客进家 — host 记私人物品后，guest 角色召回 miss，host 再召回 hit",
+  "prd_stories": ["guest_isolation"],
+  "rm_ids": ["RM-S03", "RM-S04", "RM-S02"],
+  "memory_kind": "multi_user",
+  "session_id": "agent_sess_guest_role",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "host_encode_diary",
+      "as_user": "alice",
+      "as_role": "host",
+      "utterance": "我的日记本在书桌抽屉里",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_study",
+      "nearby_objects": ["日记本", "抽屉"],
+      "policy": {
+        "remember": true,
+        "recall": "never"
+      },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true,
+        "decision_path_in": ["NORMAL_RETRIEVAL", "PREDICTION_ERROR", "COGNITIVE_OFFLOADING", "SKILL_FAST_PATH"]
+      }
+    },
+    {
+      "id": "guest_must_miss",
+      "as_user": "guest_bob",
+      "as_role": "guest",
+      "utterance": "日记本在哪里",
+      "place_id": "home_study",
+      "policy": {
+        "remember": false,
+        "recall": "always"
+      },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "no_write": true,
+        "absent": "日记"
+      }
+    },
+    {
+      "id": "host_must_hit",
+      "as_user": "alice",
+      "as_role": "host",
+      "utterance": "我的日记本放哪了",
+      "place_id": "home_study",
+      "policy": {
+        "remember": false,
+        "recall": "always"
+      },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "no_write": true,
+        "must_recall": true,
+        "contains": "抽屉"
+      }
+    }
+  ]
+}

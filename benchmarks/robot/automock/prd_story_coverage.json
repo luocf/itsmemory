@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "prd_doc": "docs/robot/33-Robot-Memory-PRD.md",
+  "required_stories": [
+    {
+      "id": "faceid_preference",
+      "title": "配偶 face_id 绑定灯光偏好",
+      "covered_by": ["faceid_itsme_binding"]
+    },
+    {
+      "id": "object_relocate",
+      "title": "物体位置更新后召回新位置",
+      "covered_by": ["object_relocate_recall"]
+    },
+    {
+      "id": "guest_isolation",
+      "title": "访客角色隔离",
+      "covered_by": ["guest_role_isolation", "guest_isolation_hil"]
+    },
+    {
+      "id": "ephemeral_no_persist",
+      "title": "Agent 选择不记",
+      "covered_by": ["ephemeral_process_no_persist", "skip_memory_no_leak"]
+    },
+    {
+      "id": "software_ready_offline",
+      "title": "无外网软件就绪",
+      "covered_by": ["faceid_pipeline", "software_ready_script"]
+    }
+  ]
+}

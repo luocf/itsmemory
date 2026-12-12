@@ -91,6 +91,9 @@ required = [
     "trip_chain_id_not_required",
     "software_ready_script",
     "software_ready_doc",
+    "robot_memory_prd_doc",
+    "prd_story_coverage_ok",
+    "rm_acceptance_ok",
     "ros2_bridge_mock_ok",
     "ros2_bridge_setup_py",
     "nightly_live_script",
@@ -146,7 +149,15 @@ fi
 cp -f "$REPORT" "${EVID_DIR}/automock_report.json"
 [[ -f "$JUNIT" ]] && cp -f "$JUNIT" "${EVID_DIR}/junit.xml"
 cp -f docs/robot/22-Evidence-and-Acceptance.md "${EVID_DIR}/ACCEPTANCE.md"
+cp -f docs/robot/33-Robot-Memory-PRD.md "${EVID_DIR}/PRD.md"
 cp -f config/neuromem_robot_prod.conf "${EVID_DIR}/neuromem_robot_prod.conf"
+# Prefer freshly generated RM matrix from automock; fallback to generator
+if [[ -f benchmarks/benchmark_results/robot/RM_ACCEPTANCE.md ]]; then
+  cp -f benchmarks/benchmark_results/robot/RM_ACCEPTANCE.md "${EVID_DIR}/RM_ACCEPTANCE.md"
+else
+  "$PYTHON" benchmarks/robot/automock/rm_acceptance.py --write >/dev/null || true
+  cp -f benchmarks/benchmark_results/robot/RM_ACCEPTANCE.md "${EVID_DIR}/RM_ACCEPTANCE.md" 2>/dev/null || true
+fi
 
 GIT_SHA="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
 GIT_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
@@ -195,9 +206,12 @@ manifest = {
         "junit.xml": sha256(evid / "junit.xml"),
         "neuromem_robot_prod.conf": sha256(evid / "neuromem_robot_prod.conf"),
         "ACCEPTANCE.md": sha256(evid / "ACCEPTANCE.md"),
+        "PRD.md": sha256(evid / "PRD.md"),
+        "RM_ACCEPTANCE.md": sha256(evid / "RM_ACCEPTANCE.md"),
         "release_gate.log": sha256(evid / "release_gate.log"),
     },
     "acceptance_refs": {
+        "prd": "docs/robot/33-Robot-Memory-PRD.md",
         "requirements": "docs/robot/20-Robot-Only-Architecture.md",
         "evidence_doc": "docs/robot/22-Evidence-and-Acceptance.md",
         "production_doc": "docs/robot/21-Production-Readiness.md",

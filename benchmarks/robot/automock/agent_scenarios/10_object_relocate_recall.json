@@ -1,0 +1,79 @@
+{
+  "id": "object_relocate_recall",
+  "description": "PRD 故事：钥匙玄关→厨房 — 先后两次记忆位置，召回应命中新位置语义",
+  "prd_stories": ["object_relocate"],
+  "rm_ids": ["RM-M01", "RM-S02"],
+  "memory_kind": "spatial",
+  "session_id": "agent_sess_relocate",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "place_entry",
+      "utterance": "把钥匙放在玄关托盘",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_entry",
+      "nearby_objects": ["钥匙", "托盘"],
+      "visual_objects": [
+        {
+          "object_type": "keys",
+          "display_name": "钥匙",
+          "location": "玄关托盘",
+          "confidence": 0.95
+        }
+      ],
+      "policy": {
+        "remember": true,
+        "recall": "never"
+      },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true,
+        "decision_path_in": ["NORMAL_RETRIEVAL", "PREDICTION_ERROR", "COGNITIVE_OFFLOADING", "SKILL_FAST_PATH"]
+      }
+    },
+    {
+      "id": "place_kitchen",
+      "utterance": "钥匙现在在厨房台面",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_kitchen",
+      "nearby_objects": ["钥匙", "台面"],
+      "visual_objects": [
+        {
+          "object_type": "keys",
+          "display_name": "钥匙",
+          "location": "厨房台面",
+          "confidence": 0.96
+        }
+      ],
+      "policy": {
+        "remember": true,
+        "recall": "never"
+      },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true,
+        "decision_path_in": ["NORMAL_RETRIEVAL", "PREDICTION_ERROR", "COGNITIVE_OFFLOADING", "SKILL_FAST_PATH"]
+      }
+    },
+    {
+      "id": "recall_latest",
+      "utterance": "钥匙在哪",
+      "place_id": "home_living_room",
+      "policy": {
+        "remember": false,
+        "recall": "always"
+      },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "no_write": true,
+        "must_recall": true,
+        "contains": "厨房"
+      }
+    }
+  ]
+}

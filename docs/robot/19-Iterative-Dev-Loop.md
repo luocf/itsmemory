@@ -68,6 +68,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 | **Round21** | 开源数据集调研 + FaceID harness | ✅ 文档 31；`open_datasets_catalog.json`；`dataset_harness` / probe 脚本 |
 | **Round22** | 合成 FaceID 管线 + 评测台 FaceID 页 | ✅ `generate_faceid_synthetic`；`faceid_pipeline`；UI `faceid` tab |
 | **Round23** | 软件实验室就绪 + trip_chain 软废弃 | ✅ `run_robot_software_ready.sh`；文档 32；`session_id_public_only` |
+| **Round24** | PRD 故事覆盖 + RM 验收矩阵 | ✅ Agent×10；`rm_acceptance`；证据包 `PRD.md` / `RM_ACCEPTANCE.md` |
 
 ---
 
