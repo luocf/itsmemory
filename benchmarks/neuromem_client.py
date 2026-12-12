@@ -87,6 +87,10 @@ class SystemStatusResponse:
     total_emu_count: int = 0
     index_healthy: bool = True
     encryption_healthy: bool = True
+    ready: bool = False
+    domain: str = ""
+    platform_adapter_bound: bool = False
+    build_version: str = ""
 
 
 @dataclass
@@ -759,6 +763,12 @@ class NeuroMemClient:
                 total_emu_count=response.total_emu_count,
                 index_healthy=response.index_healthy,
                 encryption_healthy=response.encryption_healthy,
+                ready=bool(getattr(response, "ready", False)),
+                domain=str(getattr(response, "domain", "") or ""),
+                platform_adapter_bound=bool(
+                    getattr(response, "platform_adapter_bound", False)
+                ),
+                build_version=str(getattr(response, "build_version", "") or ""),
             )
         else:
             return SystemStatusResponse()
