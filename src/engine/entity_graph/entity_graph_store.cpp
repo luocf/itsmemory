@@ -321,12 +321,27 @@ void EntityGraphStore::indexFromEmu(const EventMemoryUnit& emu,
             upsertEdge(userId, selfId, entityId, rel, ent.confidence > 0 ? ent.confidence : 0.8f,
                        emu.emuId);
         } else if (etype == EntityType::PLACE) {
-            upsertEdge(userId, selfId, entityId, GraphRelType::COMMUTE_TO,
+            // Robot domain: place facts are object locations; cockpit keeps commute hint.
+            if (emu.eventType == ParsedAction::ITEM_PLACEMENT) {
+                upsertEdge(userId, selfId, entityId, GraphRelType::RELATED_TO,
+                           ent.confidence > 0 ? ent.confidence : 0.7f, emu.emuId);
+            } else {
+                upsertEdge(userId, selfId, entityId, GraphRelType::COMMUTE_TO,
+                           ent.confidence > 0 ? ent.confidence : 0.7f, emu.emuId);
+            }
+        } else if (etype == EntityType::OBJECT) {
+            upsertEdge(userId, selfId, entityId, GraphRelType::RELATED_TO,
                        ent.confidence > 0 ? ent.confidence : 0.7f, emu.emuId);
         } else {
             upsertEdge(userId, selfId, entityId, GraphRelType::RELATED_TO,
                        ent.confidence > 0 ? ent.confidence : 0.6f, emu.emuId);
         }
+    }
+
+    // Robot / placement: write LOCATED_IN and supersede previous object locations
+    if (emu.eventType == ParsedAction::ITEM_PLACEMENT ||
+        emu.eventType == ParsedAction::VOICE_COMMAND) {
+        indexObjectLocationsFromEmu(emu, entities);
     }
 
     // Backfill mentions: entity names appearing in EMU raw text
@@ -376,6 +391,183 @@ void EntityGraphStore::addSupersedesEdges(const UserId& userId,
         linkEmuMention(userId, oldEmuId, oldRefId);
         upsertEdge(userId, newRefId, oldRefId, GraphRelType::SUPERSEDES, 1.0f, newEmuId);
     }
+}
+
+std::vector<EmuId> EntityGraphStore::findLocatedInSourceEmus(
+    const UserId& userId, const std::string& objectEntityId) const {
+    std::vector<EmuId> out;
+    if (!impl_->db || userId.empty() || objectEntityId.empty()) {
+        return out;
+    }
+    const char* sql = R"(
+        SELECT DISTINCT source_emu_id FROM graph_edges
+        WHERE user_id = ? AND src_entity_id = ? AND rel_type = 'located_in'
+          AND source_emu_id IS NOT NULL AND source_emu_id != ''
+    )";
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(impl_->db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+        return out;
+    }
+    sqlite3_bind_text(stmt, 1, userId.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_text(stmt, 2, objectEntityId.c_str(), -1, SQLITE_TRANSIENT);
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        const char* emu = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+        if (emu) {
+            out.emplace_back(emu);
+        }
+    }
+    sqlite3_finalize(stmt);
+    return out;
+}
+
+std::vector<EmuId> EntityGraphStore::upsertObjectLocation(
+    const UserId& userId,
+    const EmuId& emuId,
+    const std::string& objectName,
+    const std::string& placeName,
+    float confidence) {
+    std::vector<EmuId> superseded;
+    if (!config_.entityGraph.enabled || !impl_->db || userId.empty() || emuId.empty() ||
+        objectName.empty() || placeName.empty()) {
+        return superseded;
+    }
+
+    const std::string objectId = upsertEntity(userId, EntityType::OBJECT, objectName);
+    const std::string placeId = upsertEntity(userId, EntityType::PLACE, placeName);
+    if (objectId.empty() || placeId.empty()) {
+        return superseded;
+    }
+
+    linkEmuMention(userId, emuId, objectId);
+    linkEmuMention(userId, emuId, placeId);
+
+    superseded = findLocatedInSourceEmus(userId, objectId);
+    superseded.erase(std::remove(superseded.begin(), superseded.end(), emuId), superseded.end());
+
+    // Replace prior located_in edges for this object (one active location).
+    const char* delSql = R"(
+        DELETE FROM graph_edges
+        WHERE user_id = ? AND src_entity_id = ? AND rel_type = 'located_in'
+    )";
+    sqlite3_stmt* delStmt = nullptr;
+    if (sqlite3_prepare_v2(impl_->db, delSql, -1, &delStmt, nullptr) == SQLITE_OK) {
+        sqlite3_bind_text(delStmt, 1, userId.c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(delStmt, 2, objectId.c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_step(delStmt);
+        sqlite3_finalize(delStmt);
+    }
+
+    const float weight = confidence > 0.0f ? confidence : 0.85f;
+    upsertEdge(userId, objectId, placeId, GraphRelType::LOCATED_IN, weight, emuId);
+
+    // Optional NEAR edge to place landmark text (helps graph recall).
+    upsertEdge(userId, objectId, placeId, GraphRelType::NEAR, weight * 0.5f, emuId);
+
+    if (!superseded.empty()) {
+        addSupersedesEdges(userId, emuId, superseded);
+        NM_LOG_INFO("Object location supersede: object=%s place=%s new=%s old=%zu",
+                    objectName.c_str(), placeName.c_str(), emuId.c_str(), superseded.size());
+    }
+    return superseded;
+}
+
+void EntityGraphStore::indexObjectLocationsFromEmu(
+    const EventMemoryUnit& emu, const std::vector<ExtractedEntity>& entities) {
+    if (emu.userId.empty() || emu.emuId.empty()) {
+        return;
+    }
+
+    std::vector<std::string> objects;
+    std::vector<std::string> places;
+
+    for (const auto& ent : entities) {
+        const EntityType etype = entityTypeFromExtracted(ent.entityType);
+        if (etype == EntityType::OBJECT && !ent.entityValue.empty()) {
+            objects.push_back(ent.entityValue);
+        } else if (etype == EntityType::PLACE && !ent.entityValue.empty()) {
+            places.push_back(ent.entityValue);
+        }
+    }
+
+    // Heuristic Chinese placement patterns when entities are sparse.
+    auto tryPattern = [&](const std::string& marker) {
+        const auto pos = emu.rawText.find(marker);
+        if (pos == std::string::npos) {
+            return;
+        }
+        std::string left = emu.rawText.substr(0, pos);
+        std::string right = emu.rawText.substr(pos + marker.size());
+        // Trim common prefixes "把"
+        const std::string prefix = "把";
+        if (left.size() >= prefix.size() &&
+            left.compare(left.size() - prefix.size(), prefix.size(), prefix) == 0) {
+            left = left.substr(0, left.size() - prefix.size());
+        }
+        auto trimPunct = [](std::string s) {
+            auto endsWith = [](const std::string& str, const std::string& suf) {
+                return str.size() >= suf.size() &&
+                       str.compare(str.size() - suf.size(), suf.size(), suf) == 0;
+            };
+            auto startsWith = [](const std::string& str, const std::string& pre) {
+                return str.size() >= pre.size() && str.compare(0, pre.size(), pre) == 0;
+            };
+            while (!s.empty() &&
+                   (endsWith(s, ",") || endsWith(s, ".") || endsWith(s, " ") ||
+                    endsWith(s, ")") || endsWith(s, "\xEF\xBC\x8C") /*，*/ ||
+                    endsWith(s, "\xE3\x80\x82") /*。*/ || endsWith(s, "\xEF\xBC\x89") /*）*/)) {
+                if (endsWith(s, "\xEF\xBC\x8C") || endsWith(s, "\xE3\x80\x82") ||
+                    endsWith(s, "\xEF\xBC\x89")) {
+                    s.resize(s.size() - 3);
+                } else {
+                    s.pop_back();
+                }
+            }
+            while (!s.empty() &&
+                   (startsWith(s, " ") || startsWith(s, "(") ||
+                    startsWith(s, "\xEF\xBC\x88") /*（*/)) {
+                if (startsWith(s, "\xEF\xBC\x88")) {
+                    s.erase(0, 3);
+                } else {
+                    s.erase(s.begin());
+                }
+            }
+            if (s.size() > 48) {
+                s = s.substr(0, 48);
+            }
+            return s;
+        };
+        left = trimPunct(left);
+        right = trimPunct(right);
+        // Prefer last short token on left as object
+        if (left.size() > 18) {
+            left = left.substr(left.size() - 18);
+        }
+        if (!left.empty()) {
+            objects.push_back(left);
+        }
+        if (!right.empty()) {
+            places.push_back(right);
+        }
+    };
+
+    if (objects.empty() || places.empty()) {
+        tryPattern("改放到");
+        tryPattern("放在");
+        tryPattern("放到");
+    }
+
+    if (places.empty() && !emu.contextSnapshot.locationCluster.empty() &&
+        emu.contextSnapshot.locationCluster != "default") {
+        places.push_back(emu.contextSnapshot.locationCluster);
+    }
+
+    // Strip place_id style home_kitchen → keep as-is for graph; also add readable aliases later.
+    if (objects.empty() || places.empty()) {
+        return;
+    }
+
+    // Pair first object with first place (primary fact).
+    upsertObjectLocation(emu.userId, emu.emuId, objects.front(), places.front(), 0.88f);
 }
 
 std::vector<GraphMatch> EntityGraphStore::search(const UserId& userId,

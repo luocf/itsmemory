@@ -15,6 +15,7 @@ enum class EntityType : int32_t {
     PREFERENCE_SLOT = 3,
     ORGANIZATION = 4,
     EMU_REF = 5,
+    OBJECT = 6,  // robot household objects (keys, cup, remote, ...)
 };
 
 inline std::string entityTypeToString(EntityType type) {
@@ -24,6 +25,7 @@ inline std::string entityTypeToString(EntityType type) {
         case EntityType::PREFERENCE_SLOT: return "PREFERENCE_SLOT";
         case EntityType::ORGANIZATION: return "ORGANIZATION";
         case EntityType::EMU_REF: return "EMU_REF";
+        case EntityType::OBJECT: return "OBJECT";
         default: return "UNKNOWN";
     }
 }
@@ -32,7 +34,7 @@ inline EntityType entityTypeFromExtracted(const std::string& extractedType) {
     if (extractedType == "PERSON" || extractedType == "RELATIONSHIP") {
         return EntityType::PERSON;
     }
-    if (extractedType == "LOCATION" || extractedType == "POI") {
+    if (extractedType == "LOCATION" || extractedType == "POI" || extractedType == "PLACE") {
         return EntityType::PLACE;
     }
     if (extractedType == "PREFERENCE" || extractedType == "FOOD" || extractedType == "SONG") {
@@ -40,6 +42,9 @@ inline EntityType entityTypeFromExtracted(const std::string& extractedType) {
     }
     if (extractedType == "ORG" || extractedType == "COMPANY") {
         return EntityType::ORGANIZATION;
+    }
+    if (extractedType == "OBJECT" || extractedType == "ITEM") {
+        return EntityType::OBJECT;
     }
     return EntityType::UNKNOWN;
 }
@@ -54,6 +59,8 @@ enum class GraphRelType : int32_t {
     COMMUTE_TO = 5,
     RELATED_TO = 6,
     SUPERSEDES = 7,
+    LOCATED_IN = 8,  // object → place (current location fact)
+    NEAR = 9,        // object ↔ landmark / nearby object
 };
 
 inline std::string graphRelTypeToString(GraphRelType rel) {
@@ -66,6 +73,8 @@ inline std::string graphRelTypeToString(GraphRelType rel) {
         case GraphRelType::COMMUTE_TO: return "commute_to";
         case GraphRelType::RELATED_TO: return "related_to";
         case GraphRelType::SUPERSEDES: return "supersedes";
+        case GraphRelType::LOCATED_IN: return "located_in";
+        case GraphRelType::NEAR: return "near";
         default: return "mentions";
     }
 }

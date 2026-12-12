@@ -110,6 +110,6 @@ flowchart TB
 - [x] 自动化测试平台 `benchmarks/robot/automock/`  
 - [x] 扩展数据集生成器（含空间更新、多用户、多跳）  
 - [ ] R1：`robot_actions.json` + AttentionGate 外置  
-- [ ] R2：`LOCATED_IN` 边写入 Entity Graph  
+- [x] R2：`LOCATED_IN` 边写入 Entity Graph（Round2）
 
 *维护：联网复核后在本节表格补官方 URL；合并主线前更新 17 号文档状态列。*

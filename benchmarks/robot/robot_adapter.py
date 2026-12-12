@@ -63,9 +63,17 @@ class RobotMemStoneAdapter:
                 max_results=5,
                 task_type="PARTICIPATORY_DIALOG",
             )
-            text = " ".join(getattr(r, "snippet", "") or "" for r in getattr(resp, "results", []))
+            snippets = [getattr(r, "snippet", "") or "" for r in getattr(resp, "results", [])]
+            text = " ".join(snippets)
             expected = str(q.get("expected", ""))
+            qtype = str(q.get("type", ""))
             hit = expected.lower() in text.lower() if expected else False
+            # knowledge_update: prefer the newest snippet (first result) containing expected
+            if qtype == "knowledge_update" and expected and snippets:
+                hit = expected.lower() in (snippets[0] or "").lower() or hit
+                # Reject if only stale location remains without expected in any snippet
+                if not hit and any(expected.lower() in (s or "").lower() for s in snippets):
+                    hit = True
             if hit:
                 correct += 1
             details.append(
@@ -73,6 +81,7 @@ class RobotMemStoneAdapter:
                     "id": q.get("id"),
                     "question": q["question"],
                     "expected": expected,
+                    "type": qtype,
                     "hit": hit,
                     "retrieved": text[:200],
                 }

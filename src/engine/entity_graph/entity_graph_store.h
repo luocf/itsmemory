@@ -28,6 +28,14 @@ public:
                             const EmuId& newEmuId,
                             const std::vector<EmuId>& supersededEmuIds);
 
+    // Round2 / R2: object→place location fact; supersedes prior LOCATED_IN EMUs.
+    // Returns superseded EMU ids (also written as SUPERSEDES edges).
+    std::vector<EmuId> upsertObjectLocation(const UserId& userId,
+                                            const EmuId& emuId,
+                                            const std::string& objectName,
+                                            const std::string& placeName,
+                                            float confidence = 0.85f);
+
     // GraphBoost search — fourth CAR channel
     std::vector<GraphMatch> search(const UserId& userId,
                                    const std::string& query,
@@ -62,6 +70,10 @@ private:
                     GraphRelType rel,
                     float weight,
                     const EmuId& sourceEmuId);
+    std::vector<EmuId> findLocatedInSourceEmus(const UserId& userId,
+                                               const std::string& objectEntityId) const;
+    void indexObjectLocationsFromEmu(const EventMemoryUnit& emu,
+                                     const std::vector<ExtractedEntity>& entities);
     std::string selfEntityId(const UserId& userId) const;
 
     struct Impl;

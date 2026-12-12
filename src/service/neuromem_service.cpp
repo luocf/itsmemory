@@ -1019,7 +1019,51 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
             supersededEmuIds = impl_->userProfileEngine->onEmuPreferenceRecorded(
                 emu.userId, emu.eventType, emu.action.value, emu.emuId);
         }
-        impl_->entityGraphStore->indexFromEmu(emu, uco.extractedEntities);
+
+        // Enrich graph entities from robot oem_extensions (nearby_objects + place).
+        auto graphEntities = uco.extractedEntities;
+        if (!uco.oemExtensions.empty() &&
+            (uco.oemExtensions.find("\"domain\":\"robot\"") != std::string::npos ||
+             uco.oemExtensions.find("\"domain\": \"robot\"") != std::string::npos)) {
+            auto pushEntity = [&](const std::string& type, const std::string& value) {
+                if (value.empty()) return;
+                ExtractedEntity e;
+                e.entityType = type;
+                e.entityValue = value;
+                e.confidence = 0.9f;
+                graphEntities.push_back(e);
+            };
+            // Lightweight parse for nearby_objects array strings and place via geo cluster.
+            if (!emu.contextSnapshot.locationCluster.empty()) {
+                pushEntity("PLACE", emu.contextSnapshot.locationCluster);
+            }
+            const std::string key = "\"nearby_objects\"";
+            auto pos = uco.oemExtensions.find(key);
+            if (pos != std::string::npos) {
+                auto lb = uco.oemExtensions.find('[', pos);
+                auto rb = uco.oemExtensions.find(']', lb == std::string::npos ? pos : lb);
+                if (lb != std::string::npos && rb != std::string::npos && rb > lb) {
+                    std::string arr = uco.oemExtensions.substr(lb + 1, rb - lb - 1);
+                    std::string cur;
+                    bool inStr = false;
+                    for (char ch : arr) {
+                        if (ch == '"') {
+                            if (inStr) {
+                                pushEntity("OBJECT", cur);
+                                cur.clear();
+                                inStr = false;
+                            } else {
+                                inStr = true;
+                            }
+                        } else if (inStr) {
+                            cur.push_back(ch);
+                        }
+                    }
+                }
+            }
+        }
+
+        impl_->entityGraphStore->indexFromEmu(emu, graphEntities);
         if (!supersededEmuIds.empty()) {
             impl_->entityGraphStore->addSupersedesEdges(
                 emu.userId, emu.emuId, supersededEmuIds);

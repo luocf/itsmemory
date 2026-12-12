@@ -46,7 +46,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 |-------|------|------|
 | **R0** | PlatformAdapter + automock 脚手架 + 7 套基础集 | ✅ |
 | **Round1 (R1-a)** | AttentionGate 外置 task_field_map；动作 profile 贯通；全量报告模板 | ✅ offline（报告 `rounds/round_1/ROUND_REPORT.md`） |
-| **Round2 (R1-b)** | 物体位置 supersede 写入图谱边；live 分数门槛上调 | 📋 |
+| **Round2 (R1-b)** | 物体位置 supersede 写入图谱边；live 分数门槛上调 | ✅ live mean≈0.72；`object_move_update=1.0`；报告 `rounds/round_2/` |
 | **Round3 (R2-a)** | LOCATED_IN / NEAR 空间边 + spatial_multihop 提分 | 📋 |
 | **Round4** | 访客隐私 TTL + multi_user 强化 | 📋 |
 

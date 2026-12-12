@@ -87,6 +87,29 @@ TEST_F(EntityGraphStoreTest, ConsolidationDetectsConflictingPreferences) {
     EXPECT_EQ(result.contradictions[0].kind, "conflicting_preference");
 }
 
+TEST_F(EntityGraphStoreTest, ObjectLocationSupersedesPriorPlacement) {
+    UserId user = "user_object_move";
+    auto emu1 = makeTestEmu(user, "emu_key_entry", "钥匙放在玄关托盘");
+    emu1.eventType = ParsedAction::ITEM_PLACEMENT;
+    emu1.contextSnapshot.locationCluster = "home_entry";
+    auto emu2 = makeTestEmu(user, "emu_key_bedroom", "钥匙改放到卧室床头柜");
+    emu2.eventType = ParsedAction::ITEM_PLACEMENT;
+    emu2.contextSnapshot.locationCluster = "home_bedroom";
+
+    auto oldIds = store_->upsertObjectLocation(user, emu1.emuId, "钥匙", "玄关托盘");
+    EXPECT_TRUE(oldIds.empty());
+
+    auto superseded = store_->upsertObjectLocation(user, emu2.emuId, "钥匙", "卧室床头柜");
+    ASSERT_EQ(superseded.size(), 1u);
+    EXPECT_EQ(superseded[0], emu1.emuId);
+
+    // Graph search for 钥匙 should still surface the newer EMU via mentions
+    store_->indexFromEmu(emu1, {});
+    store_->indexFromEmu(emu2, {});
+    auto matches = store_->search(user, "钥匙", 5);
+    ASSERT_FALSE(matches.empty());
+}
+
 TEST_F(EntityGraphStoreTest, ConsolidationRespectsSupersedesChain) {
     UserId user = "user_graph_supersede";
 
