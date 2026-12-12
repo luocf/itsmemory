@@ -262,6 +262,14 @@ ErrorCode ConversationMemoryStore::createTables() {
 
         CREATE INDEX IF NOT EXISTS idx_entities_conv ON conversation_entities(conversation_id);
         CREATE INDEX IF NOT EXISTS idx_entities_type ON conversation_entities(entity_type);
+
+        CREATE INDEX IF NOT EXISTS idx_conv_session_id ON conversations(trip_chain_id);
+
+        CREATE VIEW IF NOT EXISTS conversations_by_session AS
+        SELECT conversation_id, trip_chain_id AS session_id, trip_chain_id,
+               user_id, start_time, end_time, summary, engram_strength, state,
+               access_count, last_access_time, created_at
+        FROM conversations;
     )";
 
     char* errMsg = nullptr;

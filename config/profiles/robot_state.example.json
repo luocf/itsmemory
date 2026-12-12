@@ -1,0 +1,12 @@
+{
+  "place_id": "home_kitchen",
+  "battery_pct": 72.5,
+  "ambient_c": 23.0,
+  "human_count": 1,
+  "mode": "assisting",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "emergency_stop": false,
+  "stress_proxy": 0.0,
+  "user_id": "robot_user"
+}

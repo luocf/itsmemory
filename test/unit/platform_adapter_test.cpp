@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <fstream>
+#include <thread>
 
 #include "platform/platform_adapter.h"
 
@@ -88,6 +90,39 @@ TEST(PlatformAdapterTest, LoadStateFromJsonFile) {
     EXPECT_FLOAT_EQ(got.batteryPercent, 55.0f);
     EXPECT_EQ(got.interactionMode, "charging");
     EXPECT_EQ(robot->getPlatformId(), "robot_json_01");
+}
+
+TEST(PlatformAdapterTest, HotReloadsStateFileOnMtimeChange) {
+    auto raw = PlatformAdapter::create("robot");
+    auto* robot = dynamic_cast<DefaultRobotAdapter*>(raw.get());
+    ASSERT_NE(robot, nullptr);
+    Config cfg;
+    ASSERT_EQ(robot->initialize(cfg), ErrorCode::OK);
+
+    const char* path = "/tmp/neuromem_robot_state_hot.json";
+    {
+        std::ofstream out(path);
+        ASSERT_TRUE(out.is_open());
+        out << R"({"place_id":"home_living","battery_pct":80,"mode":"idle"})";
+    }
+    robot->setStateFilePath(path);
+    ASSERT_TRUE(robot->loadStateFromJsonFile(path));
+    EXPECT_EQ(robot->readState().placeId, "home_living");
+
+    // Ensure mtime advances on coarse filesystems (1s resolution).
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+    {
+        std::ofstream out(path);
+        ASSERT_TRUE(out.is_open());
+        out << R"({"place_id":"home_kitchen","battery_pct":41,"mode":"navigating","user_id":"bob","stress_proxy":0.4})";
+    }
+
+    auto got = robot->readState();
+    EXPECT_EQ(got.placeId, "home_kitchen");
+    EXPECT_FLOAT_EQ(got.batteryPercent, 41.0f);
+    EXPECT_EQ(got.interactionMode, "navigating");
+    EXPECT_FLOAT_EQ(got.stressProxy, 0.4f);
+    EXPECT_EQ(robot->getCurrentUserId(), "bob");
 }
 
 } // namespace

@@ -435,7 +435,15 @@ ErrorCode VisualMemoryStore::createTables() {
         CREATE INDEX IF NOT EXISTS idx_vmu_user ON visual_memories(user_id);
         CREATE INDEX IF NOT EXISTS idx_vmu_type ON visual_memories(visual_type);
         CREATE INDEX IF NOT EXISTS idx_vmu_trip ON visual_memories(trip_chain_id);
+        CREATE INDEX IF NOT EXISTS idx_vmu_session_id ON visual_memories(trip_chain_id);
         CREATE INDEX IF NOT EXISTS idx_vmu_time ON visual_memories(timestamp);
+
+        CREATE VIEW IF NOT EXISTS visual_memories_by_session AS
+        SELECT vmu_id, timestamp, trip_chain_id AS session_id, trip_chain_id,
+               user_id, visual_type, type_info, engram_strength, state,
+               location_cluster, time_bin, cabin_temp, passenger_count,
+               access_count, last_access_time, created_time
+        FROM visual_memories;
 
         CREATE TABLE IF NOT EXISTS visual_objects (
             id INTEGER PRIMARY KEY AUTOINCREMENT,

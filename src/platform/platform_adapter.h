@@ -68,17 +68,24 @@ public:
     void setEmbodimentState(const EmbodimentState& state);
     void setPlatformId(const std::string& robotId);
     void setCurrentUserId(const UserId& userId);
-    // Load JSON: {place_id,battery_pct,human_count,mode,home_id,robot_id,emergency_stop}
-    bool loadStateFromJsonFile(const std::string& path);
+    // Track a JSON state file; readState() hot-reloads when mtime changes.
+    void setStateFilePath(const std::string& path);
+    // Load JSON: {place_id,battery_pct,human_count,mode,home_id,robot_id,emergency_stop,user_id,stress_proxy}
+    bool loadStateFromJsonFile(const std::string& path) const;
 
 private:
+    void maybeReloadStateFile() const;
+
     Config config_;
     bool initialized_ = false;
     bool sessionActive_ = false;
     TripChainId sessionId_;
-    UserId userId_ = "robot_user";
-    std::string platformId_ = "robot_sim_01";
-    EmbodimentState state_{};
+    mutable UserId userId_ = "robot_user";
+    mutable std::string platformId_ = "robot_sim_01";
+    mutable EmbodimentState state_{};
+    // Hot-reload path (typically from NEUROMEM_ROBOT_STATE_FILE).
+    mutable std::string stateFilePath_;
+    mutable int64_t stateFileMtimeSec_ = -1;
 };
 
 } // namespace neuromem

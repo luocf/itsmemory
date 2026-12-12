@@ -1,6 +1,8 @@
 #include "platform/platform_adapter.h"
 
 #include <cstdlib>
+#include <cstdint>
+#include <sys/stat.h>
 #include <fstream>
 #include <sstream>
 
@@ -76,6 +78,7 @@ ErrorCode DefaultRobotAdapter::initialize(const Config& config) {
 
     if (const char* envPath = std::getenv("NEUROMEM_ROBOT_STATE_FILE")) {
         if (envPath[0] != '\0') {
+            setStateFilePath(envPath);
             loadStateFromJsonFile(envPath);
         }
     }
@@ -86,6 +89,7 @@ ErrorCode DefaultRobotAdapter::initialize(const Config& config) {
 }
 
 EmbodimentState DefaultRobotAdapter::readState() const {
+    maybeReloadStateFile();
     EmbodimentState s = state_;
     s.powerActive = sessionActive_;
     if (s.interactionMode.empty() || s.interactionMode == "idle") {
@@ -157,7 +161,7 @@ void DefaultRobotAdapter::setCurrentUserId(const UserId& userId) {
     }
 }
 
-bool DefaultRobotAdapter::loadStateFromJsonFile(const std::string& path) {
+bool DefaultRobotAdapter::loadStateFromJsonFile(const std::string& path) const {
 #ifndef NEUROMEM_JSON_STUB
     std::ifstream in(path);
     if (!in.is_open()) {
@@ -193,7 +197,21 @@ bool DefaultRobotAdapter::loadStateFromJsonFile(const std::string& path) {
         if (doc.contains("emergency_stop") && doc["emergency_stop"].is_boolean()) {
             s.emergencyStop = doc["emergency_stop"].get<bool>();
         }
+        if (doc.contains("stress_proxy") && doc["stress_proxy"].is_number()) {
+            s.stressProxy = doc["stress_proxy"].get<float>();
+        }
+        if (doc.contains("user_id") && doc["user_id"].is_string()) {
+            const auto uid = doc["user_id"].get<std::string>();
+            if (!uid.empty()) userId_ = uid;
+        }
         state_ = s;
+        if (path == stateFilePath_ || stateFilePath_.empty()) {
+            struct stat st {};
+            if (::stat(path.c_str(), &st) == 0) {
+                stateFileMtimeSec_ = static_cast<int64_t>(st.st_mtime);
+                if (stateFilePath_.empty()) stateFilePath_ = path;
+            }
+        }
         NM_LOG_INFO("Loaded robot embodiment state from %s (place=%s battery=%.1f)",
                     path.c_str(), state_.placeId.c_str(), state_.batteryPercent);
         return true;
@@ -205,6 +223,22 @@ bool DefaultRobotAdapter::loadStateFromJsonFile(const std::string& path) {
     (void)path;
     return false;
 #endif
+}
+
+void DefaultRobotAdapter::setStateFilePath(const std::string& path) {
+    stateFilePath_ = path;
+    stateFileMtimeSec_ = -1;
+}
+
+void DefaultRobotAdapter::maybeReloadStateFile() const {
+    if (stateFilePath_.empty()) return;
+    struct stat st {};
+    if (::stat(stateFilePath_.c_str(), &st) != 0) return;
+    const int64_t mtime = static_cast<int64_t>(st.st_mtime);
+    if (mtime == stateFileMtimeSec_) return;
+    if (loadStateFromJsonFile(stateFilePath_)) {
+        stateFileMtimeSec_ = mtime;
+    }
 }
 
 } // namespace neuromem

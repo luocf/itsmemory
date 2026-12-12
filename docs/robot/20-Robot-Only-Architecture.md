@@ -68,7 +68,7 @@ flowchart TB
 - 默认：`config/neuromem_robot.conf` + `--adapter robot`
 - `domain.name = robot`
 - `attention_map_path` / `actions_profile_path` 必填
-- 可选：`NEUROMEM_ROBOT_STATE_FILE` → `DefaultRobotAdapter` 启动时加载 embodiment JSON；`ProcessContext` 对缺失字段做填补（不覆盖客户端已给值）
+- 可选：`NEUROMEM_ROBOT_STATE_FILE`（见 `config/profiles/robot_state.example.json`）→ 启动加载 + **mtime 热加载**；`ProcessContext` 对缺失字段做填补（不覆盖客户端已给值）
 
 ### 2.3 ADR 修订（相对 17）
 

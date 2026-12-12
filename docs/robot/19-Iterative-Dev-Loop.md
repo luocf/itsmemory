@@ -51,6 +51,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 | **Round4** | 访客隐私 TTL + multi-home 租户隔离 | ✅ live **mean=1.0** / emu_ratio=1.0；报告 `rounds/round_4/` |
 | **Round5** | 同家庭跨 robot 主机共享 + mission-end 巩固 | ✅ live **mean=1.0** / emu_ratio=1.0；报告 `rounds/round_5/` |
 | **Round6** | VMU：解析 visual_perception + 视觉定位套件 | ✅ live **mean=1.0**；真 VMU 落库已验证（`Saved VMU` + `[VISUAL]`） |
+| **Round7** | 传感器注入热加载 + session 存储软视图 | ✅ `NEUROMEM_ROBOT_STATE_FILE` mtime 热加载；`*_by_session` 视图；ProcessContext 补全 |
 
 ---
 
