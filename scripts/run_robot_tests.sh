@@ -10,7 +10,7 @@ if [[ ! -x "$PYTHON" ]]; then
   PYTHON="${PYTHON3:-python3}"
 fi
 
-MODE="${1:-offline}"  # offline | live | all | sim-hil
+MODE="${1:-offline}"  # offline | live | all | sim-hil | opc
 
 echo "[robot-automock] mode=${MODE}"
 
@@ -24,6 +24,9 @@ case "$MODE" in
   sim-hil)
     ./scripts/run_robot_sim_hil.sh
     ;;
+  opc)
+    ./scripts/run_robot_opc_autopilot.sh "${2:-offline}"
+    ;;
   all)
     "$PYTHON" benchmarks/robot/automock/run_automock.py --scale 1
     if nc -z 127.0.0.1 50051 2>/dev/null; then
@@ -35,7 +38,7 @@ case "$MODE" in
     fi
     ;;
   *)
-    echo "Usage: $0 [offline|live|all|sim-hil]"
+    echo "Usage: $0 [offline|live|all|sim-hil|opc]"
     exit 2
     ;;
 esac

@@ -5,6 +5,10 @@
 ## 一键入口
 
 ```bash
+# OPC 评测自动驾驶（发现→分类→安全自愈→再测）
+./scripts/run_robot_opc_autopilot.sh offline
+./scripts/run_robot_opc_autopilot.sh all
+
 # 提交前强制回归（防回退；本地可安装 hook）
 ./scripts/run_robot_precommit_gate.sh
 ./scripts/install_robot_git_hooks.sh   # 复制到 .git/hooks/pre-commit

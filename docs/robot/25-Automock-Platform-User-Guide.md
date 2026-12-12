@@ -3,7 +3,7 @@
 **文档编号：** NM-ROBOT-AUTOMOCK-UG-20261212  
 **分支：** `feature/robot-memstone`  
 **读者：** 开发、联调、验收  
-**关联：** [17 规划](./17-Robot-MemStone-Plan.md)、[22 证据验收](./22-Evidence-and-Acceptance.md)、[23 控制权](./23-Memory-Control-and-Agent-Harness.md)、[24 Sim HIL](./24-Sim-HIL-Integration.md)、[benchmarks/robot/README](../../benchmarks/robot/README.md)
+**关联：** [17 规划](./17-Robot-MemStone-Plan.md)、[22 证据验收](./22-Evidence-and-Acceptance.md)、[23 控制权](./23-Memory-Control-and-Agent-Harness.md)、[24 Sim HIL](./24-Sim-HIL-Integration.md)、[26 OPC 自动驾驶](./26-OPC-Eval-Autopilot.md)、[benchmarks/robot/README](../../benchmarks/robot/README.md)
 
 ---
 
@@ -30,15 +30,21 @@
 # 0) Python 环境（若尚无 venv）
 # python3 -m venv benchmarks/.venv && benchmarks/.venv/bin/pip install grpcio protobuf
 
-# 1) 提交前 / 日常回归（无需服务）
+# 1) OPC 评测自动驾驶（发现→自愈→再测，一人公司主入口）
+./scripts/run_robot_opc_autopilot.sh offline
+
+# 2) 提交前硬门禁（无需服务）
 ./scripts/run_robot_precommit_gate.sh
 
-# 2) 模拟真机联调（无服务时会尝试自动拉起 ./build/neuromem_server）
+# 3) 模拟真机联调（无服务时会尝试自动拉起 ./build/neuromem_server）
 ./scripts/run_robot_sim_hil.sh
+# 或：./scripts/run_robot_opc_autopilot.sh sim-hil
 
-# 3) 完整 offline 入口（与 CI 同构）
+# 4) 完整 offline 入口（与 CI 同构）
 ./scripts/run_robot_tests.sh offline
 ```
+
+> OPC 闭环说明见 [26-OPC-Eval-Autopilot.md](./26-OPC-Eval-Autopilot.md)。
 
 成功时你会看到类似：
 
@@ -402,8 +408,9 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/dialogue_agent.py
 
 | 场景 | 命令 |
 |------|------|
+| 日常评测 / 发现问题 | `./scripts/run_robot_opc_autopilot.sh offline` |
 | 改代码后、提交前 | `./scripts/run_robot_precommit_gate.sh` |
-| 体验模拟联调 | `./scripts/run_robot_sim_hil.sh` |
+| 体验模拟联调 | `./scripts/run_robot_opc_autopilot.sh sim-hil` 或 `./scripts/run_robot_sim_hil.sh` |
 | 发版 | `./scripts/run_robot_release_gate.sh` |
 | 扩测试集 | `generate_robot_datasets.py --scale N` 后看 lint |
 | 加业务 case | 加 `agent_scenarios/` 或 `sim_hil_missions/` JSON |
