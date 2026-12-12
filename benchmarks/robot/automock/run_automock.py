@@ -191,6 +191,9 @@ def stage_contracts() -> Dict[str, Any]:
     checks["production_readiness_doc"] = (
         ROOT / "docs" / "robot" / "21-Production-Readiness.md"
     ).is_file()
+    checks["evidence_acceptance_doc"] = (
+        ROOT / "docs" / "robot" / "22-Evidence-and-Acceptance.md"
+    ).is_file()
 
     return {"passed": all(checks.values()), "checks": checks, "rco_errors": errors}
 

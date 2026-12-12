@@ -1,44 +1,56 @@
 # Robot MemStone 量产就绪清单
 
+**文档编号：** NM-ROBOT-PROD-20261212  
 **分支：** `feature/robot-memstone`  
-**关联：** [20-Robot-Only-Architecture](./20-Robot-Only-Architecture.md)、[17-Robot-MemStone-Plan](./17-Robot-MemStone-Plan.md)
+**关联：** [20-Robot-Only-Architecture](./20-Robot-Only-Architecture.md)、[22-Evidence-and-Acceptance](./22-Evidence-and-Acceptance.md)
+
+> **口径：** 下文“可量产”指 **软件交付就绪**（配置、门禁、证据可复核）。整机硬件认证 / 产线烧录另立项目证据。
 
 ---
 
-## 1. 发布门禁（必须绿）
+## 1. 发布门禁（必须绿，且归档证据）
 
 ```bash
 ./scripts/run_robot_release_gate.sh
-```
-
-覆盖：
-
-1. offline automock（契约 + lint + 门禁阈值）
-2. C++ 单测：`test_platform_adapter` / `test_rco_platform_enrich` / `test_embodiment_service`
-3. 生产配置存在性：`config/neuromem_robot_prod.conf`
-4. 关键脚本：`robot_state_publisher.py`、`robot_grpc_state_bridge.py`
-
-可选（服务在线）：
-
-```bash
+# 可选 live（需 :50051）
 ./scripts/run_robot_release_gate.sh --live
 ```
+
+成功后固定产出：
+
+- `benchmarks/benchmark_results/robot/evidence/<UTC-stamp>/EVIDENCE_MANIFEST.json`
+- 同目录：`automock_report.json`、`junit.xml`、`release_gate.log`、`ACCEPTANCE.md`
+- 快捷入口：`benchmarks/benchmark_results/robot/evidence/LATEST/`
+- Round 归档：`benchmarks/benchmark_results/robot/rounds/round_10/`
+
+**复核：** 打开 `EVIDENCE_MANIFEST.json`，核对 `git_sha`、`gate.passed`、`automock.contract_checks`。
+
+门禁覆盖：
+
+1. offline automock（契约 + lint + `gates.yaml` 阈值）
+2. C++：`test_platform_adapter` / `test_rco_platform_enrich` / `test_embodiment_service`
+3. 生产资产：`neuromem_robot_prod.conf`、bridge 脚本、本文档与证据文档
+
+需求×证据对照总表见 [22-Evidence-and-Acceptance](./22-Evidence-and-Acceptance.md)。
 
 ---
 
 ## 2. 生产启动
 
 ```bash
-# 数据目录需可写
 sudo mkdir -p /var/lib/neuromem/robot/{indexes,audit,encrypted,keys}
 sudo chown -R "$(whoami)" /var/lib/neuromem/robot
 
 ./build/neuromem_server -c config/neuromem_robot_prod.conf -a robot
 ```
 
-就绪判定：`GetSystemStatus.ready == true`（healthy + robot 域已绑定 PlatformAdapter）。
+就绪判定（有据）：
 
-具身注入（推荐 gRPC）：
+- gRPC `GetSystemStatus.ready == true`
+- 条件：`healthy` 且 robot 域已 `platform_adapter_bound`
+- 单测依据：`test/unit/embodiment_service_test.cpp`
+
+具身注入：
 
 ```bash
 python3 scripts/robot_grpc_state_bridge.py \
@@ -48,22 +60,22 @@ python3 scripts/robot_grpc_state_bridge.py \
 
 ---
 
-## 3. 量产能力边界
+## 3. 量产能力边界（状态必须能举证）
 
-| 能力 | 状态 |
-|------|------|
-| RCO `robot-0.1` + Session API | ✅ |
-| 多租户 home/robot/role + guest TTL | ✅（prod TTL=72h） |
-| 合规审计 / 导出 | ✅ |
-| 具身状态注入（文件热加载 / gRPC） | ✅ |
-| `session_id` 存储双写 | ✅（物理 DROP 仍可选） |
-| 真机 ROS 节点 | 可选封装 bridge |
-| 稠密 3D 场景图 | 非目标 |
+| 能力 | 状态 | 主要依据 |
+|------|------|----------|
+| RCO `robot-0.1` + Session API | ✅ | automock `schema_robot_0_1` / `session_id_present` |
+| 多租户 + guest TTL | ✅ prod 72h | `prod_guest_ttl_72`；`tenant_*` |
+| 合规审计 / 导出 | ✅ | audit lifecycle；导出含 `session_id` |
+| 具身注入（文件 / gRPC） | ✅ | Round7–9 单测 + `grpc_*` 契约 |
+| `session_id` 存储双写 | ✅ | store 迁移代码 + 视图 |
+| 真机 ROS 节点 | 可选 | 可封装 `robot_grpc_state_bridge.py` |
+| 稠密 3D 场景图 | 非目标 | 见 20 文档非目标 |
 
 ---
 
 ## 4. 运维注意
 
-- 开发配置 `neuromem_robot.conf` 的 `guest_ttl_hours=0` **不可**直接上量产。
-- 定期跑 `scripts/run_robot_nightly.sh`；CI 已挂 offline + C++ smoke。
-- 健康恶化时看 `GetDiagnostics` 与 `data/*/audit` 生命周期日志。
+- `neuromem_robot.conf`（`guest_ttl_hours=0`）仅开发/评测，**禁止**当量产配置。
+- 发版前跑 release gate；日常/CI：offline + C++ smoke；可选 nightly live。
+- 异常：`GetDiagnostics` + `data_dir/audit`。

@@ -11,9 +11,11 @@
 ./scripts/run_robot_tests.sh live      # 要求 gRPC 服务在线
 ./scripts/run_robot_tests.sh all       # offline，若 :50051 可用再 live
 
-# 量产/发布门禁（推荐发版前）
+# 量产/发布门禁（推荐发版前；成功后归档证据包）
 ./scripts/run_robot_release_gate.sh
 ./scripts/run_robot_release_gate.sh --live   # 可选，需 :50051
+# 证据：docs/robot/evidence/LATEST_MANIFEST.json
+# 依据：docs/robot/22-Evidence-and-Acceptance.md
 ```
 
 或直接：

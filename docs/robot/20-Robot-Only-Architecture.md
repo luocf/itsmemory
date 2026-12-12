@@ -95,9 +95,10 @@ flowchart TB
 | I | `SessionId` 别名 + ProcessContext 用 Adapter 补全缺失 RCO 字段 | ✅ |
 | J | gRPC `UpdateEmbodimentState` / `GetEmbodimentState`（中间件桥） | ✅ |
 | K | 量产配置 + ready 探针 + release gate | ✅ |
+| L | 证据与验收对照（有据可查） | ✅ |
 
 **后续（非本轮阻塞）：** 真机 ROS 节点封装；最终 DROP `trip_chain_id`。  
-量产入口见 [21-Production-Readiness](./21-Production-Readiness.md)。
+量产入口：[21-Production-Readiness](./21-Production-Readiness.md)；证据依据：[22-Evidence-and-Acceptance](./22-Evidence-and-Acceptance.md)。
 
 ---
 

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Robot MemStone release / mass-production gate.
 # Fails non-zero if offline automock, C++ smokes, or prod assets are missing.
+# On success, archives a reproducible evidence pack under
+# benchmarks/benchmark_results/robot/evidence/<stamp>/ and evidence/LATEST.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -22,25 +24,34 @@ for arg in "$@"; do
   esac
 done
 
-echo "[release-gate] root=${ROOT}"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+EVID_ROOT="${ROOT}/benchmarks/benchmark_results/robot/evidence"
+EVID_DIR="${EVID_ROOT}/${STAMP}"
+mkdir -p "${EVID_DIR}"
+GATE_LOG="${EVID_DIR}/release_gate.log"
 
-fail() { echo "[release-gate] FAIL: $*" >&2; exit 1; }
-ok() { echo "[release-gate] OK: $*"; }
+echo "[release-gate] root=${ROOT}" | tee "${GATE_LOG}"
+echo "[release-gate] evidence=${EVID_DIR}" | tee -a "${GATE_LOG}"
+
+fail() { echo "[release-gate] FAIL: $*" | tee -a "${GATE_LOG}" >&2; exit 1; }
+ok() { echo "[release-gate] OK: $*" | tee -a "${GATE_LOG}"; }
 
 [[ -f config/neuromem_robot_prod.conf ]] || fail "missing config/neuromem_robot_prod.conf"
 grep -q 'guest_ttl_hours = 72' config/neuromem_robot_prod.conf \
   || fail "prod conf must set guest_ttl_hours = 72"
 grep -q 'name = robot' config/neuromem_robot_prod.conf \
   || fail "prod conf must set domain.name = robot"
-[[ -x scripts/robot_state_publisher.py || -f scripts/robot_state_publisher.py ]] \
-  || fail "missing robot_state_publisher.py"
+[[ -f scripts/robot_state_publisher.py ]] || fail "missing robot_state_publisher.py"
 [[ -f scripts/robot_grpc_state_bridge.py ]] || fail "missing robot_grpc_state_bridge.py"
 [[ -f docs/robot/21-Production-Readiness.md ]] || fail "missing production readiness doc"
+[[ -f docs/robot/22-Evidence-and-Acceptance.md ]] || fail "missing evidence/acceptance doc"
 ok "production assets present"
 
-echo "[release-gate] offline automock"
-"$PYTHON" benchmarks/robot/automock/run_automock.py --offline-only --scale 1
+echo "[release-gate] offline automock" | tee -a "${GATE_LOG}"
+"$PYTHON" benchmarks/robot/automock/run_automock.py --offline-only --scale 1 \
+  2>&1 | tee -a "${GATE_LOG}"
 REPORT="${ROOT}/benchmarks/benchmark_results/robot/automock_report.json"
+JUNIT="${ROOT}/benchmarks/benchmark_results/robot/junit.xml"
 [[ -f "$REPORT" ]] || fail "missing automock_report.json"
 "$PYTHON" - <<'PY'
 import json, sys
@@ -60,6 +71,8 @@ required = [
     "grpc_update_embodiment_stub",
     "prod_conf_present",
     "release_gate_script",
+    "production_readiness_doc",
+    "evidence_acceptance_doc",
 ]
 missing = [k for k in required if not checks.get(k)]
 if missing:
@@ -69,29 +82,135 @@ print("automock contracts ok:", len(checks))
 PY
 ok "offline automock"
 
+CPP_RESULTS=()
 if [[ -d build ]]; then
   for tgt in test_platform_adapter test_rco_platform_enrich test_embodiment_service; do
-    echo "[release-gate] build ${tgt}"
+    echo "[release-gate] build ${tgt}" | tee -a "${GATE_LOG}"
     cmake --build build --target "$tgt" -j8 >/dev/null
     bin="./build/test/${tgt}"
     [[ -x "$bin" ]] || bin="./build/${tgt}"
     [[ -x "$bin" ]] || fail "missing binary ${tgt}"
-    echo "[release-gate] run ${tgt}"
-    "$bin"
-    ok "$tgt"
+    echo "[release-gate] run ${tgt}" | tee -a "${GATE_LOG}"
+    if "$bin" 2>&1 | tee -a "${GATE_LOG}"; then
+      CPP_RESULTS+=("${tgt}:PASS")
+      ok "$tgt"
+    else
+      CPP_RESULTS+=("${tgt}:FAIL")
+      fail "${tgt} failed"
+    fi
   done
 else
-  echo "[release-gate] WARN: no build/ dir — skip C++ smokes"
+  echo "[release-gate] WARN: no build/ dir — skip C++ smokes" | tee -a "${GATE_LOG}"
+  CPP_RESULTS+=("skipped:no_build_dir")
 fi
 
+LIVE_RESULT="skipped"
 if [[ "$LIVE" -eq 1 ]]; then
   if nc -z 127.0.0.1 50051 2>/dev/null; then
-    echo "[release-gate] live automock"
-    "$PYTHON" benchmarks/robot/automock/run_automock.py --live --scale 1
+    echo "[release-gate] live automock" | tee -a "${GATE_LOG}"
+    "$PYTHON" benchmarks/robot/automock/run_automock.py --live --scale 1 \
+      2>&1 | tee -a "${GATE_LOG}"
+    LIVE_RESULT="PASS"
     ok "live automock"
   else
     fail " --live requested but nothing listening on :50051"
   fi
 fi
 
-echo "[release-gate] PASSED"
+# --- Archive evidence pack ---
+cp -f "$REPORT" "${EVID_DIR}/automock_report.json"
+[[ -f "$JUNIT" ]] && cp -f "$JUNIT" "${EVID_DIR}/junit.xml"
+cp -f docs/robot/22-Evidence-and-Acceptance.md "${EVID_DIR}/ACCEPTANCE.md"
+cp -f config/neuromem_robot_prod.conf "${EVID_DIR}/neuromem_robot_prod.conf"
+
+GIT_SHA="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+GIT_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
+CPP_JOINED="$(IFS=,; echo "${CPP_RESULTS[*]}")"
+export EVID_DIR STAMP GIT_SHA GIT_BRANCH LIVE_RESULT CPP_JOINED LIVE
+
+"$PYTHON" - <<'PY'
+import hashlib, json, os
+from datetime import datetime, timezone
+from pathlib import Path
+
+evid = Path(os.environ["EVID_DIR"])
+report = json.loads((evid / "automock_report.json").read_text(encoding="utf-8"))
+checks = (report.get("stages") or {}).get("contracts", {}).get("checks") or {}
+lint = (report.get("stages") or {}).get("dataset_lint", {})
+
+def sha256(path: Path):
+    if not path.is_file():
+        return None
+    h = hashlib.sha256()
+    h.update(path.read_bytes())
+    return h.hexdigest()
+
+live_flag = os.environ.get("LIVE", "0")
+manifest = {
+    "schema": "neuromem.robot.evidence.v1",
+    "stamp": os.environ["STAMP"],
+    "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+    "git_sha": os.environ["GIT_SHA"],
+    "git_branch": os.environ["GIT_BRANCH"],
+    "gate": {
+        "command": "./scripts/run_robot_release_gate.sh"
+        + (" --live" if live_flag == "1" else ""),
+        "passed": True,
+        "live": os.environ["LIVE_RESULT"],
+        "cpp_results": os.environ["CPP_JOINED"].split(","),
+    },
+    "automock": {
+        "passed": bool(report.get("passed")),
+        "offline_passed": bool(report.get("offline_passed")),
+        "contract_checks": checks,
+        "dataset_lint": lint.get("stats"),
+    },
+    "artifacts": {
+        "automock_report.json": sha256(evid / "automock_report.json"),
+        "junit.xml": sha256(evid / "junit.xml"),
+        "neuromem_robot_prod.conf": sha256(evid / "neuromem_robot_prod.conf"),
+        "ACCEPTANCE.md": sha256(evid / "ACCEPTANCE.md"),
+        "release_gate.log": sha256(evid / "release_gate.log"),
+    },
+    "acceptance_refs": {
+        "requirements": "docs/robot/20-Robot-Only-Architecture.md",
+        "evidence_doc": "docs/robot/22-Evidence-and-Acceptance.md",
+        "production_doc": "docs/robot/21-Production-Readiness.md",
+        "gates_yaml": "benchmarks/robot/automock/gates.yaml",
+    },
+}
+(evid / "EVIDENCE_MANIFEST.json").write_text(
+    json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+)
+print("wrote", evid / "EVIDENCE_MANIFEST.json")
+PY
+
+rm -rf "${EVID_ROOT}/LATEST"
+cp -R "${EVID_DIR}" "${EVID_ROOT}/LATEST"
+
+ROUND_DIR="${ROOT}/benchmarks/benchmark_results/robot/rounds/round_10"
+mkdir -p "${ROUND_DIR}"
+cp -f "${EVID_DIR}/EVIDENCE_MANIFEST.json" "${ROUND_DIR}/"
+cp -f "${EVID_DIR}/automock_report.json" "${ROUND_DIR}/"
+cp -f "${EVID_DIR}/ACCEPTANCE.md" "${ROUND_DIR}/"
+cat > "${ROUND_DIR}/ROUND_REPORT.md" <<EOF
+# Round10 Evidence Report
+
+- stamp: ${STAMP}
+- git: ${GIT_BRANCH}@${GIT_SHA}
+- gate: PASSED
+- live: ${LIVE_RESULT}
+- evidence: benchmarks/benchmark_results/robot/evidence/${STAMP}/
+
+See \`EVIDENCE_MANIFEST.json\` and \`docs/robot/22-Evidence-and-Acceptance.md\`.
+EOF
+
+# Tracked snapshot for audit (benchmark_results/ is gitignored).
+DOC_EVID="${ROOT}/docs/robot/evidence"
+mkdir -p "${DOC_EVID}"
+cp -f "${EVID_DIR}/EVIDENCE_MANIFEST.json" "${DOC_EVID}/LATEST_MANIFEST.json"
+cp -f "${ROUND_DIR}/ROUND_REPORT.md" "${DOC_EVID}/ROUND10_REPORT.md"
+ok "tracked docs snapshot -> docs/robot/evidence/"
+
+ok "evidence archived -> evidence/${STAMP} and evidence/LATEST"
+echo "[release-gate] PASSED" | tee -a "${GATE_LOG}"

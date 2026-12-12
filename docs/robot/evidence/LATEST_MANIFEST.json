@@ -1,0 +1,70 @@
+{
+  "schema": "neuromem.robot.evidence.v1",
+  "stamp": "20261212T122647Z",
+  "generated_at_utc": "2026-12-12T12:26:51.249012+00:00",
+  "git_sha": "01b5c47440348910a1d48e0993b5c2ada653f7ae",
+  "git_branch": "feature/robot-memstone",
+  "gate": {
+    "command": "./scripts/run_robot_release_gate.sh",
+    "passed": true,
+    "live": "skipped",
+    "cpp_results": [
+      "test_platform_adapter:PASS",
+      "test_rco_platform_enrich:PASS",
+      "test_embodiment_service:PASS"
+    ]
+  },
+  "automock": {
+    "passed": true,
+    "offline_passed": true,
+    "contract_checks": {
+      "rco_valid": true,
+      "schema_robot_0_1": true,
+      "session_id_present": true,
+      "place_id_present": true,
+      "home_id_root": true,
+      "robot_id_root": true,
+      "role_host": true,
+      "no_cabin_shim": true,
+      "no_vehicle_shim": true,
+      "tenant_host_shared_robot": true,
+      "tenant_cross_robot_same_host_key": true,
+      "guest_scope_format": true,
+      "visual_scene_objects_mapped": true,
+      "action_map_covers_pick_place": true,
+      "action_profile_loaded": true,
+      "safety_no_motion": true,
+      "robot_state_example": true,
+      "robot_state_publisher": true,
+      "grpc_update_embodiment_stub": true,
+      "grpc_get_embodiment_stub": true,
+      "grpc_bridge_script": true,
+      "grpc_update_embodiment_servicer": true,
+      "prod_conf_present": true,
+      "prod_guest_ttl_72": true,
+      "prod_domain_robot": true,
+      "release_gate_script": true,
+      "production_readiness_doc": true,
+      "evidence_acceptance_doc": true
+    },
+    "dataset_lint": {
+      "files": 13,
+      "total_events": 45,
+      "total_queries": 43,
+      "errors": []
+    }
+  },
+  "artifacts": {
+    "automock_report.json": "a576406a227069b82f0bb16dfd20a16b180b67cd4f7c769223bb282b6fbb14a0",
+    "junit.xml": "659847c22cbfffc7c3cf17f7aa5ae97e485418f6931fe025e67cf1d4d1681ced",
+    "neuromem_robot_prod.conf": "db0a6484e6c2b6377c71b5276987da2fb890038d2930e6f48dac3c92768766af",
+    "ACCEPTANCE.md": "57f8f351858d948639062c1cbd43c6c3b0ab3f70381596634a04338c5c620eb8",
+    "release_gate.log": "d51723b0929f4269d4f0cc648c556f3124a8fcb30ca8905d83bef3ac1d764499"
+  },
+  "acceptance_refs": {
+    "requirements": "docs/robot/20-Robot-Only-Architecture.md",
+    "evidence_doc": "docs/robot/22-Evidence-and-Acceptance.md",
+    "production_doc": "docs/robot/21-Production-Readiness.md",
+    "gates_yaml": "benchmarks/robot/automock/gates.yaml"
+  }
+}

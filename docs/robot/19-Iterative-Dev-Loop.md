@@ -54,7 +54,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 | **Round7** | 传感器注入热加载 + session 存储软视图 | ✅ `NEUROMEM_ROBOT_STATE_FILE` mtime 热加载；`*_by_session` 视图；ProcessContext 补全 |
 | **Round8** | 中间件状态发布器 + `session_id` 列双写 | ✅ `scripts/robot_state_publisher.py`；emu/conv/visual `session_id` 物理列 + trigger |
 | **Round9** | gRPC 具身状态注入（C++ 一等 API） | ✅ `UpdateEmbodimentState` / `GetEmbodimentState`；`robot_grpc_state_bridge.py` |
-| **Round10** | 量产就绪：prod 配置 / ready 探针 / 发布门禁 | ✅ `neuromem_robot_prod.conf` + `run_robot_release_gate.sh` + status.ready |
+| **Round10** | 量产就绪：prod 配置 / ready 探针 / 发布门禁 | ✅ 门禁绿；证据见 `docs/robot/evidence/` + `22-Evidence-and-Acceptance.md` |
 
 ---
 
