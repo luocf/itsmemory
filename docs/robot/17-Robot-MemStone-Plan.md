@@ -84,10 +84,11 @@ scripts/run_robot_tests.sh  # 一键自动化入口
 
 R3 收口（20 §3 A–I）已完成。后续按优先级：
 
-1. ~~中间件传感器 JSON 注入~~ → 热加载（R7）+ 文件 publisher（R8）+ **gRPC UpdateEmbodimentState（R9，C++）**  
-2. ~~`session_id` 双写~~ → emu/conversation/visual 物理列 + trigger（R8；`trip_chain_id` 仍保留）  
-3. **可选**：真机 ROS 节点封装 `robot_grpc_state_bridge.py` / 直接调 gRPC  
-4. **可选**：废弃 `trip_chain_id` 列（需长双写窗口后再 DROP）  
-5. 保持 `scripts/run_robot_tests.sh offline` + nightly 为分支主门禁  
+1. ~~中间件传感器 JSON 注入~~ → 热加载 / publisher / gRPC（R7–R9）  
+2. ~~`session_id` 双写~~ → emu/conversation/visual（R8）  
+3. ~~量产门禁~~ → `neuromem_robot_prod.conf` + `run_robot_release_gate.sh` + `GetSystemStatus.ready`（R10）  
+4. **可选**：真机 ROS 节点封装 gRPC bridge  
+5. **可选**：废弃 `trip_chain_id` 列  
+6. 发布前固定跑：`./scripts/run_robot_release_gate.sh`（可选 `--live`）  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

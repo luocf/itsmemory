@@ -187,8 +187,17 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    NM_LOG_INFO("NeuroMem-AI Ultimate is ready and serving on %s",
-                grpcServer.getAddress().c_str());
+    {
+        auto bootStatus = service->getSystemStatus();
+        NM_LOG_INFO("NeuroMem-AI Ultimate is ready and serving on %s "
+                    "(domain=%s adapter_bound=%d healthy=%d ready=%d version=%s)",
+                    grpcServer.getAddress().c_str(),
+                    bootStatus.domain.c_str(),
+                    bootStatus.platformAdapterBound ? 1 : 0,
+                    bootStatus.healthy ? 1 : 0,
+                    bootStatus.ready ? 1 : 0,
+                    bootStatus.buildVersion.c_str());
+    }
 
     // Initialize and start introspection dashboard (if enabled)
 #ifdef NEUROMEM_ENABLE_INTROSPECTION

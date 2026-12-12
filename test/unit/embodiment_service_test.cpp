@@ -55,6 +55,18 @@ TEST(EmbodimentServiceTest, UpdateAndGetViaPlatformAdapter) {
     EXPECT_EQ(viaJson.placeId, "home_yard");
     EXPECT_FLOAT_EQ(viaJson.batteryPercent, 33.0f);
 
+    // Production validation: reject out-of-range battery
+    EmbodimentUpdateRequest badBatt;
+    badBatt.batteryPercent = 140.0f;
+    auto rejected = svc.updateEmbodimentState(badBatt);
+    EXPECT_EQ(rejected.errorCode, ErrorCode::FIELD_OUT_OF_RANGE);
+
+    auto status = svc.getSystemStatus();
+    EXPECT_TRUE(status.platformAdapterBound);
+    EXPECT_EQ(status.domain, "robot");
+    EXPECT_FALSE(status.buildVersion.empty());
+    EXPECT_TRUE(status.ready);
+
     svc.shutdown();
 }
 

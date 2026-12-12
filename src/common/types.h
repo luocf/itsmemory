@@ -217,6 +217,8 @@ struct SuggestedAction {
 // System status
 struct SystemStatus {
     bool healthy = true;
+    // Production readiness: healthy && (non-robot or platform adapter bound).
+    bool ready = false;
     int64_t ramUsageBytes = 0;
     int64_t ramLimitBytes = 95 * 1024 * 1024; // 95MB
     float cpuUsagePercent = 0.0f;
@@ -232,6 +234,11 @@ struct SystemStatus {
     int64_t graphEntityCount = 0;
     int64_t graphEdgeCount = 0;
     int64_t graphMentionCount = 0;
+
+    // Deployment identity
+    std::string domain;
+    bool platformAdapterBound = false;
+    std::string buildVersion;
 };
 
 // Diagnostic entry

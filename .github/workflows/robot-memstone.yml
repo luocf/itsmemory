@@ -44,22 +44,28 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y cmake g++ libgtest-dev nlohmann-json3-dev || true
 
-      - name: Configure & build platform test
+      - name: Configure & build platform / enrich / embodiment tests
         run: |
           cmake -B build \
             -DNEUROMEM_BUILD_TESTS=ON \
             -DNEUROMEM_USE_GRPC=OFF \
             -DNEUROMEM_ENABLE_INTROSPECTION=OFF \
             -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --target test_platform_adapter -j$(nproc)
+          cmake --build build --target \
+            test_platform_adapter \
+            test_rco_platform_enrich \
+            test_embodiment_service \
+            -j$(nproc)
 
-      - name: Run platform adapter tests
+      - name: Run C++ robot smokes
         run: |
-          if [[ -x build/test/test_platform_adapter ]]; then
-            ./build/test/test_platform_adapter
-          else
-            ./build/test_platform_adapter
-          fi
+          for tgt in test_platform_adapter test_rco_platform_enrich test_embodiment_service; do
+            if [[ -x "build/test/${tgt}" ]]; then
+              "./build/test/${tgt}"
+            else
+              "./build/${tgt}"
+            fi
+          done
 
   robot-nightly-offline:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

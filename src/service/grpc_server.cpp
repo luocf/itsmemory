@@ -248,6 +248,10 @@ grpc::Status NeuroMemGrpcServiceImpl::GetSystemStatus(
     response->set_total_skill_count(status.totalSkillCount);
     response->set_index_healthy(status.indexHealthy);
     response->set_encryption_healthy(status.encryptionHealthy);
+    response->set_ready(status.ready);
+    response->set_domain(status.domain);
+    response->set_platform_adapter_bound(status.platformAdapterBound);
+    response->set_build_version(status.buildVersion);
 
     auto* graphStatus = response->mutable_entity_graph();
     graphStatus->set_entity_count(status.graphEntityCount);

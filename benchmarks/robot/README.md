@@ -10,6 +10,10 @@
 ./scripts/run_robot_tests.sh offline   # 契约 + 数据集 lint + 门禁（默认）
 ./scripts/run_robot_tests.sh live      # 要求 gRPC 服务在线
 ./scripts/run_robot_tests.sh all       # offline，若 :50051 可用再 live
+
+# 量产/发布门禁（推荐发版前）
+./scripts/run_robot_release_gate.sh
+./scripts/run_robot_release_gate.sh --live   # 可选，需 :50051
 ```
 
 或直接：

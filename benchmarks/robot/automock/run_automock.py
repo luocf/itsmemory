@@ -176,6 +176,21 @@ def stage_contracts() -> Dict[str, Any]:
         checks["grpc_update_embodiment_stub"] = False
         checks["grpc_get_embodiment_stub"] = False
         checks["grpc_bridge_script"] = False
+        checks["grpc_update_embodiment_servicer"] = False
+
+    prod_conf = ROOT / "config" / "neuromem_robot_prod.conf"
+    checks["prod_conf_present"] = prod_conf.is_file()
+    if prod_conf.is_file():
+        text = prod_conf.read_text(encoding="utf-8")
+        checks["prod_guest_ttl_72"] = "guest_ttl_hours = 72" in text
+        checks["prod_domain_robot"] = "name = robot" in text
+    else:
+        checks["prod_guest_ttl_72"] = False
+        checks["prod_domain_robot"] = False
+    checks["release_gate_script"] = (ROOT / "scripts" / "run_robot_release_gate.sh").is_file()
+    checks["production_readiness_doc"] = (
+        ROOT / "docs" / "robot" / "21-Production-Readiness.md"
+    ).is_file()
 
     return {"passed": all(checks.values()), "checks": checks, "rco_errors": errors}
 

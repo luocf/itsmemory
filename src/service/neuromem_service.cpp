@@ -334,6 +334,32 @@ EmbodimentStateView NeuroMemService::updateEmbodimentState(const EmbodimentUpdat
         }
     }
 
+    // Production validation / clamp for structured fields.
+    if (req.batteryPercent) {
+        if (*req.batteryPercent < 0.0f || *req.batteryPercent > 100.0f) {
+            out.errorCode = ErrorCode::FIELD_OUT_OF_RANGE;
+            out.errorMessage = "battery_pct must be in [0,100]";
+            return out;
+        }
+    }
+    if (req.humanCount && *req.humanCount < 0) {
+        out.errorCode = ErrorCode::FIELD_OUT_OF_RANGE;
+        out.errorMessage = "human_count must be >= 0";
+        return out;
+    }
+    if (req.stressProxy) {
+        if (*req.stressProxy < 0.0f || *req.stressProxy > 1.0f) {
+            out.errorCode = ErrorCode::FIELD_OUT_OF_RANGE;
+            out.errorMessage = "stress_proxy must be in [0,1]";
+            return out;
+        }
+    }
+    if (req.placeId && req.placeId->empty()) {
+        out.errorCode = ErrorCode::FIELD_MISSING;
+        out.errorMessage = "place_id cannot be empty when provided";
+        return out;
+    }
+
     EmbodimentState st = impl_->platformAdapter->readState();
     bool touched = !req.stateJson.empty();
     if (req.placeId) { st.placeId = *req.placeId; touched = true; }
@@ -2563,6 +2589,13 @@ SystemStatus NeuroMemService::getSystemStatus() {
                      memoryLevelHealthy &&
                      (healthSnapshot.ramUsageBytes < status.ramLimitBytes) &&
                      (healthSnapshot.cpuUsagePercent < 90.0f);
+
+    status.domain = impl_->config.domain.name;
+    status.platformAdapterBound = static_cast<bool>(impl_->platformAdapter);
+    status.buildVersion = "1.0.0-robot-memstone";
+    // Robot mass-production ready requires adapter binding for embodiment fill-in.
+    const bool robotNeedsAdapter = (status.domain == "robot");
+    status.ready = status.healthy && (!robotNeedsAdapter || status.platformAdapterBound);
 
     return status;
 }
