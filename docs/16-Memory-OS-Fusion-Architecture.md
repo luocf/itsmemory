@@ -4,8 +4,8 @@
 **所属系统：** NeuroMem-AI Ultimate 座舱具身记忆操作系统  
 **密级：** 内部公开  
 **发布日期：** 2026年5月19日  
-**版本：** v1.0（架构先行；代码按 P0→P3 分期实现）  
-**关联文档：** [01-架构设计方案](./01-NeuroMem-AI-Ultimate-Architecture-Design.md)、[10-架构设计蓝图](./10-Architecture-Blueprint.md)、[04-CAR引擎](./04-Context-Aware-Retrieval-Engine-Detail-Design.md)、[06-用户画像](./06-User-Profile-Engine-Detail-Design.md)、[ARCHITECTURE_SOURCE_OF_TRUTH.md](./ARCHITECTURE_SOURCE_OF_TRUTH.md)
+**版本：** v1.1（2026-12-12：P0–P3 代码已落地；状态图例与 `src/` 对齐）  
+**关联文档：** [01-架构设计方案](./01-NeuroMem-AI-Ultimate-Architecture-Design.md)、[10-架构设计蓝图](./10-Architecture-Blueprint.md)、[04-CAR引擎](./04-Context-Aware-Retrieval-Engine-Detail-Design.md)、[06-用户画像](./06-User-Profile-Engine-Detail-Design.md)、[ARCHITECTURE_SOURCE_OF_TRUTH.md](./ARCHITECTURE_SOURCE_OF_TRUTH.md)、[robot/18 开源融合](./robot/18-OpenSource-Memory-Fusion.md)、[robot/22 证据验收](./robot/22-Evidence-and-Acceptance.md)
 
 ---
 
@@ -26,7 +26,34 @@ NeuroMem 已具备**车规向**的 EMU/SMK/CAR/画像/合规闭环，但缺少�
 |------|------|
 | ✅ | 已在 `src/` 实现并可评测 |
 | 🔶 | 部分实现（能力存在但未达到本架构目标形态） |
-| 📋 | 本架构 v1.0 规划，待 P0–P3 开发 |
+| 📋 | 规划中 / 明确可选、尚未作为主路径交付 |
+
+### 1.3 理论可查（禁止凭空）
+
+本融合架构**不是**从零发明记忆理论，而是：
+
+1. **认知科学骨架**（[01 号文档 §1.2](./01-NeuroMem-AI-Ultimate-Architecture-Design.md)）：Atkinson–Shiffrin 三层 → Perceptual Cache / Working Memory / LTM；Baddeley 中央执行；Engram 印迹强度；巩固与重建式回忆；艾宾浩斯式衰减。  
+2. **Memory OS 工程对照**（本章 + [gbrain](https://github.com/garrytan/gbrain) 思想子集）：混合检索、自生长图谱、时间线事实、巩固/矛盾、可复现评测——**吸收思想，不照搬 Markdown/Git SoR**（ADR-F01）。  
+3. **机器人/Agent 开源对照**（[18 号文档](./robot/18-OpenSource-Memory-Fusion.md)）：Mem0 作用域、Graphiti 时序、Letta 分层、场景图空间边、KnowRob/Voyager 动作与技能。  
+4. **实现与验收举证**（`src/engine/**` + [22 号证据](./robot/22-Evidence-and-Acceptance.md)）：凡标 ✅ 须能落到代码路径与门禁/评测产物。
+
+| 理论概念 | NeuroMem 模块 | 状态 | 代码锚点 |
+|----------|---------------|------|----------|
+| 感觉记忆 | Perceptual Cache + AttentionGate | ✅ | `src/engine/perceptual_cache/` |
+| 工作记忆 | 多尺度摘要 + Central Executive | ✅ | `src/engine/working_memory/` |
+| 情景记忆 | EMU + session/trip 链 | ✅ | `src/engine/emu/` / `storage/` |
+| 语义/场景巩固 | SMK + DBSCAN + consolidation | ✅ | `src/engine/smk/` / lifecycle |
+| 程序性记忆 | SkillStore + 反馈强化 | ✅ | `src/engine/skill/` |
+| 重建式回忆 | CAR 四路 + 压缩 | ✅ | `src/engine/car_retrieval/` |
+| 图谱增强召回 | Entity Graph + GraphBoost | ✅ | `src/engine/entity_graph/` |
+| 混合融合 | score-weighted RRF + `retrieval_mode` | ✅ | `fusion_ranker.cpp` / `config` |
+| 时间线事实 | Preference `valid_until` / supersede | ✅ | `user_profile_engine` + graph `SUPERSEDES` |
+| 空间事实（机器人） | `LOCATED_IN` / `OWNED_BY` | ✅ | `entity_graph_store`（robot 分支） |
+| 遗忘 / 合规 | Decay + ComplianceCleaner | ✅ | `src/engine/forgetting/` |
+| 元记忆 | Evidence / Trust / Confidence | ✅ | `src/engine/meta_memory/` |
+| 二阶段 LLM Rerank | 可选重排（ADR-F03） | 📋 | 默认关闭；非主路径 |
+| 独立 Slot Timeline gRPC API | 对外时间线查询接口 | 🔶 | 引擎内 `getPreferenceHistory` 已有；一等 RPC 未暴露 |
+| FaceID→实体绑定 | 视觉身份别名入图 | 📋 | 非当前交付范围 |
 
 ---
 
@@ -53,10 +80,10 @@ quadrantChart
 
 | 维度 | 纯向量 RAG | gbrain（通用 Agent） | NeuroMem Ultimate（座舱） | NeuroMem 优势摘要 |
 |------|------------|----------------------|---------------------------|-------------------|
-| **检索** | 单向量 Top-K | Vector + BM25 + RRF + Rerank | ✅ 指纹 + FTS5/BM25 + FAISS + **GraphBoost 第四路** + 融合排序；📋 RRF + 二阶段 Rerank | **情境指纹**匹配座舱重复场景；**四路并行** &lt;50ms 预算 |
-| **知识组织** | 无结构 | Markdown + 自生长 typed graph | ✅ EMU 情景 + SMK 场景 + 🔶 Profile 关系 + **✅ Entity Graph (P0)** | **印迹生命周期**（强度/遗忘/技能晋升）非静态文档 |
-| **时间/版本** | 无 | `since_date` / `valid_until` / trajectory | 🔶 偏好演化检测；📋 Slot 时间线 API | **行程链 + 下电固化**贴合用车周期 |
-| **巩固** | 无 | nightly consolidate / dream | ✅ SMK 巩固 + DBSCAN 重组 + Trip Flusher | **车规批处理**与合规清除同编排 |
+| **检索** | 单向量 Top-K | Vector + BM25 + RRF + Rerank | ✅ 指纹 + FTS5/BM25 + FAISS + **GraphBoost** + **score-weighted RRF**；📋 可选二阶段 LLM Rerank（默认关） | **情境指纹**匹配重复场景；**四路并行** &lt;50ms 预算 |
+| **知识组织** | 无结构 | Markdown + 自生长 typed graph | ✅ EMU 情景 + SMK 场景 + Profile + **Entity Graph** | **印迹生命周期**（强度/遗忘/技能晋升）非静态文档 |
+| **时间/版本** | 无 | `since_date` / `valid_until` / trajectory | ✅ 偏好/位置 supersede + `valid_until`；🔶 独立 Slot Timeline RPC | **行程/会话链 + 下电固化**贴合部署周期 |
+| **巩固** | 无 | nightly consolidate / dream | ✅ SMK 巩固 + DBSCAN + Trip/Session Flusher + **图谱矛盾审计** | **批处理**与合规清除同编排 |
 | **隐私** | 常上云 | 自建 Postgres / 可选云 | ✅ 端侧加密 SQLite、Privacy Controller、审计 | **零原始数据出车**、GDPR/PIPL 接口 |
 | **执行闭环** | 仅检索 | Agent skills + cron | ✅ Skill 快路径 + UCO 行动反馈 | **感知-行动-反馈**更新强度与技能 |
 | **评测** | 手工 | eval / replay | ✅ 四套 benchmark + dashboard + scaled | **座舱场景**门禁可 CI 化 |
@@ -119,7 +146,7 @@ flowchart TB
         Sem["Semantic 手册/POI"]
     end
 
-    subgraph Fusion["融合扩展层 📋 P0–P2"]
+    subgraph Fusion["融合扩展层 ✅ P0–P3"]
         EGL["Entity Graph Layer\n实体节点 + 类型边 + 多跳"]
         Timeline["Preference Timeline\nvalid_until / supersede"]
     end
@@ -171,9 +198,9 @@ flowchart LR
     subgraph NeuroMem["NeuroMem 映射"]
         EMU2["EMU 结构化事件 ✅"]
         SQL["SQLite + FTS5 + FAISS ✅"]
-        EGL2["Entity Graph Layer 📋"]
-        CAR2["CAR 四路融合 📋"]
-        TL2["Profile Slot Timeline 📋"]
+        EGL2["Entity Graph Layer ✅"]
+        CAR2["CAR 四路 + score-weighted RRF ✅"]
+        TL2["Profile Timeline ✅ / Slot RPC 🔶"]
     end
 
     MD -.->|不照搬| EMU2
@@ -195,9 +222,9 @@ flowchart TD
     Val -->|否| Reject[返回校验错误]
     Val -->|是| Cache[更新 Perceptual Cache]
     Cache --> Gen[EMU Generator 写入/更新]
-    Gen --> GraphHook{📋 Entity Graph\n增量抽边?}
-    GraphHook -->|P0| GraphW[写入实体/关系边]
-    GraphHook -->|当前| SkipG[仅 Profile 关系推断 🔶]
+    Gen --> GraphHook{✅ Entity Graph\n增量抽边?}
+    GraphHook -->|有实体/空间事实| GraphW[写入实体/关系边 ✅]
+    GraphHook -->|无图信号| SkipG[跳过 / 仅 Profile 增量]
     GraphW --> Exec
     SkipG --> Exec
 
@@ -224,19 +251,19 @@ flowchart LR
         F[Fingerprint &lt;1ms]
         K[Keyword FTS5/BM25 &lt;5ms]
         V[Vector FAISS &lt;30ms]
-        G[📋 GraphBoost 1-2 hop]
+        G[✅ GraphBoost 1-2 hop]
     end
 
     Par --> Fuse
 
-    subgraph Fuse["融合 ✅ → 📋 增强"]
-        W1["加权融合 α·V+β·K+γ·F"]
-        W2["📋 RRF 融合"]
-        W3["📋 可选二阶段 Rerank"]
+    subgraph Fuse["融合 ✅"]
+        W1["加权融合 α·V+β·K+γ·F+δ·G"]
+        W2["✅ score-weighted RRF"]
+        W3["📋 可选二阶段 LLM Rerank"]
     end
 
     Fuse --> Filter[状态过滤 ACTIVE/REINFORCED/SKILL]
-    Filter --> Boost[Profile 偏好注入 🔶]
+    Filter --> Boost[Profile 偏好注入 ✅]
     Boost --> Meta[Evidence / Trust / Confidence ✅]
     Meta --> Top[Top-K 片段]
     Top --> Comp[压缩 &lt;200 tokens ✅]
@@ -258,7 +285,7 @@ stateDiagram-v2
     SKILL_PROMOTED --> ACTIVE: 持续强化
 ```
 
-### 4.4 偏好时间线（规划 P2 — 对标 gbrain trajectory）
+### 4.4 偏好时间线（✅ P2 — 对标 Graphiti / gbrain trajectory）
 
 ```mermaid
 flowchart TD
@@ -266,22 +293,26 @@ flowchart TD
     Slot -->|是| Old[旧值: valid_until = now]
     Old --> New[新值: since = now, source_emu_ids]
     Slot -->|否| New
+    New --> GraphEdge[写 SUPERSEDES 边 ✅]
     New --> Retrieve[CAR 检索该 slot]
     Retrieve --> Rank[排序: 仅 ACTIVE 且未过期]
     Rank --> Agent[Agent 看到最新值]
-    Reject[Feedback REJECTED] --> Demote[降权 / 标记冲突 🔶]
+    Reject[Feedback REJECTED] --> Demote[降权 / 标记冲突 ✅]
 ```
+
+> 引擎内：`UserProfileEngine::onEmuPreferenceRecorded` / `getPreferenceHistory`。  
+> 🔶 独立 gRPC「Slot Timeline」查询 RPC 仍可选增强，不影响检索正确性。
 
 ### 4.5 巩固批处理（「睡眠循环」）
 
 ```mermaid
 flowchart TD
-    Cron[行程结束 / 定时触发 ✅] --> Trip[Trip Flusher 关键记忆固化 ✅]
+    Cron[行程/会话结束 / 定时触发 ✅] --> Trip[Trip/Session Flusher 关键记忆固化 ✅]
     Cron --> Cons[SMK Builder 巩固 ✅]
     Cons --> DBSCAN[DBSCAN 场景重组 ✅]
     DBSCAN --> Prof[Profile 增量更新 ✅]
-    Prof --> GraphCons[📋 Graph 边去重/矛盾扫描]
-    GraphCons --> Audit[Audit Logger ✅]
+    Prof --> GraphCons[✅ Graph 边去重/矛盾扫描]
+    GraphCons --> Audit[Audit Logger ✅ GRAPH_CONTRADICTION]
 ```
 
 ---
@@ -298,7 +329,7 @@ sequenceDiagram
     participant PC as Perceptual Cache
     participant WM as Working Memory
     participant EMU as EMU Generator / Store
-    participant EGL as Entity Graph 📋
+    participant EGL as Entity Graph ✅
     participant Prof as Profile Engine
     participant Audit as Audit Logger
 
@@ -306,9 +337,9 @@ sequenceDiagram
     GRPC->>PC: validate + snapshot
     PC->>WM: 更新工作记忆摘要
     WM->>EMU: 生成/更新 EMU
-  Note over EMU,EGL: P0 起：从 extracted_entities 写图谱边
-    EMU-->>EGL: upsert nodes/edges 📋
-    EMU->>Prof: 触发偏好/关系/习惯增量 🔶
+  Note over EMU,EGL: 从 extracted_entities / 空间事实写图谱边
+    EMU-->>EGL: upsert nodes/edges ✅
+    EMU->>Prof: 触发偏好/关系/习惯增量 ✅
     WM->>WM: 中央执行路由
     alt 技能快路径
         WM-->>GRPC: SuggestedAction (skill)
@@ -329,7 +360,7 @@ sequenceDiagram
     participant FP as Fingerprint Matcher
     participant KW as Keyword Searcher
     participant VS as Vector Searcher
-    participant GL as Graph Traversal 📋
+    participant GL as Graph Traversal ✅
     participant FR as Fusion Ranker
     participant PI as Profile Injector
     participant MM as Meta-Memory
@@ -338,12 +369,12 @@ sequenceDiagram
     WM->>FP: 并行 search
     WM->>KW: 并行 search
     WM->>VS: 并行 search
-    WM->>GL: expand(query entities) 📋
+    WM->>GL: expand(query entities) ✅
     FP-->>FR: candidates
     KW-->>FR: candidates
     VS-->>FR: candidates
-    GL-->>FR: graph boost scores 📋
-    FR->>FR: fuse / 📋 RRF
+    GL-->>FR: graph boost scores ✅
+    FR->>FR: fuse / score-weighted RRF ✅
     FR->>PI: 偏好 boost
     PI->>MM: evidence + trust + confidence
     MM->>CC: Top-K + 矛盾降权
@@ -359,42 +390,42 @@ sequenceDiagram
     participant GRPC as gRPC Server
     participant Life as Engram Lifecycle
     participant CAR as Fusion Ranker
-    participant Prof as Profile / Timeline 📋
+    participant Prof as Profile / Timeline ✅
 
     Agent->>GRPC: ProvideFeedback(emu_id, ACCEPTED/REJECTED)
     GRPC->>Life: 更新强度 / 状态机
     Life->>CAR: 自适应通道权重学习 ✅
     alt ACCEPTED
-        Life->>Prof: 强化偏好 / 习惯 🔶
-        Note over Prof: P2: supersede 旧 slot
+        Life->>Prof: 强化偏好 / 习惯 ✅
+        Note over Prof: supersede 旧 slot + SUPERSEDES 边
     else REJECTED
-        Life->>Prof: 冲突标记 / 降权 🔶
+        Life->>Prof: 冲突标记 / 降权 ✅
     end
     GRPC-->>Agent: OK
 ```
 
-### 5.4 行程结束：OnTripEnd
+### 5.4 行程结束：OnTripEnd / OnSessionEnd
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Trip as Trip Manager
+    participant Trip as Trip / Session Manager
     participant GRPC as gRPC Server
-    participant Flush as Trip Flusher
+    participant Flush as Trip/Session Flusher
     participant Cons as SMK Builder
     participant Prof as Profile Engine
 
-    Trip->>GRPC: OnTripEnd(trip_id)
+    Trip->>GRPC: OnTripEnd / OnSessionEnd
     GRPC->>Flush: 固化关键 EMU ✅
     Flush->>Cons: 触发巩固 ✅
     Cons->>Prof: SMK 级画像更新 ✅
-    Note over Cons: P3: 批处理 graph dedup / 矛盾扫描 📋
+    Note over Cons: graph dedup / GRAPH_CONTRADICTION 审计 ✅
     GRPC-->>Trip: summary
 ```
 
 ---
 
-## 第六章 Entity Graph Layer（规划详述 P0）
+## 第六章 Entity Graph Layer（✅ 已实现；机器人扩展空间边）
 
 ### 6.1 数据模型
 
@@ -429,16 +460,17 @@ erDiagram
 
 | 来源 | 示例 | 状态 |
 |------|------|------|
-| UCO `extracted_entities` | 人名、POI、偏好槽 | 📋 P0 |
-| Profile `inferRelationships` | 配偶/子女/同事 | 🔶 已有推断，未入统一边表 |
-| FaceID 绑定 | 「老婆」→ 实体 ID | 📋 P1 |
-| `supersedes` / 反馈 | 咖啡偏好链、REJECTED | 🔶 benchmark adapter；📋 服务端统一 |
+| UCO `extracted_entities` | 人名、POI、偏好槽 | ✅ |
+| 空间事实（机器人） | 物体 `LOCATED_IN` place；`OWNED_BY` | ✅ robot 分支 |
+| Profile `inferRelationships` | 配偶/子女/同事 | 🔶 推断存在；部分边已入 Entity Graph |
+| FaceID 绑定 | 「老婆」→ 实体 ID | 📋 未交付 |
+| `supersedes` / 反馈 | 偏好链、位置更新、REJECTED | ✅ 服务端统一（Profile + graph 边） |
 
 ### 6.3 检索：GraphBoost（第四路）
 
 - 从 query 中识别实体（规则 + 画像别名表）。  
 - 1–2 hop 扩展，边权 × 印迹强度 × 时间衰减。  
-- 与 EMU id 集合合并后进入 Fusion Ranker（📋 RRF 合并四路分数）。
+- 与 EMU id 集合合并后进入 Fusion Ranker（✅ **score-weighted RRF** 合并四路分数；配置 `use_rrf_fusion` / `retrieval_mode`）。
 
 ---
 
@@ -448,14 +480,16 @@ erDiagram
 |------|------|----------|------|
 | **P0** | Entity Graph 表 + 写入钩子 + GraphBoost + graph 小集 | §6、§4.2、§5.1–5.2 | LongMemEval multi-hop / LoCoMo 关系子集提升 — **已实现**（`src/engine/entity_graph/`） |
 | **P1** | CAR RRF + `retrieval_mode` 配置 | §4.2 | P99 延迟仍 &lt;50ms — **已实现**（`use_rrf_fusion` + `retrieval_mode`：`hybrid`/`fingerprint_fast`/`vector_primary`/`graph_heavy`） |
-| **P2** | Profile 时间线 + gRPC 字段 + dashboard | §4.4、§5.3 | PersonaMem 演化类 case 稳定 — **时间线/supersede 已实现**（`onEmuPreferenceRecorded` + graph `SUPERSEDES`） |
+| **P2** | Profile 时间线 + supersede + dashboard | §4.4、§5.3 | PersonaMem 演化类 case 稳定 — **时间线/supersede 已实现**（`onEmuPreferenceRecorded` + graph `SUPERSEDES`）；🔶 独立 Slot Timeline RPC 可选 |
 | **P3** | 巩固批处理编排 + 矛盾进 dashboard | §4.5 | 审计可追溯 — **已实现**（`runConsolidation` + `GRAPH_CONTRADICTION` 审计 + dashboard `/api/graph_audit`） |
 
-**当前代码基线（2026-12-12）：** **P0 ✅** / **P1 ✅（score-weighted RRF）** / **P2 ✅（时间线+supersede）** / **P3 ✅（图谱巩固+矛盾审计）**。
+**当前代码基线（2026-12-12 复核）：** **P0 ✅** / **P1 ✅（score-weighted RRF）** / **P2 ✅（时间线+supersede；RPC 🔶）** / **P3 ✅（图谱巩固+矛盾审计）**。  
+机器人域扩展与证据见 [robot/18](./robot/18-OpenSource-Memory-Fusion.md)、[robot/22](./robot/22-Evidence-and-Acceptance.md)。
 
 对照跑分：
 - L0：`benchmarks/run_ablation_compare.py` → `benchmark_results/ablation/ablation_comparison.json`（小集触顶，三档分数持平）
 - L1：`--data-dir data/benchmarks/scaled --out-dir benchmarks/benchmark_results/ablation_scaled`（修复前纯 RRF 使 LoCoMo 从 ~0.78 掉到 ~0.45；score-weighted RRF 后回升至 ~0.76）
+- Robot release gate：`./scripts/run_robot_release_gate.sh` → `docs/robot/evidence/` / `benchmark_results/robot/evidence/LATEST/`
 
 ---
 
@@ -510,8 +544,9 @@ flowchart LR
 
 ### ADR-F04：先架构文档、后 P0 代码
 
-- **决策：** 本文件为 P0 开发的 SoT；实现 PR 须更新 §1.2 状态图例。  
-- **理由：** 避免与现有 CAR/Profile 模块重复或冲突。
+- **决策：** 本文件为融合层 SoT；实现 PR 须同步更新 §1.2 / §1.3 状态与理论映射表。  
+- **理由：** 避免与现有 CAR/Profile 模块重复或冲突；保证「有据可查」。  
+- **现状：** P0–P3 代码已合入；v1.1 起图例与 `src/` 对齐，剩余 📋 仅限可选能力（LLM Rerank、FaceID 绑定、L2 路采集等）。
 
 ---
 
@@ -519,12 +554,19 @@ flowchart LR
 
 | 文档 | 修订 |
 |------|------|
-| [ARCHITECTURE_SOURCE_OF_TRUTH.md](./ARCHITECTURE_SOURCE_OF_TRUTH.md) | 新建索引 |
-| [10-Architecture-Blueprint.md](./10-Architecture-Blueprint.md) | 增加融合层引用 |
-| [01-NeuroMem-AI-Ultimate-Architecture-Design.md](./01-NeuroMem-AI-Ultimate-Architecture-Design.md) | 增加演进章节引用 |
-| [04-CAR](./04-Context-Aware-Retrieval-Engine-Detail-Design.md) | 增加 CAR v2 / 第四路规划 |
+| [ARCHITECTURE_SOURCE_OF_TRUTH.md](./ARCHITECTURE_SOURCE_OF_TRUTH.md) | 索引 + 基线状态 |
+| [10-Architecture-Blueprint.md](./10-Architecture-Blueprint.md) | 融合层状态 ✅ |
+| [01-NeuroMem-AI-Ultimate-Architecture-Design.md](./01-NeuroMem-AI-Ultimate-Architecture-Design.md) | 认知科学骨架 + 演进引用 |
+| [04-CAR](./04-Context-Aware-Retrieval-Engine-Detail-Design.md) | CAR v2 已实现说明 |
+| [robot/18](./robot/18-OpenSource-Memory-Fusion.md) | 开源对照与机器人扩展 |
+| [robot/22](./robot/22-Evidence-and-Acceptance.md) | 需求→证据链 |
 | [E2E_TEST_PLAN.md](./E2E_TEST_PLAN.md) | 链接至架构 SoT |
+
+| 版本 | 日期 | 说明 |
+|------|------|------|
+| v1.0 | 2026-05-19 | 架构先行；P0–P3 规划 |
+| v1.1 | 2026-12-12 | P0–P3 ✅；刷新图例；增补 §1.3 理论→模块映射 |
 
 ---
 
-*下一步（代码）：按 §7 启动 P0 — `EntityGraph` 模块设计与 `fusion_ranker` 扩展；PR 前须将本章 §1.2 中对应条目标为 ✅。*
+*维护约定：凡声称「已实现」须在 §1.3 有模块锚点，并可通过 benchmark / robot release gate 复核；勿将 📋 可选能力写成交付承诺。*
