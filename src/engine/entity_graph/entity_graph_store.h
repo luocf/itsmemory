@@ -36,6 +36,13 @@ public:
                                             const std::string& placeName,
                                             float confidence = 0.85f);
 
+    // R3: object→person ownership (OWNED_BY). Replaces prior owned_by for the object.
+    void upsertObjectOwnership(const UserId& userId,
+                               const EmuId& emuId,
+                               const std::string& objectName,
+                               const std::string& ownerName,
+                               float confidence = 0.85f);
+
     // GraphBoost search — fourth CAR channel
     std::vector<GraphMatch> search(const UserId& userId,
                                    const std::string& query,
@@ -74,6 +81,8 @@ private:
                                                const std::string& objectEntityId) const;
     void indexObjectLocationsFromEmu(const EventMemoryUnit& emu,
                                      const std::vector<ExtractedEntity>& entities);
+    void indexOwnershipFromEmu(const EventMemoryUnit& emu,
+                               const std::vector<ExtractedEntity>& entities);
     std::string selfEntityId(const UserId& userId) const;
 
     struct Impl;

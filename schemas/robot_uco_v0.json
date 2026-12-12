@@ -10,7 +10,7 @@
     "timestamp": { "type": "string" },
     "session_id": {
       "type": "string",
-      "description": "Maps to trip_chain_id during cockpit compatibility window"
+      "description": "Mission/session id; stored internally as trip_chain_id until storage rename"
     },
     "home_id": { "type": "string" },
     "robot_id": { "type": "string" },
@@ -19,6 +19,7 @@
       "required": ["user_id"],
       "properties": {
         "user_id": { "type": "string" },
+        "role": { "type": "string", "enum": ["host", "guest"] },
         "humans_present": {
           "type": "array",
           "items": { "type": "string" }
@@ -32,7 +33,7 @@
         "raw_text": { "type": "string" },
         "parsed_action": {
           "type": "string",
-          "description": "Robot action label; may map to VOICE_COMMAND for R0 ingest"
+          "description": "Robot action id from robot_actions.json (e.g. NAVIGATE_TO)"
         },
         "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
       }
@@ -45,6 +46,10 @@
         "nearby_objects": {
           "type": "array",
           "items": { "type": "string" }
+        },
+        "visual_objects": {
+          "type": "array",
+          "items": { "type": "object" }
         }
       }
     },
@@ -61,29 +66,18 @@
       "properties": {
         "time_of_day": { "type": "string" },
         "day_of_week": { "type": "string" },
-        "location": {
-          "type": "object",
-          "properties": {
-            "geo_cluster": {
-              "type": "string",
-              "description": "Compatibility: copy of spatial.place_id"
-            }
-          }
-        },
-        "cabin": {
-          "type": "object",
-          "description": "Compatibility shim for existing validator",
-          "properties": {
-            "temperature_c": { "type": "number" },
-            "humidity_pct": { "type": "number" },
-            "light_level": { "type": "string" }
-          }
-        }
+        "light_level": { "type": "string" }
       }
     },
-    "trip_chain_id": {
-      "type": "string",
-      "description": "Optional alias of session_id for ProcessContext"
+    "visual_perception": {
+      "type": "object",
+      "properties": {
+        "scene_objects": {
+          "type": "array",
+          "description": "Preferred robot key; cabin_objects accepted as legacy alias",
+          "items": { "type": "object" }
+        }
+      }
     }
   }
 }

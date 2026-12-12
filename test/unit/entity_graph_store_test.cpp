@@ -151,4 +151,36 @@ TEST_F(EntityGraphStoreTest, ConsolidationDetectsMultipleSpouses) {
     EXPECT_EQ(result.contradictions[0].kind, "multiple_spouses");
 }
 
+
+TEST_F(EntityGraphStoreTest, ObjectOwnershipCreatesOwnedByEdge) {
+    config_.domain.name = "robot";
+    store_ = std::make_unique<EntityGraphStore>(config_);
+    ASSERT_EQ(store_->initialize("/tmp/neuromem_entity_graph_owned_by.db"), ErrorCode::OK);
+    store_->clearAll();
+
+    UserId user = "user_owned_by";
+    auto emu = makeTestEmu(user, "emu_dad_glasses", "爸爸的眼镜放在书房书桌");
+    emu.eventType = ParsedAction::ITEM_PLACEMENT;
+
+    ExtractedEntity person;
+    person.entityType = "PERSON";
+    person.entityValue = "爸爸";
+    person.confidence = 0.9f;
+    ExtractedEntity obj;
+    obj.entityType = "OBJECT";
+    obj.entityValue = "眼镜";
+    obj.confidence = 0.9f;
+    ExtractedEntity place;
+    place.entityType = "PLACE";
+    place.entityValue = "书房书桌";
+    place.confidence = 0.9f;
+
+    store_->indexFromEmu(emu, {person, obj, place});
+    store_->upsertObjectOwnership(user, emu.emuId, "眼镜", "爸爸", 0.95f);
+
+    auto matches = store_->search(user, "爸爸 眼镜", 5);
+    ASSERT_FALSE(matches.empty());
+    EXPECT_EQ(matches[0].emuId, emu.emuId);
+}
+
 } // namespace neuromem

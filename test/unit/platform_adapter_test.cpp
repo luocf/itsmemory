@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <fstream>
+
 #include "platform/platform_adapter.h"
 
 namespace neuromem {
@@ -38,6 +40,54 @@ TEST(PlatformAdapterTest, CockpitBridgeStillWorks) {
     auto state = adapter->readState();
     // Default OEM maps cabin fields into EmbodimentState
     EXPECT_TRUE(state.humanCount >= 0);
+}
+
+
+TEST(PlatformAdapterTest, InjectedEmbodimentState) {
+    auto raw = PlatformAdapter::create("robot");
+    auto* robot = dynamic_cast<DefaultRobotAdapter*>(raw.get());
+    ASSERT_NE(robot, nullptr);
+    Config cfg;
+    ASSERT_EQ(robot->initialize(cfg), ErrorCode::OK);
+
+    EmbodimentState s;
+    s.placeId = "home_kitchen";
+    s.batteryPercent = 42.5f;
+    s.humanCount = 2;
+    s.interactionMode = "navigating";
+    s.homeId = "home_x";
+    s.robotId = "robot_unit_99";
+    robot->setEmbodimentState(s);
+    robot->setCurrentUserId("alice");
+
+    auto got = robot->readState();
+    EXPECT_EQ(got.placeId, "home_kitchen");
+    EXPECT_FLOAT_EQ(got.batteryPercent, 42.5f);
+    EXPECT_EQ(got.humanCount, 2);
+    EXPECT_EQ(got.interactionMode, "navigating");
+    EXPECT_EQ(robot->getPlatformId(), "robot_unit_99");
+    EXPECT_EQ(robot->getCurrentUserId(), "alice");
+}
+
+TEST(PlatformAdapterTest, LoadStateFromJsonFile) {
+    auto raw = PlatformAdapter::create("robot");
+    auto* robot = dynamic_cast<DefaultRobotAdapter*>(raw.get());
+    ASSERT_NE(robot, nullptr);
+    Config cfg;
+    ASSERT_EQ(robot->initialize(cfg), ErrorCode::OK);
+
+    const char* path = "/tmp/neuromem_robot_state_test.json";
+    {
+        std::ofstream out(path);
+        ASSERT_TRUE(out.is_open());
+        out << R"({"place_id":"home_study","battery_pct":55,"human_count":1,"mode":"charging","robot_id":"robot_json_01"})";
+    }
+    ASSERT_TRUE(robot->loadStateFromJsonFile(path));
+    auto got = robot->readState();
+    EXPECT_EQ(got.placeId, "home_study");
+    EXPECT_FLOAT_EQ(got.batteryPercent, 55.0f);
+    EXPECT_EQ(got.interactionMode, "charging");
+    EXPECT_EQ(robot->getPlatformId(), "robot_json_01");
 }
 
 } // namespace

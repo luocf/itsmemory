@@ -8,12 +8,14 @@
 
 ## 1. 目标
 
-在**不推翻** EMU/SMK/CAR/Entity Graph/遗忘/元记忆内核的前提下，把座舱 NeuroMem 演化为 **Robot MemStone**：
+在**不推翻** EMU/SMK/CAR/Entity Graph/遗忘/元记忆内核的前提下，本分支将 NeuroMem 收口为 **Robot MemStone（仅机器人）**：
 
-- 输入：Robot Context Object（RCO / Robot-UCO v0）
-- 生命周期边界：`session` / `mission`（兼容映射 `trip_chain_id`）
+- 输入：Robot Context Object（RCO / Robot-UCO `robot-0.1`）为一等契约
+- 生命周期边界：对外 `session` / `mission`（内部暂映射 `trip_chain_id`）
 - 输出：偏好/事实/技能建议（**不直接驱动 motion**）
-- 评测：机器人场景测试集 + 自动化门禁
+- 评测：`benchmarks/robot/` 为主门禁（座舱 LoCoMo 等不再作为本分支验收）
+
+详细边界见 [20-Robot-Only-Architecture.md](./20-Robot-Only-Architecture.md)。
 
 ---
 
@@ -22,10 +24,11 @@
 | ID | 决策 |
 |----|------|
 | ADR-R01 | 记忆层只读建议；运动规划/安全层另门控 |
-| ADR-R02 | 座舱与机器人用 `domain=cockpit|robot` 配置切换，避免散落 if |
-| ADR-R03 | `session_id` 内部可写入现有 `trip_chain_id` 字段（兼容期） |
-| ADR-R04 | 复用 CAR 四路 + RRF；特征字段由域 profile 驱动 |
+| ADR-R02′ | **本分支固定 `domain=robot`**；不再维护座舱双域产品路径 |
+| ADR-R03′ | 对外 Session API；内部可写 `trip_chain_id`（存储迁移前） |
+| ADR-R04 | 复用 CAR 四路 + score-weighted RRF；特征字段由 robot profile 驱动 |
 | ADR-R05 | 测试先于实机：JSON fixture → gRPC E2E → CI |
+| ADR-R06 | RCO 为一等输入；座舱 UCO v3 仅遗留兼容 |
 
 ---
 
@@ -36,7 +39,7 @@
 | **R0** | PlatformAdapter、Robot-UCO v0、robot 配置、automock 测试平台与扩展数据集 | 冒烟：构建 + offline automock 绿 | ✅（本分支） |
 | **R1** | ParsedAction/Scene 机器人本体、AttentionGate 外置、画像角色迁移 | 家居对话/任务小集 `--disable-fallback` 可跑 | ✅ Round1–2：外置 map + LOCATED_IN supersede + live 绿 |
 | **R2** | Place/Object 空间记忆、VMU v2、GraphBoost 空间边 | 「东西在哪」类 case 稳定 | ✅ Round2–6：LOCATED_IN + visual_perception 解析/折叠；`visual_object_locate` live 1.0 |
-| **R3** | 安全合规（机器人）、多租户 home/robot_id、proto v2 Session API | 审计可追溯 + nightly | 🔶 Round4–5：guest TTL + multi-home + host 跨 robot 共享；Session API 仍待 |
+| **R3** | 安全合规（机器人）、多租户 home/robot_id、proto Session API、去座舱化 | 审计可追溯 + Session API + RCO 直通 | ✅ 租户/Session/RCO/OWNED_BY/SESSION/合规审计/状态注入 ✅；CI nightly offline ✅；真机传感器仍待 |
 
 ---
 
@@ -71,16 +74,16 @@ scripts/run_robot_tests.sh  # 一键自动化入口
 
 ## 6. 与座舱主线关系
 
-- **主线 cockpit** 继续用 `OemAdapter` + 现有 UCO。
-- **robot 分支** 新增并行适配与测试；合并前保持 `domain` 可切换。
-- 座舱 benchmark（LoCoMo 等）不删除；机器人套件独立命名空间 `robot_*`。
+- **本分支不再以座舱为产品目标**；内核字段名可暂留兼容，但配置/API/评测/文档一律机器人语义。
+- 座舱 benchmark 代码可保留作历史参考，**不作为本分支 CI 主门禁**。
+- 合并回主线时：主线若仍需 cockpit，应以 `domain` 配置隔离；本分支默认 robot-only。
 
 ---
 
-## 7. 下一步（R1 入口）
+## 7. 下一步（R3 收口）
 
-1. 外置 `config/profiles/robot_task_field_map.json` 驱动 AttentionGate  
-2. 扩展 `ParsedAction` 或引入可配置 action 字符串表  
-3. 落地 `home_recall` / `object_locate` / `preference_follow` 三类评测任务  
+1. Session API + RCO 直通（20 §3）  
+2. Attention / actions profile 去座舱字段  
+3. robot live 门禁 + 审计 nightly  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

@@ -91,20 +91,33 @@ def expand_locomo(d: Dict[str, Any], extra_turns: int, extra_tasks: int) -> None
     meta["scaled_note"] = f"expanded +{extra_turns} turns, +{extra_tasks} tasks"
 
 
+def _next_string_ids(existing: List[Dict[str, Any]], prefix: str, count: int) -> List[str]:
+    """Allocate ids like k5/f3 that do not collide with existing string/int ids."""
+    used = {str(e.get("id", "")) for e in existing}
+    n = 1
+    out: List[str] = []
+    while len(out) < count:
+        cand = f"{prefix}{n}"
+        if cand not in used:
+            out.append(cand)
+            used.add(cand)
+        n += 1
+    return out
+
+
 def expand_longmemeval(d: Dict[str, Any], extra_entries: int) -> None:
     entries = d.get("knowledge_entries", [])
     if not entries:
         return
-    last_id = max(int(str(e.get("id", 0))) for e in entries)
+    new_ids = _next_string_ids(entries, "k", extra_entries)
     cats = ["preference", "health", "family", "vehicle", "work"]
-    for i in range(extra_entries):
-        eid = last_id + 1 + i
+    for i, eid in enumerate(new_ids):
         day = 5 + (i % 24)
         entries.append(
             {
                 "id": eid,
-                "content": f"[扩展知识 {i+1}] 用户习惯在每月 {day} 日检查胎压",
-                "timestamp": f"2026-02-{(i % 27) + 1:02d}",
+                "fact": f"[扩展知识 {i+1}] 用户习惯在每月 {day} 日检查胎压",
+                "timestamp": f"2026-02-{(i % 27) + 1:02d}T10:00:00",
                 "category": cats[i % len(cats)],
             }
         )
@@ -130,9 +143,8 @@ def expand_longmemeval(d: Dict[str, Any], extra_entries: int) -> None:
 def expand_halumem(d: Dict[str, Any], extra_facts: int, extra_hallu: int) -> None:
     """HaluMem 适配器使用 facts(text/query/expected_answer) + hallucination_queries。"""
     facts = d.get("facts", [])
-    last_id = max(int(str(f.get("id", 0))) for f in facts) if facts else 0
-    for i in range(extra_facts):
-        fid = last_id + 1 + i
+    new_ids = _next_string_ids(facts, "f", extra_facts)
+    for i, fid in enumerate(new_ids):
         txt = f"[扩展事实 {i+1}] 用户习惯雨天开启自动雨刮灵敏度中档"
         facts.append(
             {

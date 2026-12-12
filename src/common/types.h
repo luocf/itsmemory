@@ -497,30 +497,29 @@ struct ConversationMemory {
 };
 
 // ============================================================
-// Visual Memory (v3.1 — cabin/exterior visual perception records)
+// Visual Memory (v3.1 — scene/exterior visual perception records)
 // ============================================================
 
 // Visual event type classification
 enum class VisualEventType : int32_t {
     UNKNOWN = 0,
-    OBJECT_PLACEMENT = 1,              // item left in cabin
-    CABIN_ACTIVITY = 2,                // passenger behavior (phone use, eating, sleeping)
-    TRAFFIC_EVENT = 3,                 // red light, speed camera
-    PARKING_EVENT = 4,                 // parking spot, parking line
-    PASSENGER_ENTRY_EXIT = 5,          // someone entering/leaving vehicle
+    OBJECT_PLACEMENT = 1,              // item placed in scene / room
+    CABIN_ACTIVITY = 2,                // legacy alias (cockpit)
+    SCENE_ACTIVITY = CABIN_ACTIVITY,   // robot-preferred name for in-scene activity
+    TRAFFIC_EVENT = 3,                 // red light, speed camera (legacy exterior)
+    PARKING_EVENT = 4,                 // parking spot (legacy exterior)
+    PASSENGER_ENTRY_EXIT = 5,          // person enter/leave (legacy / home door)
 };
 
 inline std::string visualEventTypeToString(VisualEventType type) {
-    static const std::unordered_map<VisualEventType, std::string> names = {
-        {VisualEventType::UNKNOWN, "UNKNOWN"},
-        {VisualEventType::OBJECT_PLACEMENT, "OBJECT_PLACEMENT"},
-        {VisualEventType::CABIN_ACTIVITY, "CABIN_ACTIVITY"},
-        {VisualEventType::TRAFFIC_EVENT, "TRAFFIC_EVENT"},
-        {VisualEventType::PARKING_EVENT, "PARKING_EVENT"},
-        {VisualEventType::PASSENGER_ENTRY_EXIT, "PASSENGER_ENTRY_EXIT"},
-    };
-    auto it = names.find(type);
-    return (it != names.end()) ? it->second : "UNKNOWN";
+    switch (type) {
+        case VisualEventType::OBJECT_PLACEMENT: return "OBJECT_PLACEMENT";
+        case VisualEventType::SCENE_ACTIVITY: return "SCENE_ACTIVITY"; // also CABIN_ACTIVITY
+        case VisualEventType::TRAFFIC_EVENT: return "TRAFFIC_EVENT";
+        case VisualEventType::PARKING_EVENT: return "PARKING_EVENT";
+        case VisualEventType::PASSENGER_ENTRY_EXIT: return "PASSENGER_ENTRY_EXIT";
+        default: return "UNKNOWN";
+    }
 }
 
 // Geo point for exterior events
@@ -533,7 +532,7 @@ struct GeoPoint {
 struct VisualObjectInfo {
     std::string objectType;             // "sunglasses" / "wallet" / "phone" / "umbrella"
     std::string displayName;            // "墨镜" / "钱包"
-    std::string locationInCabin;        // "副驾杯架" / "后排座椅" / "扶手箱"
+    std::string locationInCabin;        // scene place (robot: room/surface; legacy cabin slot)
     std::string ownerFaceId;            // FaceID of the person who placed it
     std::string ownerName;              // resolved name from relationship graph
     Confidence detectionConfidence = 0.0f;
@@ -602,11 +601,11 @@ struct PassengerInfo {
     std::string displayName;            // optional: known name
 };
 
-// Cabin object detected by visual perception
+// Scene/cabin object detected by visual perception (robot uses scene semantics)
 struct CabinObjectDetection {
     std::string objectType;
     std::string displayName;
-    std::string locationInCabin;
+    std::string locationInCabin;  // also scene location / place_id text
     Timestamp detectedAt;
     Confidence confidence = 0.0f;
     std::string associatedPersonFaceId;

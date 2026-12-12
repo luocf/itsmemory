@@ -9,20 +9,21 @@
 
 namespace neuromem {
 
-// Domain-neutral embodiment state (robot or cockpit-mapped).
+// Domain-neutral embodiment state (robot-first on this branch).
 struct EmbodimentState {
-    std::string placeId;           // room / semantic place (maps from geo_cluster)
+    std::string placeId;           // room / semantic place
     float batteryPercent = 100.0f;
     float ambientTemperatureC = 22.0f;
     int32_t humanCount = 1;
-    bool powerActive = true;       // ignition / undocked / mission active
+    bool powerActive = true;       // undocked / mission active
     bool emergencyStop = false;
     std::string interactionMode = "idle";  // idle | assisting | navigating | charging
     float stressProxy = 0.0f;      // optional operator stress / load
+    std::string homeId;
+    std::string robotId;
 };
 
 // Platform hooks: session lifecycle, identity, storage paths, diagnostics.
-// Cockpit OemAdapter remains; robot uses DefaultRobotAdapter.
 class PlatformAdapter {
 public:
     virtual ~PlatformAdapter() = default;
@@ -43,7 +44,7 @@ public:
     virtual void reportFault(int32_t code, int32_t severity,
                              const std::string& message) = 0;
 
-    // domain: "robot" | "cockpit" | adapter-specific names
+    // domain: "robot" | legacy adapter names
     static std::unique_ptr<PlatformAdapter> create(const std::string& name);
 };
 
@@ -63,12 +64,21 @@ public:
     void startSession(const TripChainId& sessionId);
     void endSession();
 
+    // Inject live/sim state (tests, bridge from ROS/middleware).
+    void setEmbodimentState(const EmbodimentState& state);
+    void setPlatformId(const std::string& robotId);
+    void setCurrentUserId(const UserId& userId);
+    // Load JSON: {place_id,battery_pct,human_count,mode,home_id,robot_id,emergency_stop}
+    bool loadStateFromJsonFile(const std::string& path);
+
 private:
     Config config_;
     bool initialized_ = false;
     bool sessionActive_ = false;
     TripChainId sessionId_;
     UserId userId_ = "robot_user";
+    std::string platformId_ = "robot_sim_01";
+    EmbodimentState state_{};
 };
 
 } // namespace neuromem

@@ -1,18 +1,15 @@
 {
   "domain": "robot",
-  "version": "0.1",
-  "description": "AttentionGate overrides keyed by cockpit ParsedAction names (after robot action map).",
+  "version": "0.2",
+  "description": "AttentionGate fields for robot ParsedAction (after robot_actions maps_to).",
   "task_fields": {
-    "NAVIGATION": ["geo_cluster", "time_of_day", "day_of_week", "trip_duration", "speed"],
-    "ITEM_PLACEMENT": ["geo_cluster", "time_of_day", "passengers", "light_level"],
-    "VOICE_COMMAND": ["geo_cluster", "time_of_day", "passengers", "driver_mood", "current_app"],
-    "SYSTEM_ALERT": ["speed", "stress_level", "current_app", "cabin_temperature"],
-    "CLIMATE_ADJUST": ["cabin_temperature", "cabin_humidity", "time_of_day", "geo_cluster"],
-    "MEDIA_CONTROL": ["time_of_day", "passengers", "driver_mood", "current_app"],
+    "NAVIGATION": ["place_id", "map_id", "time_of_day", "day_of_week", "battery_pct"],
+    "ITEM_PLACEMENT": ["place_id", "nearby_objects", "time_of_day", "human_count"],
+    "VOICE_COMMAND": ["place_id", "time_of_day", "human_count", "nearby_objects", "user_id"],
+    "SYSTEM_ALERT": ["battery_pct", "place_id", "emergency_stop", "time_of_day"],
     "UNKNOWN": [
-      "cabin_temperature", "cabin_humidity", "light_level", "geo_cluster",
-      "time_of_day", "day_of_week", "driver_mood", "stress_level", "speed",
-      "passengers", "current_app", "bluetooth", "trip_duration", "poi_nearby"
+      "place_id", "map_id", "time_of_day", "day_of_week",
+      "battery_pct", "human_count", "nearby_objects", "light_level"
     ]
   }
 }

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <fstream>
 #include <sstream>
 
 #ifndef NEUROMEM_JSON_STUB
@@ -13,7 +14,76 @@
 
 namespace neuromem {
 
-UcoValidator::UcoValidator(const Config& config) : config_(config) {}
+namespace {
+
+ParsedAction parsedActionFromName(const std::string& actionStr) {
+    if (actionStr == "CLIMATE_ADJUST") return ParsedAction::CLIMATE_ADJUST;
+    if (actionStr == "MEDIA_CONTROL") return ParsedAction::MEDIA_CONTROL;
+    if (actionStr == "NAVIGATION") return ParsedAction::NAVIGATION;
+    if (actionStr == "SEAT_ADJUST") return ParsedAction::SEAT_ADJUST;
+    if (actionStr == "LIGHTING_ADJUST") return ParsedAction::LIGHTING_ADJUST;
+    if (actionStr == "WINDOW_CONTROL") return ParsedAction::WINDOW_CONTROL;
+    if (actionStr == "BLUETOOTH_EVENT") return ParsedAction::BLUETOOTH_EVENT;
+    if (actionStr == "CHILD_CARE") return ParsedAction::CHILD_CARE;
+    if (actionStr == "VOICE_COMMAND") return ParsedAction::VOICE_COMMAND;
+    if (actionStr == "SYSTEM_ALERT") return ParsedAction::SYSTEM_ALERT;
+    if (actionStr == "ITEM_PLACEMENT") return ParsedAction::ITEM_PLACEMENT;
+    if (actionStr == "TRIP_PLANNING") return ParsedAction::TRIP_PLANNING;
+    return ParsedAction::UNKNOWN;
+}
+
+} // namespace
+
+UcoValidator::UcoValidator(const Config& config) : config_(config) {
+    // Built-in robot action defaults (overridden by actions_profile_path).
+    robotActionMap_ = {
+        {"NAVIGATE_TO", ParsedAction::NAVIGATION},
+        {"PICK_PLACE", ParsedAction::ITEM_PLACEMENT},
+        {"HANDOVER", ParsedAction::VOICE_COMMAND},
+        {"OBJECT_LOCATE", ParsedAction::VOICE_COMMAND},
+        {"CLEANING", ParsedAction::VOICE_COMMAND},
+        {"CHARGE", ParsedAction::SYSTEM_ALERT},
+        {"SOCIAL", ParsedAction::VOICE_COMMAND},
+        {"PREFERENCE_QUERY", ParsedAction::VOICE_COMMAND},
+        {"EMERGENCY_STOP", ParsedAction::SYSTEM_ALERT},
+    };
+    if (!config.domain.actionsProfilePath.empty()) {
+        loadRobotActionProfile(config.domain.actionsProfilePath);
+    }
+}
+
+void UcoValidator::loadRobotActionProfile(const std::string& path) {
+#ifndef NEUROMEM_JSON_STUB
+    std::ifstream in(path);
+    if (!in.is_open()) {
+        NM_LOG_WARN("UcoValidator: cannot open actions profile %s", path.c_str());
+        return;
+    }
+    try {
+        nlohmann::json doc;
+        in >> doc;
+        if (!doc.contains("actions") || !doc["actions"].is_array()) {
+            return;
+        }
+        for (const auto& item : doc["actions"]) {
+            if (!item.is_object()) continue;
+            if (!item.contains("id") || !item["id"].is_string()) continue;
+            if (!item.contains("maps_to") || !item["maps_to"].is_string()) continue;
+            const auto id = item["id"].get<std::string>();
+            const auto mapped = parsedActionFromName(item["maps_to"].get<std::string>());
+            if (mapped != ParsedAction::UNKNOWN) {
+                robotActionMap_[id] = mapped;
+            }
+        }
+        NM_LOG_INFO("UcoValidator loaded %zu robot actions from %s",
+                    robotActionMap_.size(), path.c_str());
+    } catch (const std::exception& ex) {
+        NM_LOG_WARN("UcoValidator actions profile parse error: %s", ex.what());
+    }
+#else
+    (void)path;
+#endif
+}
 
 ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
                                                  UnifiedContextObject& outUco) {
@@ -67,7 +137,11 @@ ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
     // Parse fields
     outUco.schemaVersion = getString("schema_version", "3.0");
     outUco.contextId = getString("context_id");
+    // Robot: session_id is the public name; trip_chain_id remains storage alias.
     outUco.tripChainId = getString("trip_chain_id");
+    if (outUco.tripChainId.empty()) {
+        outUco.tripChainId = getString("session_id");
+    }
     outUco.rawText = getString("raw_text");
     
     // Parse user_id from user object (e.g., "user": {"user_id": "xxx"})
@@ -75,10 +149,63 @@ ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
         if (doc["user"].contains("user_id") && doc["user"]["user_id"].is_string()) {
             outUco.userId = doc["user"]["user_id"].get<std::string>();
         }
+        // Robot: humans_present → passengers
+        if (doc["user"].contains("humans_present") && doc["user"]["humans_present"].is_array()) {
+            for (const auto& human : doc["user"]["humans_present"]) {
+                if (human.is_string()) {
+                    outUco.passengers.push_back(human.get<std::string>());
+                }
+            }
+        }
     }
     // Fallback to root-level user_id for backward compatibility
     if (outUco.userId.empty()) {
         outUco.userId = getString("user_id");
+    }
+
+    // Robot RCO: spatial.place_id / nearby_objects
+    if (doc.contains("spatial") && doc["spatial"].is_object()) {
+        const auto& spatial = doc["spatial"];
+        if (spatial.contains("place_id") && spatial["place_id"].is_string()) {
+            outUco.geoCluster = spatial["place_id"].get<std::string>();
+        }
+        if (spatial.contains("nearby_objects") && spatial["nearby_objects"].is_array()) {
+            for (const auto& obj : spatial["nearby_objects"]) {
+                if (obj.is_string()) {
+                    outUco.poiNearby.push_back(obj.get<std::string>());
+                }
+            }
+        }
+    }
+
+    // Robot RCO: robot_state.battery_pct / emergency_stop
+    if (doc.contains("robot_state") && doc["robot_state"].is_object()) {
+        const auto& rs = doc["robot_state"];
+        if (rs.contains("battery_pct") && rs["battery_pct"].is_number()) {
+            outUco.batterySocPercent = rs["battery_pct"].get<float>();
+        }
+        if (rs.contains("emergency_stop") && rs["emergency_stop"].is_boolean() &&
+            rs["emergency_stop"].get<bool>()) {
+            outUco.stressLevel = 1.0f;
+        }
+        if (rs.contains("mode") && rs["mode"].is_string()) {
+            outUco.currentApp = rs["mode"].get<std::string>();
+        }
+    }
+
+    // Robot oem_extensions convenience when present on RCO root
+    if (doc.contains("home_id") || doc.contains("robot_id")) {
+        nlohmann::json oem = doc.contains("oem_extensions") && doc["oem_extensions"].is_object()
+            ? doc["oem_extensions"]
+            : nlohmann::json::object();
+        if (doc.contains("home_id")) oem["home_id"] = doc["home_id"];
+        if (doc.contains("robot_id")) oem["robot_id"] = doc["robot_id"];
+        oem["domain"] = "robot";
+        if (doc.contains("user") && doc["user"].is_object() &&
+            doc["user"].contains("role") && doc["user"]["role"].is_string()) {
+            oem["role"] = doc["user"]["role"];
+        }
+        outUco.oemExtensions = oem.dump();
     }
 
     // Environment — fields are nested under "environment" in schema v3.0
@@ -91,10 +218,13 @@ ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
         outUco.timeOfDay = parseTimeBin(envGetString("time_of_day"));
         outUco.dayOfWeek = parseDayType(envGetString("day_of_week"));
 
-        // location is nested: environment.location.geo_cluster
+        // location is nested: environment.location.geo_cluster (legacy) or place_id
         if (env.contains("location") && env["location"].is_object()) {
             const auto& loc = env["location"];
-            if (loc.contains("geo_cluster") && loc["geo_cluster"].is_string()) {
+            if (outUco.geoCluster.empty() && loc.contains("place_id") && loc["place_id"].is_string()) {
+                outUco.geoCluster = loc["place_id"].get<std::string>();
+            }
+            if (outUco.geoCluster.empty() && loc.contains("geo_cluster") && loc["geo_cluster"].is_string()) {
                 outUco.geoCluster = loc["geo_cluster"].get<std::string>();
             }
             if (loc.contains("poi_nearby") && loc["poi_nearby"].is_array()) {
@@ -106,7 +236,11 @@ ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
             }
         }
 
-        // cabin is nested: environment.cabin.temperature_c
+        if (env.contains("light_level") && env["light_level"].is_string()) {
+            outUco.lightLevel = parseLightLevel(env["light_level"].get<std::string>());
+        }
+
+        // Legacy cabin block (optional; robot RCO should omit)
         if (env.contains("cabin") && env["cabin"].is_object()) {
             const auto& cabin = env["cabin"];
             if (cabin.contains("temperature_c") && cabin["temperature_c"].is_number()) {
@@ -202,9 +336,19 @@ ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
         }
     }
 
-    // OEM extensions (preserve as raw JSON string)
+    // OEM extensions (preserve as raw JSON string; merge with robot root fields if any)
     if (doc.contains("oem_extensions")) {
-        outUco.oemExtensions = doc["oem_extensions"].dump();
+        if (outUco.oemExtensions.empty()) {
+            outUco.oemExtensions = doc["oem_extensions"].dump();
+        } else if (doc["oem_extensions"].is_object()) {
+            try {
+                auto merged = nlohmann::json::parse(outUco.oemExtensions);
+                merged.update(doc["oem_extensions"]);
+                outUco.oemExtensions = merged.dump();
+            } catch (...) {
+                outUco.oemExtensions = doc["oem_extensions"].dump();
+            }
+        }
     }
 
     // Parse intent fields (schema v3.0 nests raw_text / parsed_action under "intent")
@@ -222,41 +366,53 @@ ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
         }
     }
 
-    // Round6 / UCO v3.1: visual_perception.cabin_objects (robot + cockpit cameras)
+    // Visual detections: prefer scene_objects; accept cabin_objects / spatial.visual_objects
+    auto ingestVisualArray = [&](const nlohmann::json& arr) {
+        if (!arr.is_array()) return;
+        for (const auto& obj : arr) {
+            if (!obj.is_object()) continue;
+            CabinObjectDetection det;
+            if (obj.contains("object_type") && obj["object_type"].is_string()) {
+                det.objectType = obj["object_type"].get<std::string>();
+            }
+            if (obj.contains("display_name") && obj["display_name"].is_string()) {
+                det.displayName = obj["display_name"].get<std::string>();
+            }
+            if (obj.contains("name") && det.displayName.empty() && obj["name"].is_string()) {
+                det.displayName = obj["name"].get<std::string>();
+            }
+            if (obj.contains("location_in_cabin") && obj["location_in_cabin"].is_string()) {
+                det.locationInCabin = obj["location_in_cabin"].get<std::string>();
+            }
+            if (det.locationInCabin.empty() && obj.contains("location") &&
+                obj["location"].is_string()) {
+                det.locationInCabin = obj["location"].get<std::string>();
+            }
+            if (det.locationInCabin.empty() && !outUco.geoCluster.empty()) {
+                det.locationInCabin = outUco.geoCluster;
+            }
+            if (obj.contains("confidence") && obj["confidence"].is_number()) {
+                det.confidence = obj["confidence"].get<float>();
+            }
+            if (det.objectType.empty() && det.displayName.empty()) continue;
+            if (det.objectType.empty()) det.objectType = det.displayName;
+            if (det.displayName.empty()) det.displayName = det.objectType;
+            outUco.visualPerception.cabinObjects.push_back(std::move(det));
+        }
+    };
+
     if (doc.contains("visual_perception") && doc["visual_perception"].is_object()) {
         const auto& vp = doc["visual_perception"];
-        if (vp.contains("cabin_objects") && vp["cabin_objects"].is_array()) {
-            for (const auto& obj : vp["cabin_objects"]) {
-                if (!obj.is_object()) continue;
-                CabinObjectDetection det;
-                if (obj.contains("object_type") && obj["object_type"].is_string()) {
-                    det.objectType = obj["object_type"].get<std::string>();
-                }
-                if (obj.contains("display_name") && obj["display_name"].is_string()) {
-                    det.displayName = obj["display_name"].get<std::string>();
-                }
-                if (obj.contains("location_in_cabin") && obj["location_in_cabin"].is_string()) {
-                    det.locationInCabin = obj["location_in_cabin"].get<std::string>();
-                }
-                // Robot alias: location / place
-                if (det.locationInCabin.empty() && obj.contains("location") &&
-                    obj["location"].is_string()) {
-                    det.locationInCabin = obj["location"].get<std::string>();
-                }
-                if (obj.contains("confidence") && obj["confidence"].is_number()) {
-                    det.confidence = obj["confidence"].get<float>();
-                }
-                if (obj.contains("associated_person_face_id") &&
-                    obj["associated_person_face_id"].is_string()) {
-                    det.associatedPersonFaceId =
-                        obj["associated_person_face_id"].get<std::string>();
-                }
-                if (det.objectType.empty() && det.displayName.empty()) continue;
-                if (det.objectType.empty()) det.objectType = det.displayName;
-                if (det.displayName.empty()) det.displayName = det.objectType;
-                outUco.visualPerception.cabinObjects.push_back(std::move(det));
-            }
+        if (vp.contains("scene_objects")) {
+            ingestVisualArray(vp["scene_objects"]);
+        } else if (vp.contains("cabin_objects")) {
+            ingestVisualArray(vp["cabin_objects"]);
         }
+    }
+    if (outUco.visualPerception.cabinObjects.empty() &&
+        doc.contains("spatial") && doc["spatial"].is_object() &&
+        doc["spatial"].contains("visual_objects")) {
+        ingestVisualArray(doc["spatial"]["visual_objects"]);
     }
 
 #else
@@ -422,7 +578,9 @@ ValidationResult UcoValidator::validate(const UnifiedContextObject& uco) {
 
 ValidationResult UcoValidator::validateSchemaVersion(const UnifiedContextObject& uco) {
     ValidationResult result;
-    if (uco.schemaVersion != "3.0" && uco.schemaVersion != "2.0" && uco.schemaVersion != "1.0") {
+    if (uco.schemaVersion != "robot-0.1" &&
+        uco.schemaVersion != "3.0" && uco.schemaVersion != "2.0" &&
+        uco.schemaVersion != "1.0") {
         result.errorCode = ErrorCode::SCHEMA_VALIDATION_FAILED;
         result.errors.push_back("Unsupported schema version: " + uco.schemaVersion);
     }
@@ -451,7 +609,7 @@ ValidationResult UcoValidator::validateRequiredFields(const UnifiedContextObject
         result.warnings.push_back("user_id is empty, using default user");
     }
     if (uco.tripChainId.empty()) {
-        result.warnings.push_back("trip_chain_id is empty");
+        result.warnings.push_back("session_id/trip_chain_id is empty");
     }
 
     return result;
@@ -491,19 +649,11 @@ ValidationResult UcoValidator::validateFieldRanges(const UnifiedContextObject& u
 }
 
 ParsedAction UcoValidator::parseActionString(const std::string& actionStr) {
-    if (actionStr == "CLIMATE_ADJUST") return ParsedAction::CLIMATE_ADJUST;
-    if (actionStr == "MEDIA_CONTROL") return ParsedAction::MEDIA_CONTROL;
-    if (actionStr == "NAVIGATION") return ParsedAction::NAVIGATION;
-    if (actionStr == "SEAT_ADJUST") return ParsedAction::SEAT_ADJUST;
-    if (actionStr == "LIGHTING_ADJUST") return ParsedAction::LIGHTING_ADJUST;
-    if (actionStr == "WINDOW_CONTROL") return ParsedAction::WINDOW_CONTROL;
-    if (actionStr == "BLUETOOTH_EVENT") return ParsedAction::BLUETOOTH_EVENT;
-    if (actionStr == "CHILD_CARE") return ParsedAction::CHILD_CARE;
-    if (actionStr == "VOICE_COMMAND") return ParsedAction::VOICE_COMMAND;
-    if (actionStr == "SYSTEM_ALERT") return ParsedAction::SYSTEM_ALERT;
-    if (actionStr == "ITEM_PLACEMENT") return ParsedAction::ITEM_PLACEMENT;
-    if (actionStr == "TRIP_PLANNING") return ParsedAction::TRIP_PLANNING;
-    return ParsedAction::UNKNOWN;
+    auto it = robotActionMap_.find(actionStr);
+    if (it != robotActionMap_.end()) {
+        return it->second;
+    }
+    return parsedActionFromName(actionStr);
 }
 
 TimeBin UcoValidator::parseTimeBin(const std::string& timeBinStr) {

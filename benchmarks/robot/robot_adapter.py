@@ -23,7 +23,7 @@ class RobotMemStoneAdapter:
         uid = user_id or self.user_id
         self.client.clear_memories(user_id=uid, clear_scope="ALL")
         self.emu_ids.clear()
-        self.client.on_trip_start(session_id, uid)
+        self.client.on_session_start(session_id, uid)
 
     def ingest_events(
         self,
@@ -254,9 +254,9 @@ class RobotMemStoneAdapter:
                     except Exception as exc:  # noqa: BLE001
                         logger.warning("feedback failed for %s: %s", eid, exc)
                 try:
-                    self.client.on_trip_end(sid, scoped)
+                    self.client.on_session_end(sid, scoped)
                 except Exception as exc:  # noqa: BLE001
-                    logger.warning("on_trip_end failed for %s: %s", sid, exc)
+                    logger.warning("on_session_end failed for %s: %s", sid, exc)
 
             eval_result = self.evaluate_queries(
                 session.get("queries", []),

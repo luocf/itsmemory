@@ -59,4 +59,35 @@ TEST(FusionRankerGraphTest, EmptyGraphChannelRedistributesWeight) {
     EXPECT_GT(results[0].fusedScore, 0.0f);
 }
 
+TEST(FusionRankerGraphTest, ScoreWeightedRrfPrefersStrongKeywordOverWeakVectorTop) {
+    Config config;
+    config.carRetrieval.useRrfFusion = true;
+    config.carRetrieval.rrfK = 60;
+    config.carRetrieval.fingerprintWeight = 0.3f;
+    config.carRetrieval.keywordWeight = 0.3f;
+    config.carRetrieval.vectorWeight = 0.4f;
+    config.carRetrieval.graphWeight = 0.2f;
+    FusionRanker ranker(config);
+
+    std::vector<KeywordMatch> kw;
+    KeywordMatch kStrong;
+    kStrong.emuId = "emu_keyword";
+    kStrong.score = 0.95f;
+    kw.push_back(kStrong);
+
+    std::vector<VectorMatch> vec;
+    VectorMatch vWeak;
+    vWeak.emuId = "emu_vector";
+    vWeak.score = 0.2f;
+    vec.push_back(vWeak);
+    VectorMatch vAlso;
+    vAlso.emuId = "emu_keyword";
+    vAlso.score = 0.15f;
+    vec.push_back(vAlso);
+
+    auto results = ranker.fuse({}, kw, vec, TaskType::PARTICIPATORY_DIALOG, 3, {});
+    ASSERT_FALSE(results.empty());
+    EXPECT_EQ(results[0].emuId, "emu_keyword");
+}
+
 } // namespace neuromem

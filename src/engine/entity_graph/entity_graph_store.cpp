@@ -321,17 +321,21 @@ void EntityGraphStore::indexFromEmu(const EventMemoryUnit& emu,
             upsertEdge(userId, selfId, entityId, rel, ent.confidence > 0 ? ent.confidence : 0.8f,
                        emu.emuId);
         } else if (etype == EntityType::PLACE) {
-            // Robot domain: place facts are object locations; cockpit keeps commute hint.
-            if (emu.eventType == ParsedAction::ITEM_PLACEMENT) {
-                upsertEdge(userId, selfId, entityId, GraphRelType::RELATED_TO,
-                           ent.confidence > 0 ? ent.confidence : 0.7f, emu.emuId);
-            } else {
-                upsertEdge(userId, selfId, entityId, GraphRelType::COMMUTE_TO,
-                           ent.confidence > 0 ? ent.confidence : 0.7f, emu.emuId);
-            }
+            // Robot-only branch: places are rooms/landmarks, not commute destinations.
+            const GraphRelType placeRel =
+                (config_.domain.name == "robot" || emu.eventType == ParsedAction::ITEM_PLACEMENT)
+                    ? GraphRelType::RELATED_TO
+                    : GraphRelType::COMMUTE_TO;
+            upsertEdge(userId, selfId, entityId, placeRel,
+                       ent.confidence > 0 ? ent.confidence : 0.7f, emu.emuId);
         } else if (etype == EntityType::OBJECT) {
             upsertEdge(userId, selfId, entityId, GraphRelType::RELATED_TO,
                        ent.confidence > 0 ? ent.confidence : 0.7f, emu.emuId);
+            // Default household ownership: object OWNED_BY self (host user).
+            if (config_.domain.name == "robot") {
+                upsertEdge(userId, entityId, selfId, GraphRelType::OWNED_BY,
+                           ent.confidence > 0 ? ent.confidence : 0.7f, emu.emuId);
+            }
         } else {
             upsertEdge(userId, selfId, entityId, GraphRelType::RELATED_TO,
                        ent.confidence > 0 ? ent.confidence : 0.6f, emu.emuId);
@@ -342,6 +346,7 @@ void EntityGraphStore::indexFromEmu(const EventMemoryUnit& emu,
     if (emu.eventType == ParsedAction::ITEM_PLACEMENT ||
         emu.eventType == ParsedAction::VOICE_COMMAND) {
         indexObjectLocationsFromEmu(emu, entities);
+        indexOwnershipFromEmu(emu, entities);
     }
 
     // Backfill mentions: entity names appearing in EMU raw text
@@ -568,6 +573,114 @@ void EntityGraphStore::indexObjectLocationsFromEmu(
 
     // Pair first object with first place (primary fact).
     upsertObjectLocation(emu.userId, emu.emuId, objects.front(), places.front(), 0.88f);
+}
+
+void EntityGraphStore::upsertObjectOwnership(const UserId& userId,
+                                             const EmuId& emuId,
+                                             const std::string& objectName,
+                                             const std::string& ownerName,
+                                             float confidence) {
+    if (!config_.entityGraph.enabled || !impl_->db || userId.empty() || emuId.empty() ||
+        objectName.empty() || ownerName.empty()) {
+        return;
+    }
+
+    const std::string objectId = upsertEntity(userId, EntityType::OBJECT, objectName);
+    const std::string ownerId = upsertEntity(userId, EntityType::PERSON, ownerName);
+    if (objectId.empty() || ownerId.empty()) {
+        return;
+    }
+
+    linkEmuMention(userId, emuId, objectId);
+    linkEmuMention(userId, emuId, ownerId);
+
+    // One active owner per object.
+    const char* delSql = R"(
+        DELETE FROM graph_edges
+        WHERE user_id = ? AND src_entity_id = ? AND rel_type = 'owned_by'
+    )";
+    sqlite3_stmt* delStmt = nullptr;
+    if (sqlite3_prepare_v2(impl_->db, delSql, -1, &delStmt, nullptr) == SQLITE_OK) {
+        sqlite3_bind_text(delStmt, 1, userId.c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(delStmt, 2, objectId.c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_step(delStmt);
+        sqlite3_finalize(delStmt);
+    }
+
+    const float weight = confidence > 0.0f ? confidence : 0.85f;
+    upsertEdge(userId, objectId, ownerId, GraphRelType::OWNED_BY, weight, emuId);
+}
+
+void EntityGraphStore::indexOwnershipFromEmu(
+    const EventMemoryUnit& emu, const std::vector<ExtractedEntity>& entities) {
+    if (emu.userId.empty() || emu.emuId.empty()) {
+        return;
+    }
+
+    // Prefer explicit PERSON + OBJECT entity pairs.
+    std::vector<std::string> persons;
+    std::vector<std::string> objects;
+    for (const auto& ent : entities) {
+        const EntityType etype = entityTypeFromExtracted(ent.entityType);
+        if (etype == EntityType::PERSON && !ent.entityValue.empty() &&
+            ent.entityValue != "self") {
+            persons.push_back(ent.entityValue);
+        } else if (etype == EntityType::OBJECT && !ent.entityValue.empty()) {
+            objects.push_back(ent.entityValue);
+        }
+    }
+
+    // Chinese possessive heuristic: 「爸爸的眼镜」→ owner=爸爸, object=眼镜
+    if (persons.empty() || objects.empty()) {
+        const std::string marker = "的";
+        const auto pos = emu.rawText.find(marker);
+        if (pos != std::string::npos && pos > 0) {
+            std::string left = emu.rawText.substr(0, pos);
+            std::string right = emu.rawText.substr(pos + marker.size());
+            auto trim = [](std::string s) {
+                while (!s.empty() && (s.back() == ' ' || s.back() == ',' || s.back() == '.')) {
+                    s.pop_back();
+                }
+                while (!s.empty() && s.front() == ' ') {
+                    s.erase(s.begin());
+                }
+                // Drop leading 「把」
+                const std::string ba = "把";
+                if (s.size() >= ba.size() && s.compare(0, ba.size(), ba) == 0) {
+                    s = s.substr(ba.size());
+                }
+                if (s.size() > 24) {
+                    s = s.substr(0, 24);
+                }
+                return s;
+            };
+            left = trim(left);
+            right = trim(right);
+            // Keep short owner / object spans
+            if (left.size() > 18) {
+                left = left.substr(left.size() - 18);
+            }
+            // Cut object at first placement verb
+            for (const char* cut : {"放在", "放到", "改放到", "在"}) {
+                const auto cutPos = right.find(cut);
+                if (cutPos != std::string::npos && cutPos > 0) {
+                    right = right.substr(0, cutPos);
+                    break;
+                }
+            }
+            right = trim(right);
+            if (!left.empty() && persons.empty()) {
+                persons.push_back(left);
+            }
+            if (!right.empty() && objects.empty()) {
+                objects.push_back(right);
+            }
+        }
+    }
+
+    if (!persons.empty() && !objects.empty()) {
+        upsertObjectOwnership(emu.userId, emu.emuId, objects.front(), persons.front(), 0.86f);
+    }
 }
 
 std::vector<GraphMatch> EntityGraphStore::search(const UserId& userId,
@@ -1052,70 +1165,88 @@ GraphConsolidationResult EntityGraphStore::runConsolidation(const UserId& userId
         }
     }
 
-    // --- Contradiction: conflicting preferences on same slot without supersede ---
+    // --- Contradiction: same preference slot mentioned by multiple EMUs without supersede ---
+    // PREFERS_VALUE edges are UNIQUE(user,src,dst,rel), so later writes overwrite source_emu_id.
+    // Detect conflicts via emu_mentions on PREFERENCE_SLOT entities instead.
     {
-        const char* prefSql = R"(
-            SELECT dst_entity_id, source_emu_id, weight
-            FROM graph_edges
-            WHERE user_id = ? AND src_entity_id = ? AND rel_type = ?
-              AND source_emu_id IS NOT NULL AND source_emu_id != ''
-            ORDER BY weight DESC, created_at DESC
+        const char* slotSql = R"(
+            SELECT entity_id FROM entities
+            WHERE user_id = ? AND entity_type = 'PREFERENCE_SLOT'
         )";
-        sqlite3_stmt* pstmt = nullptr;
-        if (sqlite3_prepare_v2(impl_->db, prefSql, -1, &pstmt, nullptr) == SQLITE_OK) {
-            sqlite3_bind_text(pstmt, 1, userId.c_str(), -1, SQLITE_TRANSIENT);
-            sqlite3_bind_text(pstmt, 2, selfId.c_str(), -1, SQLITE_TRANSIENT);
-            sqlite3_bind_text(pstmt, 3, prefersRel.c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_stmt* slotStmt = nullptr;
+        if (sqlite3_prepare_v2(impl_->db, slotSql, -1, &slotStmt, nullptr) == SQLITE_OK) {
+            sqlite3_bind_text(slotStmt, 1, userId.c_str(), -1, SQLITE_TRANSIENT);
 
-            std::unordered_map<std::string, std::vector<std::pair<EmuId, float>>> slotEmus;
-            while (sqlite3_step(pstmt) == SQLITE_ROW) {
-                const char* slotId = reinterpret_cast<const char*>(sqlite3_column_text(pstmt, 0));
-                const char* emuId = reinterpret_cast<const char*>(sqlite3_column_text(pstmt, 1));
-                float weight = static_cast<float>(sqlite3_column_double(pstmt, 2));
-                if (!slotId || !emuId) continue;
-                slotEmus[slotId].emplace_back(emuId, weight);
-            }
-            sqlite3_finalize(pstmt);
+            while (sqlite3_step(slotStmt) == SQLITE_ROW) {
+                const char* slotIdC = reinterpret_cast<const char*>(sqlite3_column_text(slotStmt, 0));
+                if (!slotIdC) continue;
+                const std::string slotId(slotIdC);
 
-            for (const auto& [slotId, emus] : slotEmus) {
-                if (emus.size() < 2) continue;
+                const char* mentionSql = R"(
+                    SELECT emu_id FROM emu_mentions
+                    WHERE user_id = ? AND entity_id = ?
+                    ORDER BY emu_id ASC
+                )";
+                sqlite3_stmt* mstmt = nullptr;
+                if (sqlite3_prepare_v2(impl_->db, mentionSql, -1, &mstmt, nullptr) != SQLITE_OK) {
+                    continue;
+                }
+                sqlite3_bind_text(mstmt, 1, userId.c_str(), -1, SQLITE_TRANSIENT);
+                sqlite3_bind_text(mstmt, 2, slotId.c_str(), -1, SQLITE_TRANSIENT);
 
-                bool allLinked = true;
-                for (size_t i = 1; i < emus.size(); ++i) {
-                    if (!hasSupersedesPath(userId, emus[0].first, emus[i].first) &&
-                        !hasSupersedesPath(userId, emus[i].first, emus[0].first)) {
-                        allLinked = false;
-                        break;
+                std::vector<EmuId> slotEmus;
+                while (sqlite3_step(mstmt) == SQLITE_ROW) {
+                    const char* emuId = reinterpret_cast<const char*>(sqlite3_column_text(mstmt, 0));
+                    if (emuId && *emuId) {
+                        slotEmus.emplace_back(emuId);
                     }
                 }
-                if (allLinked) continue;
+                sqlite3_finalize(mstmt);
+
+                if (slotEmus.size() < 2) {
+                    continue;
+                }
+
+                bool allLinked = true;
+                for (size_t i = 0; i < slotEmus.size() && allLinked; ++i) {
+                    for (size_t j = i + 1; j < slotEmus.size(); ++j) {
+                        if (!hasSupersedesPath(userId, slotEmus[i], slotEmus[j]) &&
+                            !hasSupersedesPath(userId, slotEmus[j], slotEmus[i])) {
+                            allLinked = false;
+                            break;
+                        }
+                    }
+                }
+                if (allLinked) {
+                    continue;
+                }
 
                 result.contradictionsFound += 1;
                 GraphContradiction c;
                 c.kind = "conflicting_preference";
                 c.entityId = slotId;
-                c.details = "emu_count=" + std::to_string(emus.size()) + " without_supersede_chain";
-                c.resolution = "demoted_lower_weight_edges";
+                c.details = "emu_count=" + std::to_string(slotEmus.size()) +
+                            " without_supersede_chain";
+                c.resolution = "demoted_prefers_edge";
                 result.contradictions.push_back(c);
 
-                for (size_t i = 1; i < emus.size(); ++i) {
-                    sqlite3_stmt* demote = nullptr;
-                    if (sqlite3_prepare_v2(impl_->db,
+                // Soft-demote the (single) PREFERS_VALUE edge until evolution is linked
+                sqlite3_stmt* demote = nullptr;
+                if (sqlite3_prepare_v2(impl_->db,
                         "UPDATE graph_edges SET weight = weight * 0.5 "
                         "WHERE user_id = ? AND src_entity_id = ? AND dst_entity_id = ? "
-                        "AND rel_type = ? AND source_emu_id = ?",
+                        "AND rel_type = ?",
                         -1, &demote, nullptr) == SQLITE_OK) {
-                        sqlite3_bind_text(demote, 1, userId.c_str(), -1, SQLITE_TRANSIENT);
-                        sqlite3_bind_text(demote, 2, selfId.c_str(), -1, SQLITE_TRANSIENT);
-                        sqlite3_bind_text(demote, 3, slotId.c_str(), -1, SQLITE_TRANSIENT);
-                        sqlite3_bind_text(demote, 4, prefersRel.c_str(), -1, SQLITE_TRANSIENT);
-                        sqlite3_bind_text(demote, 5, emus[i].first.c_str(), -1, SQLITE_TRANSIENT);
-                        sqlite3_step(demote);
-                        sqlite3_finalize(demote);
-                    }
+                    sqlite3_bind_text(demote, 1, userId.c_str(), -1, SQLITE_TRANSIENT);
+                    sqlite3_bind_text(demote, 2, selfId.c_str(), -1, SQLITE_TRANSIENT);
+                    sqlite3_bind_text(demote, 3, slotId.c_str(), -1, SQLITE_TRANSIENT);
+                    sqlite3_bind_text(demote, 4, prefersRel.c_str(), -1, SQLITE_TRANSIENT);
+                    sqlite3_step(demote);
+                    sqlite3_finalize(demote);
                 }
                 result.contradictionsResolved += 1;
             }
+            sqlite3_finalize(slotStmt);
         }
     }
 

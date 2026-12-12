@@ -5,7 +5,7 @@ import warnings
 
 import neuromem_pb2 as neuromem__pb2
 
-GRPC_GENERATED_VERSION = '1.70.0'
+GRPC_GENERATED_VERSION = '1.80.0'
 GRPC_VERSION = grpc.__version__
 _version_not_supported = False
 
@@ -18,7 +18,7 @@ except ImportError:
 if _version_not_supported:
     raise RuntimeError(
         f'The grpc package installed is at version {GRPC_VERSION},'
-        + f' but the generated code in neuromem_pb2_grpc.py depends on'
+        + ' but the generated code in neuromem_pb2_grpc.py depends on'
         + f' grpcio>={GRPC_GENERATED_VERSION}.'
         + f' Please upgrade your grpc module to grpcio>={GRPC_GENERATED_VERSION}'
         + f' or downgrade your generated code using grpcio-tools<={GRPC_VERSION}.'
@@ -79,6 +79,16 @@ class NeuroMemGrpcServiceStub(object):
                 '/neuromem.NeuroMemGrpcService/RebuildIndexes',
                 request_serializer=neuromem__pb2.RebuildIndexesRequest.SerializeToString,
                 response_deserializer=neuromem__pb2.RebuildIndexesResponse.FromString,
+                _registered_method=True)
+        self.OnSessionStart = channel.unary_unary(
+                '/neuromem.NeuroMemGrpcService/OnSessionStart',
+                request_serializer=neuromem__pb2.OnSessionStartRequest.SerializeToString,
+                response_deserializer=neuromem__pb2.OnSessionStartResponse.FromString,
+                _registered_method=True)
+        self.OnSessionEnd = channel.unary_unary(
+                '/neuromem.NeuroMemGrpcService/OnSessionEnd',
+                request_serializer=neuromem__pb2.OnSessionEndRequest.SerializeToString,
+                response_deserializer=neuromem__pb2.OnSessionEndResponse.FromString,
                 _registered_method=True)
         self.OnTripStart = channel.unary_unary(
                 '/neuromem.NeuroMemGrpcService/OnTripStart',
@@ -159,16 +169,28 @@ class NeuroMemGrpcServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def OnSessionStart(self, request, context):
+        """Session / mission lifecycle (robot-first)
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def OnSessionEnd(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def OnTripStart(self, request, context):
-        """Trip lifecycle: start
+        """Legacy aliases (same handlers as Session*; kept for older clients)
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def OnTripEnd(self, request, context):
-        """Trip lifecycle: end
-        """
+        """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
@@ -220,6 +242,16 @@ def add_NeuroMemGrpcServiceServicer_to_server(servicer, server):
                     servicer.RebuildIndexes,
                     request_deserializer=neuromem__pb2.RebuildIndexesRequest.FromString,
                     response_serializer=neuromem__pb2.RebuildIndexesResponse.SerializeToString,
+            ),
+            'OnSessionStart': grpc.unary_unary_rpc_method_handler(
+                    servicer.OnSessionStart,
+                    request_deserializer=neuromem__pb2.OnSessionStartRequest.FromString,
+                    response_serializer=neuromem__pb2.OnSessionStartResponse.SerializeToString,
+            ),
+            'OnSessionEnd': grpc.unary_unary_rpc_method_handler(
+                    servicer.OnSessionEnd,
+                    request_deserializer=neuromem__pb2.OnSessionEndRequest.FromString,
+                    response_serializer=neuromem__pb2.OnSessionEndResponse.SerializeToString,
             ),
             'OnTripStart': grpc.unary_unary_rpc_method_handler(
                     servicer.OnTripStart,
@@ -476,6 +508,60 @@ class NeuroMemGrpcService(object):
             '/neuromem.NeuroMemGrpcService/RebuildIndexes',
             neuromem__pb2.RebuildIndexesRequest.SerializeToString,
             neuromem__pb2.RebuildIndexesResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def OnSessionStart(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/neuromem.NeuroMemGrpcService/OnSessionStart',
+            neuromem__pb2.OnSessionStartRequest.SerializeToString,
+            neuromem__pb2.OnSessionStartResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def OnSessionEnd(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/neuromem.NeuroMemGrpcService/OnSessionEnd',
+            neuromem__pb2.OnSessionEndRequest.SerializeToString,
+            neuromem__pb2.OnSessionEndResponse.FromString,
             options,
             channel_credentials,
             insecure,

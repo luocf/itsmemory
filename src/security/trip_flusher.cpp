@@ -28,8 +28,10 @@ ErrorCode TripFlusher::onTripStart(const TripChainId& tripId) {
     tripStartTime_ = std::chrono::system_clock::now();
     pendingEmus_.clear();
 
-    NM_LOG_INFO("Trip started: %s", tripId.c_str());
-    NM_AUDIT("TRIP_START", "trip_id=" + tripId);
+    const bool robot = config_.domain.name == "robot";
+    NM_LOG_INFO("%s started: %s", robot ? "Session" : "Trip", tripId.c_str());
+    NM_AUDIT(robot ? "SESSION_START" : "TRIP_START",
+             std::string(robot ? "session_id=" : "trip_id=") + tripId);
 
     return ErrorCode::OK;
 }
@@ -110,7 +112,8 @@ TripFlushResult TripFlusher::onTripEnd(const TripChainId& tripId) {
                 tripId.c_str(), result.emusFlushed, result.emusSkipped,
                 result.executionTimeMs);
 
-    NM_AUDIT("TRIP_END", "trip_id=" + tripId +
+    NM_AUDIT((config_.domain.name == "robot") ? "SESSION_END" : "TRIP_END",
+             std::string(config_.domain.name == "robot" ? "session_id=" : "trip_id=") + tripId +
              " flushed=" + std::to_string(result.emusFlushed) +
              " time_ms=" + std::to_string(static_cast<int>(result.executionTimeMs)));
 

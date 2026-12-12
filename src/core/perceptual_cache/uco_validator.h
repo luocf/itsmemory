@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "common/config.h"
@@ -106,8 +107,11 @@ private:
     DayType parseDayType(const std::string& dayTypeStr);
     DriverMood parseMood(const std::string& moodStr);
     LightLevel parseLightLevel(const std::string& levelStr);
+    void loadRobotActionProfile(const std::string& path);
 
     [[maybe_unused]] const Config& config_;
+    // Robot action id → ParsedAction (from robot_actions.json maps_to)
+    std::unordered_map<std::string, ParsedAction> robotActionMap_;
 };
 
 } // namespace neuromem

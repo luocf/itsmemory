@@ -653,16 +653,37 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
             }
 
             if (!quickMatches.empty() && quickMatches[0].engramStrength >= 0.7f) {
-                result.decisionPath = "SKILL_FAST_PATH";
-                SuggestedAction action;
-                action.confidence = 1.0f;
-                action.sourceReference = quickMatches[0].emuId;
-                result.suggestedAction = action;
-                auto endTime = SteadyClock::now();
-                result.processingTimeMs = static_cast<float>(
-                    std::chrono::duration_cast<std::chrono::microseconds>(endTime - startTime).count()) / 1000.0f;
-                Metrics::instance().recordLatency("process_context_ms", result.processingTimeMs);
-                return result;
+                // Same guard as the full-path skill shortcut: only reuse an
+                // existing EMU when user_id + raw_text match. Otherwise a
+                // prior suite's reinforced VOICE_COMMAND fingerprint can
+                // swallow LongMemEval/HaluMem writes (empty emu_id, 0 EMUs).
+                const std::string quickUserId = extractStr("user_id");
+                const std::string quickRawText = extractStr("raw_text");
+                const std::string& srcId = quickMatches[0].emuId;
+                bool allowQuickFast = false;
+                if (!srcId.empty() && !quickRawText.empty()) {
+                    std::lock_guard<std::mutex> lock(impl_->emuCacheMutex);
+                    auto it = impl_->emuCacheMap.find(srcId);
+                    if (it != impl_->emuCacheMap.end()) {
+                        allowQuickFast = (it->second.userId == quickUserId) &&
+                                         (it->second.rawText == quickRawText);
+                    }
+                }
+                if (allowQuickFast) {
+                    result.decisionPath = "SKILL_FAST_PATH";
+                    SuggestedAction action;
+                    action.confidence = 1.0f;
+                    action.sourceReference = srcId;
+                    result.suggestedAction = action;
+                    result.emuId = srcId;
+                    auto endTime = SteadyClock::now();
+                    result.processingTimeMs = static_cast<float>(
+                        std::chrono::duration_cast<std::chrono::microseconds>(
+                            endTime - startTime).count()) / 1000.0f;
+                    Metrics::instance().recordLatency("process_context_ms",
+                                                      result.processingTimeMs);
+                    return result;
+                }
             }
         }
     }
@@ -701,7 +722,7 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
                 uco.rawText += marker + suffix;
             }
         }
-        NM_LOG_INFO("Visual cabin_objects=%zu for ctx=%s",
+        NM_LOG_INFO("Visual scene_objects=%zu for ctx=%s",
                     uco.visualPerception.cabinObjects.size(),
                     uco.contextId.c_str());
     }
@@ -876,6 +897,17 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
                         uco.userId, emu.emuId, objName, placeName,
                         obj.confidence > 0.0f ? obj.confidence : 0.9f);
                 }
+                if (!objName.empty()) {
+                    std::string owner = objInfo.ownerName;
+                    if (owner.empty() && !obj.associatedPersonFaceId.empty()) {
+                        owner = obj.associatedPersonFaceId;
+                    }
+                    if (!owner.empty()) {
+                        impl_->entityGraphStore->upsertObjectOwnership(
+                            uco.userId, emu.emuId, objName, owner,
+                            obj.confidence > 0.0f ? obj.confidence : 0.9f);
+                    }
+                }
             }
         }
 
@@ -886,7 +918,9 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
             vmu.timestamp = act.startTime;
             vmu.tripChainId = uco.tripChainId;
             vmu.userId = uco.userId;
-            vmu.visualType = VisualEventType::CABIN_ACTIVITY;
+            vmu.visualType = (impl_->config.domain.name == "robot")
+                ? VisualEventType::SCENE_ACTIVITY
+                : VisualEventType::CABIN_ACTIVITY;
             vmu.contextSnapshot = emu.contextSnapshot;
             vmu.engramStrength = impl_->config.visualMemory.initialStrengthActivity;
 
@@ -2261,6 +2295,13 @@ ClearResult NeuroMemService::clearMemories(
         impl_->emuCacheMap.rehash(impl_->emuCacheMap.size());
         NM_LOG_INFO("GUEST_EXPIRED purged %d EMUs (ttl_hours=%d)",
                     result.emusDeleted, ttlHours);
+        if (impl_->auditLogger) {
+            impl_->auditLogger->logLifecycle(
+                "GUEST_TTL_PURGE",
+                "user_filter=" + userId +
+                    " deleted=" + std::to_string(result.emusDeleted) +
+                    " ttl_hours=" + std::to_string(ttlHours));
+        }
     }
 
     // Also clear persisted data for the user
@@ -2288,6 +2329,15 @@ ClearResult NeuroMemService::clearMemories(
     impl_->auditLogger->logAccess("CLEAR_MEMORIES", userId,
                                     "scope=" + scope +
                                     " deleted=" + std::to_string(result.emusDeleted));
+    if (impl_->auditLogger) {
+        const bool robot = impl_->config.domain.name == "robot";
+        impl_->auditLogger->logLifecycle(
+            robot ? "MEMORY_ERASURE" : "CLEAR_MEMORIES",
+            "user=" + userId +
+                " scope=" + normalizedScope +
+                " deleted=" + std::to_string(result.emusDeleted) +
+                " selective_ids=" + std::to_string(memoryIds.size()));
+    }
 
     return result;
 }
@@ -2326,6 +2376,13 @@ std::string NeuroMemService::exportSnapshot(const std::string& userId, bool anon
 
     impl_->auditLogger->logAccess("DATA_EXPORT", userId,
                                     "anonymize=" + std::string(anonymize ? "true" : "false"));
+    if (impl_->auditLogger) {
+        const bool robot = impl_->config.domain.name == "robot";
+        impl_->auditLogger->logLifecycle(
+            robot ? "DATA_PORTABILITY" : "DATA_EXPORT",
+            "user=" + userId +
+                " anonymize=" + std::string(anonymize ? "true" : "false"));
+    }
 
     return json.str();
 }
@@ -2553,9 +2610,20 @@ ErrorCode NeuroMemService::onTripStart(const std::string& tripId, const std::str
     impl_->centralExecutive->reset();
     impl_->noisePruner->reset();
     
-    NM_LOG_INFO("Session state reset for new trip: %s (LTM indexes preserved)", tripId.c_str());
-    
-    return impl_->tripFlusher->onTripStart(tripId);
+    const bool robotDomain = impl_->config.domain.name == "robot";
+    NM_LOG_INFO("%s state reset for new %s: %s (LTM indexes preserved)",
+                robotDomain ? "Session" : "Trip",
+                robotDomain ? "session" : "trip",
+                tripId.c_str());
+
+    auto rc = impl_->tripFlusher->onTripStart(tripId);
+    if (impl_->auditLogger) {
+        impl_->auditLogger->logLifecycle(
+            robotDomain ? "SESSION_START" : "TRIP_START",
+            std::string(robotDomain ? "session_id=" : "trip_id=") + tripId +
+                " user=" + userId);
+    }
+    return rc;
 }
 
 TripEndResult NeuroMemService::onTripEnd(const std::string& tripId, const std::string& userId) {
@@ -2665,6 +2733,16 @@ TripEndResult NeuroMemService::onTripEnd(const std::string& tripId, const std::s
                     " details=" + contradiction.details +
                     " resolution=" + contradiction.resolution);
         }
+    }
+
+    if (impl_->auditLogger) {
+        const bool robotDomain = impl_->config.domain.name == "robot";
+        impl_->auditLogger->logLifecycle(
+            robotDomain ? "SESSION_END" : "TRIP_END",
+            std::string(robotDomain ? "session_id=" : "trip_id=") + tripId +
+                " user=" + userId +
+                " emus_flushed=" + std::to_string(result.emusFlushed) +
+                " flush_ms=" + std::to_string(result.flushTimeMs));
     }
 
     return result;

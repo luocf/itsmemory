@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
+#include <unordered_set>
 
 #include "common/logger.h"
 
@@ -42,6 +43,7 @@ ParsedAction AttentionGate::parseActionName(const std::string& name) {
     if (name == "SYSTEM_ALERT") return ParsedAction::SYSTEM_ALERT;
     if (name == "ITEM_PLACEMENT") return ParsedAction::ITEM_PLACEMENT;
     if (name == "TRIP_PLANNING") return ParsedAction::TRIP_PLANNING;
+    // Robot action ids (pre-maps_to) fall through to UNKNOWN; overlay keys use maps_to names.
     return ParsedAction::UNKNOWN;
 }
 
@@ -91,74 +93,46 @@ bool AttentionGate::loadFieldMapOverlay(const std::string& jsonPath) {
 }
 
 void AttentionGate::initializeFieldMaps() {
-    taskFieldMap_[ParsedAction::CLIMATE_ADJUST] = {
-        "cabin_temperature", "cabin_humidity", "time_of_day",
-        "geo_cluster", "passengers", "driver_mood", "stress_level"
-    };
-
-    taskFieldMap_[ParsedAction::MEDIA_CONTROL] = {
-        "time_of_day", "passengers", "driver_mood", "stress_level",
-        "geo_cluster", "current_app"
-    };
-
+    // Robot-only defaults (cabin-oriented maps removed as product defaults).
     taskFieldMap_[ParsedAction::NAVIGATION] = {
-        "geo_cluster", "poi_nearby", "trip_duration", "speed",
-        "time_of_day", "day_of_week"
+        "place_id", "map_id", "time_of_day", "day_of_week", "battery_pct"
     };
-
-    taskFieldMap_[ParsedAction::SEAT_ADJUST] = {
-        "passengers", "trip_duration", "time_of_day"
-    };
-
-    taskFieldMap_[ParsedAction::LIGHTING_ADJUST] = {
-        "light_level", "time_of_day", "speed"
-    };
-
-    taskFieldMap_[ParsedAction::WINDOW_CONTROL] = {
-        "cabin_temperature", "cabin_humidity", "speed", "time_of_day"
-    };
-
-    taskFieldMap_[ParsedAction::BLUETOOTH_EVENT] = {
-        "bluetooth", "current_app", "driver_mood"
-    };
-
-    taskFieldMap_[ParsedAction::CHILD_CARE] = {
-        "passengers", "speed", "driver_mood", "stress_level",
-        "cabin_temperature", "time_of_day"
-    };
-
-    taskFieldMap_[ParsedAction::VOICE_COMMAND] = {
-        "time_of_day", "geo_cluster", "passengers", "driver_mood",
-        "current_app", "trip_duration"
-    };
-
-    taskFieldMap_[ParsedAction::SYSTEM_ALERT] = {
-        "speed", "bluetooth", "cabin_temperature", "driver_mood",
-        "stress_level", "current_app"
-    };
-
     taskFieldMap_[ParsedAction::ITEM_PLACEMENT] = {
-        "geo_cluster", "passengers", "time_of_day"
+        "place_id", "nearby_objects", "time_of_day", "human_count"
     };
+    taskFieldMap_[ParsedAction::VOICE_COMMAND] = {
+        "place_id", "time_of_day", "human_count", "nearby_objects"
+    };
+    taskFieldMap_[ParsedAction::SYSTEM_ALERT] = {
+        "battery_pct", "place_id", "emergency_stop", "time_of_day"
+    };
+    // Remaining enum values share the robot default set so legacy maps_to still work.
+    const std::unordered_set<std::string> robotDefault = {
+        "place_id", "map_id", "time_of_day", "day_of_week",
+        "battery_pct", "human_count", "nearby_objects", "light_level"
+    };
+    taskFieldMap_[ParsedAction::CLIMATE_ADJUST] = robotDefault;
+    taskFieldMap_[ParsedAction::MEDIA_CONTROL] = robotDefault;
+    taskFieldMap_[ParsedAction::SEAT_ADJUST] = robotDefault;
+    taskFieldMap_[ParsedAction::LIGHTING_ADJUST] = robotDefault;
+    taskFieldMap_[ParsedAction::WINDOW_CONTROL] = robotDefault;
+    taskFieldMap_[ParsedAction::BLUETOOTH_EVENT] = robotDefault;
+    taskFieldMap_[ParsedAction::CHILD_CARE] = robotDefault;
+    taskFieldMap_[ParsedAction::TRIP_PLANNING] = robotDefault;
+    taskFieldMap_[ParsedAction::UNKNOWN] = robotDefault;
+}
 
-    taskFieldMap_[ParsedAction::TRIP_PLANNING] = {
-        "geo_cluster", "poi_nearby", "time_of_day", "day_of_week",
-        "passengers", "trip_duration"
-    };
-
-    // Default: include all fields for unknown actions
-    taskFieldMap_[ParsedAction::UNKNOWN] = {
-        "cabin_temperature", "cabin_humidity", "light_level",
-        "geo_cluster", "time_of_day", "day_of_week",
-        "driver_mood", "stress_level", "speed", "passengers",
-        "current_app", "bluetooth", "trip_duration", "poi_nearby"
-    };
+bool AttentionGate::fieldRelevant(const FieldSet& fields, const char* robotKey,
+                                  const char* legacyKey) {
+    if (fields.count(robotKey)) {
+        return true;
+    }
+    return legacyKey != nullptr && fields.count(legacyKey) > 0;
 }
 
 FilteredUco AttentionGate::filter(const UnifiedContextObject& uco) {
     FilteredUco filtered;
 
-    // Always include core fields
     filtered.contextId = uco.contextId;
     filtered.timestamp = uco.timestamp;
     filtered.tripChainId = uco.tripChainId;
@@ -168,56 +142,45 @@ FilteredUco AttentionGate::filter(const UnifiedContextObject& uco) {
     filtered.intentConfidence = uco.intentConfidence;
     filtered.recentInteractions = uco.recentInteractions;
 
-    // Get relevant fields for this task
     auto fieldSetIt = taskFieldMap_.find(uco.parsedAction);
     const auto& relevantFields = (fieldSetIt != taskFieldMap_.end())
         ? fieldSetIt->second
         : taskFieldMap_[ParsedAction::UNKNOWN];
 
-    // Selectively populate optional fields
-    if (relevantFields.count("cabin_temperature")) {
-        filtered.cabinTemperatureCelsius = uco.cabinTemperatureCelsius;
-    }
-    if (relevantFields.count("cabin_humidity")) {
-        filtered.cabinHumidityPercent = uco.cabinHumidityPercent;
-    }
-    if (relevantFields.count("light_level")) {
-        filtered.lightLevel = uco.lightLevel;
-    }
-    if (relevantFields.count("geo_cluster")) {
+    // place_id (robot) ↔ geo_cluster (legacy storage)
+    if (fieldRelevant(relevantFields, "place_id", "geo_cluster")) {
         filtered.geoCluster = uco.geoCluster;
     }
-    if (relevantFields.count("time_of_day")) {
+    if (fieldRelevant(relevantFields, "light_level", nullptr)) {
+        filtered.lightLevel = uco.lightLevel;
+    }
+    if (fieldRelevant(relevantFields, "time_of_day", nullptr)) {
         filtered.timeOfDay = uco.timeOfDay;
     }
-    if (relevantFields.count("day_of_week")) {
+    if (fieldRelevant(relevantFields, "day_of_week", nullptr)) {
         filtered.dayOfWeek = uco.dayOfWeek;
     }
-    if (relevantFields.count("driver_mood")) {
-        filtered.driverMood = uco.driverMood;
-    }
-    if (relevantFields.count("stress_level")) {
-        filtered.stressLevel = uco.stressLevel;
-    }
-    if (relevantFields.count("speed")) {
-        filtered.speedKmh = uco.speedKmh;
-    }
-    if (relevantFields.count("passengers")) {
+    // human_count ↔ passengers
+    if (fieldRelevant(relevantFields, "human_count", "passengers")) {
         filtered.passengerCount = static_cast<int32_t>(uco.passengers.size());
     }
-    if (relevantFields.count("current_app")) {
-        filtered.currentApp = uco.currentApp;
+    if (fieldRelevant(relevantFields, "battery_pct", nullptr)) {
+        filtered.batterySocPercent = uco.batterySocPercent;
     }
-    if (relevantFields.count("bluetooth")) {
-        filtered.bluetoothConnected = uco.bluetoothConnected;
+    // nearby_objects are folded into poiNearby at parse time
+    if (fieldRelevant(relevantFields, "nearby_objects", "poi_nearby")) {
+        filtered.currentApp = uco.currentApp;  // keep channel occupied for app/mode hints
+        if (!uco.poiNearby.empty()) {
+            filtered.geoCluster = filtered.geoCluster.value_or(uco.geoCluster);
+        }
     }
-    if (relevantFields.count("trip_duration")) {
-        filtered.tripDurationMin = uco.tripDurationMin;
+    if (relevantFields.count("emergency_stop") || relevantFields.count("stress_level")) {
+        filtered.stressLevel = uco.stressLevel;
     }
 
-    NM_LOG_DEBUG("Attention gate: action=%s, filtered %zu/%zu fields",
+    NM_LOG_DEBUG("Attention gate: action=%s, filtered %zu fields",
                  parsedActionToString(uco.parsedAction).c_str(),
-                 relevantFields.size(), 14UL);
+                 relevantFields.size());
 
     return filtered;
 }

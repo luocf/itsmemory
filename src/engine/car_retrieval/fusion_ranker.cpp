@@ -714,19 +714,26 @@ void FusionRanker::computeChannelFusionScores(
 
     if (config_.carRetrieval.useRrfFusion) {
         const int32_t k = std::max(1, config_.carRetrieval.rrfK);
+        // Cap noisy long tails (vector/graph often return many weak hits).
+        constexpr size_t kRrfChannelCap = 20;
 
         auto applyRrf = [&](const std::vector<std::pair<EmuId, float>>& ranked,
                             float channelWeight) {
             if (channelWeight <= 0.0f) {
                 return;
             }
-            for (size_t i = 0; i < ranked.size(); ++i) {
+            const size_t limit = std::min(ranked.size(), kRrfChannelCap);
+            for (size_t i = 0; i < limit; ++i) {
                 auto it = resultMap.find(ranked[i].first);
                 if (it == resultMap.end()) {
                     continue;
                 }
+                // Score-weighted RRF: pure rank fusion lets a weak vector/graph
+                // top-1 outrank a strong keyword hit when vector_weight > keyword_weight.
+                // Multiply by channel relevance (floor keeps sparse exact hits alive).
+                const float score = std::clamp(ranked[i].second, 0.0f, 1.0f);
                 const float rrf = 1.0f / (static_cast<float>(k) + static_cast<float>(i + 1));
-                it->second.fusedScore += channelWeight * rrf;
+                it->second.fusedScore += channelWeight * rrf * (0.15f + 0.85f * score);
             }
         };
 

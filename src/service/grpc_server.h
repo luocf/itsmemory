@@ -60,6 +60,14 @@ public:
                                  const RebuildIndexesRequest* request,
                                  RebuildIndexesResponse* response) override;
 
+    grpc::Status OnSessionStart(grpc::ServerContext* context,
+                                 const OnSessionStartRequest* request,
+                                 OnSessionStartResponse* response) override;
+
+    grpc::Status OnSessionEnd(grpc::ServerContext* context,
+                               const OnSessionEndRequest* request,
+                               OnSessionEndResponse* response) override;
+
     grpc::Status OnTripStart(grpc::ServerContext* context,
                               const OnTripStartRequest* request,
                               OnTripStartResponse* response) override;

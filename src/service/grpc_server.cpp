@@ -291,13 +291,43 @@ grpc::Status NeuroMemGrpcServiceImpl::RebuildIndexes(
     return grpc::Status::OK;
 }
 
+grpc::Status NeuroMemGrpcServiceImpl::OnSessionStart(
+    grpc::ServerContext* context,
+    const OnSessionStartRequest* request,
+    OnSessionStartResponse* response) {
+
+    (void)context;
+    NM_LOG_INFO("gRPC OnSessionStart (session='%s', user='%s', home='%s', robot='%s')",
+                request->session_id().c_str(), request->user_id().c_str(),
+                request->home_id().c_str(), request->robot_id().c_str());
+    // Internal storage still uses trip flusher keyed by session_id.
+    auto result = service_->onTripStart(request->session_id(), request->user_id());
+    response->set_error_code(static_cast<int32_t>(result));
+    return grpc::Status::OK;
+}
+
+grpc::Status NeuroMemGrpcServiceImpl::OnSessionEnd(
+    grpc::ServerContext* context,
+    const OnSessionEndRequest* request,
+    OnSessionEndResponse* response) {
+
+    (void)context;
+    NM_LOG_INFO("gRPC OnSessionEnd (session='%s', user='%s')",
+                request->session_id().c_str(), request->user_id().c_str());
+    auto result = service_->onTripEnd(request->session_id(), request->user_id());
+    response->set_error_code(static_cast<int32_t>(result.errorCode));
+    response->set_emus_flushed(result.emusFlushed);
+    response->set_flush_time_ms(result.flushTimeMs);
+    return grpc::Status::OK;
+}
+
 grpc::Status NeuroMemGrpcServiceImpl::OnTripStart(
     grpc::ServerContext* context,
     const OnTripStartRequest* request,
     OnTripStartResponse* response) {
 
     (void)context;
-    NM_LOG_INFO("gRPC OnTripStart (trip='%s', user='%s')", 
+    NM_LOG_INFO("gRPC OnTripStart (legacy alias of OnSessionStart, id='%s', user='%s')",
                request->trip_chain_id().c_str(), request->user_id().c_str());
     auto result = service_->onTripStart(
         request->trip_chain_id(), request->user_id());
@@ -313,7 +343,7 @@ grpc::Status NeuroMemGrpcServiceImpl::OnTripEnd(
     OnTripEndResponse* response) {
 
     (void)context;
-    NM_LOG_INFO("gRPC OnTripEnd (trip='%s', user='%s')", 
+    NM_LOG_INFO("gRPC OnTripEnd (legacy alias of OnSessionEnd, id='%s', user='%s')",
                request->trip_chain_id().c_str(), request->user_id().c_str());
     auto result = service_->onTripEnd(
         request->trip_chain_id(), request->user_id());

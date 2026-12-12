@@ -1,7 +1,15 @@
 #include "platform/platform_adapter.h"
 
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
+
 #include "common/logger.h"
 #include "oem/oem_adapter.h"
+
+#ifndef NEUROMEM_JSON_STUB
+#include <nlohmann/json.hpp>
+#endif
 
 namespace neuromem {
 
@@ -48,7 +56,7 @@ std::unique_ptr<PlatformAdapter> PlatformAdapter::create(const std::string& name
     if (name == "robot" || name == "default_robot") {
         return std::make_unique<DefaultRobotAdapter>();
     }
-    // cockpit / default / sa8650p → bridge existing OemAdapter
+    // legacy cockpit adapters remain available for bridge tests only
     return std::make_unique<CockpitBridgeAdapter>(OemAdapter::create(name));
 }
 
@@ -56,26 +64,43 @@ ErrorCode DefaultRobotAdapter::initialize(const Config& config) {
     config_ = config;
     initialized_ = true;
     sessionId_ = "session_boot";
-    NM_LOG_INFO("DefaultRobotAdapter initialized (domain=robot)");
+    state_.placeId = "home_living_room";
+    state_.batteryPercent = 87.0f;
+    state_.ambientTemperatureC = 23.0f;
+    state_.humanCount = 1;
+    state_.powerActive = false;
+    state_.emergencyStop = false;
+    state_.interactionMode = "idle";
+    state_.homeId = "home_demo";
+    state_.robotId = platformId_;
+
+    if (const char* envPath = std::getenv("NEUROMEM_ROBOT_STATE_FILE")) {
+        if (envPath[0] != '\0') {
+            loadStateFromJsonFile(envPath);
+        }
+    }
+
+    NM_LOG_INFO("DefaultRobotAdapter initialized (domain=robot, robot_id=%s)",
+                platformId_.c_str());
     return ErrorCode::OK;
 }
 
 EmbodimentState DefaultRobotAdapter::readState() const {
-    EmbodimentState s;
-    s.placeId = "home_living_room";
-    s.batteryPercent = 87.0f;
-    s.ambientTemperatureC = 23.0f;
-    s.humanCount = 1;
+    EmbodimentState s = state_;
     s.powerActive = sessionActive_;
-    s.emergencyStop = false;
-    s.interactionMode = sessionActive_ ? "assisting" : "idle";
+    if (s.interactionMode.empty() || s.interactionMode == "idle") {
+        s.interactionMode = sessionActive_ ? "assisting" : "idle";
+    }
+    if (s.robotId.empty()) {
+        s.robotId = platformId_;
+    }
     return s;
 }
 
 bool DefaultRobotAdapter::isSessionActive() const { return sessionActive_; }
 
 std::string DefaultRobotAdapter::getPlatformId() const {
-    return "robot_sim_01";
+    return platformId_;
 }
 
 UserId DefaultRobotAdapter::getCurrentUserId() const { return userId_; }
@@ -100,10 +125,86 @@ void DefaultRobotAdapter::reportFault(int32_t code, int32_t severity,
 void DefaultRobotAdapter::startSession(const TripChainId& sessionId) {
     sessionId_ = sessionId.empty() ? "session_anon" : sessionId;
     sessionActive_ = true;
+    state_.powerActive = true;
+    if (state_.interactionMode == "idle") {
+        state_.interactionMode = "assisting";
+    }
 }
 
 void DefaultRobotAdapter::endSession() {
     sessionActive_ = false;
+    state_.powerActive = false;
+    state_.interactionMode = "idle";
+}
+
+void DefaultRobotAdapter::setEmbodimentState(const EmbodimentState& state) {
+    state_ = state;
+    if (!state.robotId.empty()) {
+        platformId_ = state.robotId;
+    }
+}
+
+void DefaultRobotAdapter::setPlatformId(const std::string& robotId) {
+    if (!robotId.empty()) {
+        platformId_ = robotId;
+        state_.robotId = robotId;
+    }
+}
+
+void DefaultRobotAdapter::setCurrentUserId(const UserId& userId) {
+    if (!userId.empty()) {
+        userId_ = userId;
+    }
+}
+
+bool DefaultRobotAdapter::loadStateFromJsonFile(const std::string& path) {
+#ifndef NEUROMEM_JSON_STUB
+    std::ifstream in(path);
+    if (!in.is_open()) {
+        NM_LOG_WARN("Robot state file missing: %s", path.c_str());
+        return false;
+    }
+    try {
+        nlohmann::json doc;
+        in >> doc;
+        EmbodimentState s = state_;
+        if (doc.contains("place_id") && doc["place_id"].is_string()) {
+            s.placeId = doc["place_id"].get<std::string>();
+        }
+        if (doc.contains("battery_pct") && doc["battery_pct"].is_number()) {
+            s.batteryPercent = doc["battery_pct"].get<float>();
+        }
+        if (doc.contains("ambient_c") && doc["ambient_c"].is_number()) {
+            s.ambientTemperatureC = doc["ambient_c"].get<float>();
+        }
+        if (doc.contains("human_count") && doc["human_count"].is_number_integer()) {
+            s.humanCount = doc["human_count"].get<int32_t>();
+        }
+        if (doc.contains("mode") && doc["mode"].is_string()) {
+            s.interactionMode = doc["mode"].get<std::string>();
+        }
+        if (doc.contains("home_id") && doc["home_id"].is_string()) {
+            s.homeId = doc["home_id"].get<std::string>();
+        }
+        if (doc.contains("robot_id") && doc["robot_id"].is_string()) {
+            s.robotId = doc["robot_id"].get<std::string>();
+            platformId_ = s.robotId;
+        }
+        if (doc.contains("emergency_stop") && doc["emergency_stop"].is_boolean()) {
+            s.emergencyStop = doc["emergency_stop"].get<bool>();
+        }
+        state_ = s;
+        NM_LOG_INFO("Loaded robot embodiment state from %s (place=%s battery=%.1f)",
+                    path.c_str(), state_.placeId.c_str(), state_.batteryPercent);
+        return true;
+    } catch (const std::exception& ex) {
+        NM_LOG_WARN("Robot state JSON parse failed: %s", ex.what());
+        return false;
+    }
+#else
+    (void)path;
+    return false;
+#endif
 }
 
 } // namespace neuromem

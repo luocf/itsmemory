@@ -33,10 +33,12 @@ service NeuroMemGrpcService {
     // Rebuild indexes
     rpc RebuildIndexes(RebuildIndexesRequest) returns (RebuildIndexesResponse);
 
-    // Trip lifecycle: start
-    rpc OnTripStart(OnTripStartRequest) returns (OnTripStartResponse);
+    // Session / mission lifecycle (robot-first)
+    rpc OnSessionStart(OnSessionStartRequest) returns (OnSessionStartResponse);
+    rpc OnSessionEnd(OnSessionEndRequest) returns (OnSessionEndResponse);
 
-    // Trip lifecycle: end
+    // Legacy aliases (same handlers as Session*; kept for older clients)
+    rpc OnTripStart(OnTripStartRequest) returns (OnTripStartResponse);
     rpc OnTripEnd(OnTripEndRequest) returns (OnTripEndResponse);
 }
 
@@ -193,9 +195,35 @@ message RebuildIndexesResponse {
     int64 entries_indexed = 4;
 }
 
-// === OnTripStart ===
+// === OnSessionStart (robot) ===
+message OnSessionStartRequest {
+    string session_id = 1;
+    string user_id = 2;
+    string home_id = 3;
+    string robot_id = 4;
+}
+
+message OnSessionStartResponse {
+    int32 error_code = 1;
+    string error_message = 2;
+}
+
+// === OnSessionEnd (robot) ===
+message OnSessionEndRequest {
+    string session_id = 1;
+    string user_id = 2;
+}
+
+message OnSessionEndResponse {
+    int32 error_code = 1;
+    string error_message = 2;
+    int32 emus_flushed = 3;
+    float flush_time_ms = 4;
+}
+
+// === OnTripStart (legacy alias of Session) ===
 message OnTripStartRequest {
-    string trip_chain_id = 1;
+    string trip_chain_id = 1;  // treated as session_id
     string user_id = 2;
 }
 
@@ -204,9 +232,9 @@ message OnTripStartResponse {
     string error_message = 2;
 }
 
-// === OnTripEnd ===
+// === OnTripEnd (legacy alias of Session) ===
 message OnTripEndRequest {
-    string trip_chain_id = 1;
+    string trip_chain_id = 1;  // treated as session_id
     string user_id = 2;
 }
 

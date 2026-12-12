@@ -30,7 +30,7 @@
 2. **分层对齐 Letta**：Working ≈ core；EMU ≈ recall；SMK/Skill ≈ archival + procedural。  
 3. **时间线对齐 Graphiti**：偏好 `supersede` / `valid_until` 已有；扩展到物体位置事实与「上次所见」。  
 4. **作用域对齐 Mem0**：引入 `home_id` / `robot_id` / `user_id` / `session_id` 四层隔离。  
-5. **空间对齐场景图**：Entity Graph 增加 `LOCATED_IN` / `NEAR` / `OWNED_BY`；place_id 替代 geo_cluster。  
+5. **空间对齐场景图**：Entity Graph 增加 `LOCATED_IN` / `NEAR` / `OWNED_BY`（✅ 已落地）；place_id 替代 geo_cluster（✅ 边界层）。  
 6. **技能对齐 Voyager + KnowRob**：Skill 晋升保留；动作菜谱用可配置 action 表，记忆层不输出 motion。  
 7. **巩固对齐 gbrain**：`runConsolidation` + 矛盾审计继续做 nightly/mission-end。
 

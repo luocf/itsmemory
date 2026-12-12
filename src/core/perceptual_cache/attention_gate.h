@@ -22,16 +22,17 @@ struct FilteredUco {
     Confidence intentConfidence = 0.0f;
 
     // Only populated if relevant to current task
-    std::optional<float> cabinTemperatureCelsius;
+    std::optional<float> cabinTemperatureCelsius;  // legacy; unused in robot defaults
     std::optional<float> cabinHumidityPercent;
     std::optional<LightLevel> lightLevel;
-    std::optional<std::string> geoCluster;
+    std::optional<std::string> geoCluster;         // stores place_id
     std::optional<TimeBin> timeOfDay;
     std::optional<DayType> dayOfWeek;
     std::optional<DriverMood> driverMood;
     std::optional<float> stressLevel;
     std::optional<float> speedKmh;
-    std::optional<int32_t> passengerCount;
+    std::optional<float> batterySocPercent;        // robot: battery_pct
+    std::optional<int32_t> passengerCount;         // robot: human_count
     std::optional<std::string> currentApp;
     std::optional<bool> bluetoothConnected;
     std::optional<int32_t> tripDurationMin;
@@ -57,14 +58,16 @@ public:
     bool hasExternalOverlay() const { return overlayLoaded_; }
 
 private:
+    using FieldSet = std::unordered_set<std::string>;
+
     void initializeFieldMaps();
     static ParsedAction parseActionName(const std::string& name);
+    static bool fieldRelevant(const FieldSet& fields, const char* robotKey,
+                              const char* legacyKey);
 
     [[maybe_unused]] const Config& config_;
     bool overlayLoaded_ = false;
 
-    // Task → relevant fields mapping
-    using FieldSet = std::unordered_set<std::string>;
     std::unordered_map<ParsedAction, FieldSet> taskFieldMap_;
 };
 

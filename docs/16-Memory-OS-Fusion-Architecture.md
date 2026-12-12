@@ -451,7 +451,11 @@ erDiagram
 | **P2** | Profile 时间线 + gRPC 字段 + dashboard | §4.4、§5.3 | PersonaMem 演化类 case 稳定 — **时间线/supersede 已实现**（`onEmuPreferenceRecorded` + graph `SUPERSEDES`） |
 | **P3** | 巩固批处理编排 + 矛盾进 dashboard | §4.5 | 审计可追溯 — **已实现**（`runConsolidation` + `GRAPH_CONTRADICTION` 审计 + dashboard `/api/graph_audit`） |
 
-**当前代码基线（2026-05-24）：** **P0 ✅** / **P1 ✅（RRF）** / **P2 ✅（时间线+supersede）** / **P3 ✅（图谱巩固+矛盾审计）**；对照跑分：`benchmarks/run_ablation_compare.py` → `benchmark_results/ablation/ablation_comparison.json`。
+**当前代码基线（2026-12-12）：** **P0 ✅** / **P1 ✅（score-weighted RRF）** / **P2 ✅（时间线+supersede）** / **P3 ✅（图谱巩固+矛盾审计）**。
+
+对照跑分：
+- L0：`benchmarks/run_ablation_compare.py` → `benchmark_results/ablation/ablation_comparison.json`（小集触顶，三档分数持平）
+- L1：`--data-dir data/benchmarks/scaled --out-dir benchmarks/benchmark_results/ablation_scaled`（修复前纯 RRF 使 LoCoMo 从 ~0.78 掉到 ~0.45；score-weighted RRF 后回升至 ~0.76）
 
 ---
 

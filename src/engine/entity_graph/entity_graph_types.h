@@ -61,6 +61,7 @@ enum class GraphRelType : int32_t {
     SUPERSEDES = 7,
     LOCATED_IN = 8,  // object → place (current location fact)
     NEAR = 9,        // object ↔ landmark / nearby object
+    OWNED_BY = 10,   // object → person (household ownership)
 };
 
 inline std::string graphRelTypeToString(GraphRelType rel) {
@@ -75,6 +76,7 @@ inline std::string graphRelTypeToString(GraphRelType rel) {
         case GraphRelType::SUPERSEDES: return "supersedes";
         case GraphRelType::LOCATED_IN: return "located_in";
         case GraphRelType::NEAR: return "near";
+        case GraphRelType::OWNED_BY: return "owned_by";
         default: return "mentions";
     }
 }

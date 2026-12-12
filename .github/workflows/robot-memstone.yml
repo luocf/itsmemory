@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main, master, feature/robot-memstone]
   workflow_dispatch:
+  schedule:
+    # Nightly offline automock (UTC 17:00 ≈ CST 01:00)
+    - cron: "0 17 * * *"
 
 jobs:
   robot-automock-offline:
@@ -57,3 +60,21 @@ jobs:
           else
             ./build/test_platform_adapter
           fi
+
+  robot-nightly-offline:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Nightly offline automock
+        run: bash scripts/run_robot_nightly.sh
+      - name: Upload nightly archive
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: robot-nightly-report
+          path: benchmarks/benchmark_results/robot/nightly/**
+          if-no-files-found: warn

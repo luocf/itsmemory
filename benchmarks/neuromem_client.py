@@ -790,8 +790,46 @@ class NeuroMemClient:
         else:
             return 0
 
+    def on_session_start(
+        self,
+        session_id: str,
+        user_id: str = "",
+        home_id: str = "",
+        robot_id: str = "",
+    ) -> int:
+        """Call OnSessionStart (falls back to OnTripStart if stubs are old)."""
+        if not self._use_grpc:
+            return 0
+        if hasattr(self._pb2, "OnSessionStartRequest") and hasattr(self._stub, "OnSessionStart"):
+            request = self._pb2.OnSessionStartRequest(
+                session_id=session_id,
+                user_id=user_id,
+                home_id=home_id,
+                robot_id=robot_id,
+            )
+            response = self._stub.OnSessionStart(request, timeout=self.timeout)
+            return response.error_code
+        return self.on_trip_start(session_id, user_id)
+
+    def on_session_end(self, session_id: str, user_id: str = "") -> TripEndResponse:
+        """Call OnSessionEnd (falls back to OnTripEnd if stubs are old)."""
+        if not self._use_grpc:
+            return TripEndResponse()
+        if hasattr(self._pb2, "OnSessionEndRequest") and hasattr(self._stub, "OnSessionEnd"):
+            request = self._pb2.OnSessionEndRequest(
+                session_id=session_id,
+                user_id=user_id,
+            )
+            response = self._stub.OnSessionEnd(request, timeout=self.timeout)
+            return TripEndResponse(
+                error_code=response.error_code,
+                emus_flushed=response.emus_flushed,
+                flush_time_ms=response.flush_time_ms,
+            )
+        return self.on_trip_end(session_id, user_id)
+
     def on_trip_start(self, trip_chain_id: str, user_id: str = "") -> int:
-        """Call OnTripStart RPC. Returns error code."""
+        """Legacy alias of OnSessionStart."""
         if self._use_grpc:
             request = self._pb2.OnTripStartRequest(
                 trip_chain_id=trip_chain_id,
@@ -803,7 +841,7 @@ class NeuroMemClient:
             return 0
 
     def on_trip_end(self, trip_chain_id: str, user_id: str = "") -> TripEndResponse:
-        """Call OnTripEnd RPC."""
+        """Legacy alias of OnSessionEnd."""
         if self._use_grpc:
             request = self._pb2.OnTripEndRequest(
                 trip_chain_id=trip_chain_id,

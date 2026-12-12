@@ -599,7 +599,23 @@ def main():
     if all_results:
         summary = generate_summary(all_results)
         summary["total_wall_time_seconds"] = total_time
-        
+        # Architecture SoT required fields for archived reports
+        commit = ""
+        try:
+            import subprocess
+            commit = subprocess.check_output(
+                ["git", "rev-parse", "--short", "HEAD"],
+                cwd=os.path.dirname(os.path.abspath(__file__)),
+                stderr=subprocess.DEVNULL,
+                text=True,
+            ).strip()
+        except (OSError, subprocess.CalledProcessError):
+            commit = "unknown"
+        summary["git_commit"] = commit
+        summary["data_dir"] = os.path.abspath(args.data_dir)
+        summary["disable_fallback"] = bool(args.disable_fallback)
+        summary["architecture_phase"] = "P0-P3"
+
         summary_path = os.path.join(args.output_dir, "benchmark_summary.json")
         save_result(summary, summary_path)
 

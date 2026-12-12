@@ -109,26 +109,27 @@ def stage_contracts() -> Dict[str, Any]:
         robot_id="robot_sim_01",
     )
     errors = validate_rco_required(rco)
-    uco = json.loads(rco_to_uco_json(rco))
+    payload = json.loads(rco_to_uco_json(rco))  # robot-0.1 RCO (no cabin shim)
     action_profile = json.loads(ACTIONS_PATH.read_text(encoding="utf-8"))
     profile_ids = {a["id"] for a in action_profile.get("actions", [])}
-    oem = uco.get("oem_extensions") or {}
-    cabin = (uco.get("visual_perception") or {}).get("cabin_objects") or []
+    scene = (payload.get("visual_perception") or {}).get("scene_objects") or []
     tenant = scoped_user_id("home_demo", "alice", robot_id="robot_sim_01", role="host")
     tenant_b = scoped_user_id("home_demo", "alice", robot_id="robot_b", role="host")
     guest = scoped_user_id("home_demo", "guest_bob", robot_id="robot_sim_01", role="guest")
     checks = {
         "rco_valid": not errors,
-        "trip_chain_mapped": uco.get("trip_chain_id") == "session_automock",
-        "place_as_geo_cluster": uco.get("environment", {}).get("location", {}).get("geo_cluster")
-        == "home_entry",
-        "domain_extension": oem.get("domain") == "robot",
-        "oem_home_id": oem.get("home_id") == "home_demo",
-        "oem_role_default_host": oem.get("role") == "host",
+        "schema_robot_0_1": payload.get("schema_version") == "robot-0.1",
+        "session_id_present": payload.get("session_id") == "session_automock",
+        "place_id_present": (payload.get("spatial") or {}).get("place_id") == "home_entry",
+        "home_id_root": payload.get("home_id") == "home_demo",
+        "robot_id_root": payload.get("robot_id") == "robot_sim_01",
+        "role_host": (payload.get("user") or {}).get("role") == "host",
+        "no_cabin_shim": "cabin" not in (payload.get("environment") or {}),
+        "no_vehicle_shim": "vehicle_state" not in payload,
         "tenant_host_shared_robot": tenant == "h:home_demo|r:*|role:host|u:alice",
         "tenant_cross_robot_same_host_key": tenant == tenant_b,
         "guest_scope_format": "|role:guest|" in guest and "|r:robot_sim_01|" in guest,
-        "visual_cabin_objects_mapped": len(cabin) == 1 and cabin[0].get("display_name") == "钥匙",
+        "visual_scene_objects_mapped": len(scene) == 1 and scene[0].get("display_name") == "钥匙",
         "action_map_covers_pick_place": "PICK_PLACE" in ACTION_MAP,
         "action_profile_loaded": "PICK_PLACE" in profile_ids,
         "safety_no_motion": action_profile.get("safety", {}).get("memory_emits_motion") is False,
