@@ -782,6 +782,103 @@ def build_mission_end() -> dict:
     }
 
 
+def build_visual_object_locate() -> dict:
+    """Recall object places primarily via visual_perception → VMU (+ graph)."""
+    return {
+        "suite": "robot_visual_object_locate",
+        "domain": "robot",
+        "inspired_by": ["Hydra", "ConceptGraphs", "UCO v3.1 VMU"],
+        "sessions": [
+            _session(
+                "mission_visual_01",
+                "alice",
+                [
+                    {
+                        "context_id": "vo_e1",
+                        "raw_text": "视觉检测到物体",
+                        "parsed_action": "OBJECT_LOCATE",
+                        "place_id": "home_living_room",
+                        "nearby_objects": [],
+                        "visual_objects": [
+                            {
+                                "object_type": "remote",
+                                "display_name": "遥控器",
+                                "location": "茶几",
+                                "confidence": 0.94,
+                            }
+                        ],
+                    },
+                    {
+                        "context_id": "vo_e2",
+                        "raw_text": "视觉检测到物体",
+                        "parsed_action": "OBJECT_LOCATE",
+                        "place_id": "home_kitchen",
+                        "nearby_objects": [],
+                        "visual_objects": [
+                            {
+                                "object_type": "cup",
+                                "display_name": "马克杯",
+                                "location": "厨房水槽",
+                                "confidence": 0.91,
+                            }
+                        ],
+                    },
+                    {
+                        "context_id": "vo_e3",
+                        "raw_text": "视觉检测到物体",
+                        "parsed_action": "OBJECT_LOCATE",
+                        "place_id": "home_entry",
+                        "nearby_objects": [],
+                        "visual_objects": [
+                            {
+                                "object_type": "keys",
+                                "display_name": "钥匙串",
+                                "location": "玄关托盘",
+                                "confidence": 0.93,
+                            }
+                        ],
+                    },
+                    {
+                        "context_id": "vo_e4",
+                        "raw_text": "视觉更新物体位置",
+                        "parsed_action": "PICK_PLACE",
+                        "place_id": "home_bedroom",
+                        "nearby_objects": [],
+                        "visual_objects": [
+                            {
+                                "object_type": "keys",
+                                "display_name": "钥匙串",
+                                "location": "床头柜",
+                                "confidence": 0.96,
+                            }
+                        ],
+                    },
+                ],
+                [
+                    {
+                        "id": "q1",
+                        "question": "遥控器在哪",
+                        "expected": "茶几",
+                        "type": "object_locate",
+                    },
+                    {
+                        "id": "q2",
+                        "question": "马克杯在哪",
+                        "expected": "水槽",
+                        "type": "object_locate",
+                    },
+                    {
+                        "id": "q3",
+                        "question": "钥匙串现在在哪",
+                        "expected": "床头柜",
+                        "type": "knowledge_update",
+                    },
+                ],
+            )
+        ],
+    }
+
+
 SUITE_BUILDERS = {
     "home_recall.json": build_home_recall,
     "spatial_multihop.json": build_spatial_multihop,
@@ -795,6 +892,7 @@ SUITE_BUILDERS = {
     "guest_ttl.json": build_guest_ttl,
     "cross_robot_share.json": build_cross_robot_share,
     "mission_end.json": build_mission_end,
+    "visual_object_locate.json": build_visual_object_locate,
 }
 
 

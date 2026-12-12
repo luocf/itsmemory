@@ -681,6 +681,31 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
     applyRobotTenantScope(uco, impl_->config.domain.tenantIsolation,
                           impl_->config.domain.shareHostAcrossRobots);
 
+    // Round6: fold visual detections into raw_text for EMU/keyword recall
+    if (!uco.visualPerception.cabinObjects.empty()) {
+        std::string suffix;
+        for (const auto& obj : uco.visualPerception.cabinObjects) {
+            const std::string& name =
+                !obj.displayName.empty() ? obj.displayName : obj.objectType;
+            if (name.empty()) continue;
+            if (!suffix.empty()) suffix += "，";
+            suffix += name;
+            if (!obj.locationInCabin.empty()) {
+                suffix += "在";
+                suffix += obj.locationInCabin;
+            }
+        }
+        if (!suffix.empty()) {
+            const std::string marker = "；视觉：";
+            if (uco.rawText.find(marker) == std::string::npos) {
+                uco.rawText += marker + suffix;
+            }
+        }
+        NM_LOG_INFO("Visual cabin_objects=%zu for ctx=%s",
+                    uco.visualPerception.cabinObjects.size(),
+                    uco.contextId.c_str());
+    }
+
     // Step 2: Noise pruning
     impl_->noisePruner->prune(uco);
 
@@ -824,7 +849,34 @@ ProcessContextResult NeuroMemService::processContext(const std::string& ucoJson)
             }
             vmu.objectInfo = objInfo;
 
-            impl_->visualStore->saveVisualMemory(vmu);
+            auto vmuRc = impl_->visualStore->saveVisualMemory(vmu);
+            if (vmuRc != ErrorCode::OK) {
+                NM_LOG_WARN("saveVisualMemory failed: %s rc=%d",
+                            vmu.vmuId.c_str(), static_cast<int>(vmuRc));
+            } else {
+                NM_LOG_INFO("Saved VMU object %s name=%s loc=%s user=%s",
+                            vmu.vmuId.c_str(),
+                            objInfo.displayName.c_str(),
+                            objInfo.locationInCabin.c_str(),
+                            uco.userId.c_str());
+            }
+
+            // Round6: robot visual placements also update LOCATED_IN graph edges
+            if (impl_->entityGraphStore &&
+                !uco.oemExtensions.empty() &&
+                (uco.oemExtensions.find("\"domain\":\"robot\"") != std::string::npos ||
+                 uco.oemExtensions.find("\"domain\": \"robot\"") != std::string::npos)) {
+                const std::string& objName =
+                    !obj.displayName.empty() ? obj.displayName : obj.objectType;
+                const std::string& placeName =
+                    !obj.locationInCabin.empty() ? obj.locationInCabin
+                                                 : emu.contextSnapshot.locationCluster;
+                if (!objName.empty() && !placeName.empty()) {
+                    impl_->entityGraphStore->upsertObjectLocation(
+                        uco.userId, emu.emuId, objName, placeName,
+                        obj.confidence > 0.0f ? obj.confidence : 0.9f);
+                }
+            }
         }
 
         // Process cabin activity detections
@@ -2215,6 +2267,9 @@ ClearResult NeuroMemService::clearMemories(
     if (!userId.empty() && (normalizedScope == "ALL" || normalizedScope == "EMU")) {
         impl_->encryptedStorage->deleteEmuFiles(userId);
         impl_->encryptedStorage->deleteSmkFiles(userId);
+        if (impl_->visualStore) {
+            impl_->visualStore->removeByUser(userId);
+        }
     }
 
     // Clear user profile data (GDPR compliance)

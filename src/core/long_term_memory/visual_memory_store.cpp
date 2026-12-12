@@ -543,11 +543,14 @@ ErrorCode VisualMemoryStore::saveVisualMemory(const VisualMemoryUnit& vmu) {
     sqlite3_bind_text(stmt, 15, now.c_str(), -1, SQLITE_TRANSIENT);
 
     rc = sqlite3_step(stmt);
-    sqlite3_finalize(stmt);
     if (rc != SQLITE_DONE) {
+        NM_LOG_ERROR("VisualMemoryStore INSERT failed: %s (sqlite_rc=%d)",
+                     sqlite3_errmsg(impl_->db), rc);
+        sqlite3_finalize(stmt);
         sqlite3_exec(impl_->db, "ROLLBACK;", nullptr, nullptr, nullptr);
         return ErrorCode::STORAGE_ERROR;
     }
+    sqlite3_finalize(stmt);
 
     // Insert into visual_objects for OBJECT_PLACEMENT events (denormalized for fast recall)
     if (vmu.objectInfo.has_value()) {

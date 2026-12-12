@@ -54,6 +54,7 @@ def build_rco(
     home_id: str = "home_demo",
     robot_id: str = "robot_sim_01",
     nearby_objects: Optional[List[str]] = None,
+    visual_objects: Optional[List[Dict[str, Any]]] = None,
     battery_pct: float = 87.0,
     confidence: float = 0.9,
     timestamp: Optional[datetime] = None,
@@ -84,6 +85,7 @@ def build_rco(
             "place_id": place_id,
             "map_id": "home_map_v1",
             "nearby_objects": nearby_objects or [],
+            "visual_objects": visual_objects or [],
         },
         "robot_state": {
             "battery_pct": battery_pct,
@@ -170,6 +172,44 @@ def rco_to_uco_json(rco: Dict[str, Any]) -> str:
             "nearby_objects": objects,
         },
     }
+
+    # Round6: map robot visual detections → UCO visual_perception (VMU path)
+    visual_objects = spatial.get("visual_objects") or []
+    cabin_objects = []
+    for vo in visual_objects:
+        if not isinstance(vo, dict):
+            continue
+        name = str(vo.get("display_name") or vo.get("name") or "")
+        otype = str(vo.get("object_type") or name or "object")
+        loc = str(vo.get("location") or vo.get("location_in_cabin") or place or "")
+        if not name and not otype:
+            continue
+        cabin_objects.append(
+            {
+                "object_type": otype,
+                "display_name": name or otype,
+                "location_in_cabin": loc,
+                "confidence": float(vo.get("confidence", 0.92)),
+            }
+        )
+    if cabin_objects:
+        uco["visual_perception"] = {"cabin_objects": cabin_objects}
+        # Fold detections into raw_text so EMU/keyword channels can recall
+        # object+place even when multimodal VMU merge is thin.
+        hints = []
+        for c in cabin_objects:
+            name = str(c.get("display_name") or c.get("object_type") or "")
+            loc = str(c.get("location_in_cabin") or "")
+            if name and loc:
+                hints.append(f"{name}在{loc}")
+            elif name:
+                hints.append(name)
+        if hints:
+            intent_raw = str((uco.get("intent") or {}).get("raw_text") or "")
+            suffix = "；视觉：" + "，".join(hints)
+            if suffix not in intent_raw:
+                uco["intent"]["raw_text"] = intent_raw + suffix
+
     return json.dumps(uco, ensure_ascii=False)
 
 

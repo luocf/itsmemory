@@ -50,6 +50,7 @@ class RobotMemStoneAdapter:
                 parsed_action=ev.get("parsed_action", "VOICE_COMMAND"),
                 place_id=place,
                 nearby_objects=ev.get("nearby_objects"),
+                visual_objects=ev.get("visual_objects"),
                 home_id=home_id,
                 robot_id=robot_id,
                 timestamp=base_ts + timedelta(seconds=idx * 17),

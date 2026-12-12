@@ -97,6 +97,14 @@ def stage_contracts() -> Dict[str, Any]:
         parsed_action="PICK_PLACE",
         place_id="home_entry",
         nearby_objects=["钥匙", "托盘"],
+        visual_objects=[
+            {
+                "object_type": "keys",
+                "display_name": "钥匙",
+                "location": "玄关托盘",
+                "confidence": 0.95,
+            }
+        ],
         home_id="home_demo",
         robot_id="robot_sim_01",
     )
@@ -105,6 +113,7 @@ def stage_contracts() -> Dict[str, Any]:
     action_profile = json.loads(ACTIONS_PATH.read_text(encoding="utf-8"))
     profile_ids = {a["id"] for a in action_profile.get("actions", [])}
     oem = uco.get("oem_extensions") or {}
+    cabin = (uco.get("visual_perception") or {}).get("cabin_objects") or []
     tenant = scoped_user_id("home_demo", "alice", robot_id="robot_sim_01", role="host")
     tenant_b = scoped_user_id("home_demo", "alice", robot_id="robot_b", role="host")
     guest = scoped_user_id("home_demo", "guest_bob", robot_id="robot_sim_01", role="guest")
@@ -119,6 +128,7 @@ def stage_contracts() -> Dict[str, Any]:
         "tenant_host_shared_robot": tenant == "h:home_demo|r:*|role:host|u:alice",
         "tenant_cross_robot_same_host_key": tenant == tenant_b,
         "guest_scope_format": "|role:guest|" in guest and "|r:robot_sim_01|" in guest,
+        "visual_cabin_objects_mapped": len(cabin) == 1 and cabin[0].get("display_name") == "钥匙",
         "action_map_covers_pick_place": "PICK_PLACE" in ACTION_MAP,
         "action_profile_loaded": "PICK_PLACE" in profile_ids,
         "safety_no_motion": action_profile.get("safety", {}).get("memory_emits_motion") is False,

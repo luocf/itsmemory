@@ -222,6 +222,43 @@ ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
         }
     }
 
+    // Round6 / UCO v3.1: visual_perception.cabin_objects (robot + cockpit cameras)
+    if (doc.contains("visual_perception") && doc["visual_perception"].is_object()) {
+        const auto& vp = doc["visual_perception"];
+        if (vp.contains("cabin_objects") && vp["cabin_objects"].is_array()) {
+            for (const auto& obj : vp["cabin_objects"]) {
+                if (!obj.is_object()) continue;
+                CabinObjectDetection det;
+                if (obj.contains("object_type") && obj["object_type"].is_string()) {
+                    det.objectType = obj["object_type"].get<std::string>();
+                }
+                if (obj.contains("display_name") && obj["display_name"].is_string()) {
+                    det.displayName = obj["display_name"].get<std::string>();
+                }
+                if (obj.contains("location_in_cabin") && obj["location_in_cabin"].is_string()) {
+                    det.locationInCabin = obj["location_in_cabin"].get<std::string>();
+                }
+                // Robot alias: location / place
+                if (det.locationInCabin.empty() && obj.contains("location") &&
+                    obj["location"].is_string()) {
+                    det.locationInCabin = obj["location"].get<std::string>();
+                }
+                if (obj.contains("confidence") && obj["confidence"].is_number()) {
+                    det.confidence = obj["confidence"].get<float>();
+                }
+                if (obj.contains("associated_person_face_id") &&
+                    obj["associated_person_face_id"].is_string()) {
+                    det.associatedPersonFaceId =
+                        obj["associated_person_face_id"].get<std::string>();
+                }
+                if (det.objectType.empty() && det.displayName.empty()) continue;
+                if (det.objectType.empty()) det.objectType = det.displayName;
+                if (det.displayName.empty()) det.displayName = det.objectType;
+                outUco.visualPerception.cabinObjects.push_back(std::move(det));
+            }
+        }
+    }
+
 #else
     // Fallback: simple string-based JSON parsing when nlohmann/json is unavailable
     auto extractString = [&jsonStr](const std::string& key) -> std::string {
@@ -349,6 +386,11 @@ ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
                 outUco.timestamp = std::chrono::system_clock::from_time_t(timegm(&tm));
             }
         }
+    }
+
+    // Align visual detection times with UCO event timestamp
+    for (auto& obj : outUco.visualPerception.cabinObjects) {
+        obj.detectedAt = outUco.timestamp;
     }
 
     // Validate

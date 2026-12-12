@@ -44,7 +44,7 @@
 | Graphiti 时序事实 | Profile timeline + 物体位置 EMU 的 supersede 边 | R1–R2 |
 | Letta 分层 | 保持三层四引擎；文档化 core/recall/archival 对照 | R0（文档） |
 | gbrain RRF/巩固 | 已有 RRF + `runConsolidation`；mission-end `onTripEnd` 评测 | Round5 |
-| 场景图 | Entity Graph 空间边 + place fingerprint | R2 |
+| 场景图 | Entity Graph 空间边 + visual_perception→VMU + LOCATED_IN | Round2/6 |
 | KnowRob 动作本体 | `config/profiles/robot_actions.json` + AttentionGate 外置 | R1 |
 | Voyager 技能库 | SkillStore + 成功反馈强化；机器人场景 benchmark | R1–R3 |
 | 隐私/遗忘 | compliance_cleaner + `GUEST_EXPIRED` / guest_ttl_hours | Round4 |
@@ -109,7 +109,8 @@ flowchart TB
 - [x] 本融合文档  
 - [x] 自动化测试平台 `benchmarks/robot/automock/`  
 - [x] 扩展数据集生成器（含空间更新、多用户、多跳）  
-- [ ] R1：`robot_actions.json` + AttentionGate 外置  
-- [x] R2：`LOCATED_IN` 边写入 Entity Graph（Round2）
+- [x] R1：`robot_actions.json` + AttentionGate 外置  
+- [x] R2：`LOCATED_IN` 边写入 Entity Graph（Round2）  
+- [x] Round6：UCO `visual_perception` 解析 + robot VMU 视觉定位套件
 
 *维护：联网复核后在本节表格补官方 URL；合并主线前更新 17 号文档状态列。*
