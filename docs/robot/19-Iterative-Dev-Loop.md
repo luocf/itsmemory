@@ -50,7 +50,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 | **Round3 (R2-a)** | 禁用 robot 快路径吞 EMU；偏好/多用户/安全提分；空间多跳加题 | ✅ live **mean=1.0** / emu_ratio=1.0；报告 `rounds/round_3/` |
 | **Round4** | 访客隐私 TTL + multi-home 租户隔离 | ✅ live **mean=1.0** / emu_ratio=1.0；报告 `rounds/round_4/` |
 | **Round5** | 同家庭跨 robot 主机共享 + mission-end 巩固 | ✅ live **mean=1.0** / emu_ratio=1.0；报告 `rounds/round_5/` |
-| **Round6** | VMU：解析 visual_perception + 视觉定位套件 | ✅ live **mean=1.0** / emu_ratio=1.0；报告 `rounds/round_6/` |
+| **Round6** | VMU：解析 visual_perception + 视觉定位套件 | ✅ live **mean=1.0**；真 VMU 落库已验证（`Saved VMU` + `[VISUAL]`） |
 
 ---
 

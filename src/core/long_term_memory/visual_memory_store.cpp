@@ -3,6 +3,7 @@
 #include <sqlite3.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <sstream>
 #include <unordered_set>
 
@@ -331,13 +332,62 @@ VisualMemoryStore::~VisualMemoryStore() {
 ErrorCode VisualMemoryStore::initialize(const std::string& dbPath) {
     impl_->dbPath = dbPath;
 
-    int rc = sqlite3_open_v2(dbPath.c_str(), &impl_->db,
-                              SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_NOMUTEX,
-                              nullptr);
+    auto openDb = [&]() -> int {
+        return sqlite3_open_v2(dbPath.c_str(), &impl_->db,
+                               SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_NOMUTEX,
+                               nullptr);
+    };
+
+    auto closeDb = [&]() {
+        if (impl_->db) {
+            sqlite3_close(impl_->db);
+            impl_->db = nullptr;
+        }
+    };
+
+    auto recreateFiles = [&]() {
+        closeDb();
+        std::remove(dbPath.c_str());
+        std::remove((dbPath + "-wal").c_str());
+        std::remove((dbPath + "-shm").c_str());
+    };
+
+    auto probeWritable = [&]() -> bool {
+        if (!impl_->db) return false;
+        char* errMsg = nullptr;
+        // Lightweight write probe — catches macOS/provenance readonly DBs early.
+        const char* sql =
+            "CREATE TABLE IF NOT EXISTS _nm_write_probe(x INTEGER);"
+            "INSERT INTO _nm_write_probe(x) VALUES (1);"
+            "DELETE FROM _nm_write_probe;";
+        int prc = sqlite3_exec(impl_->db, sql, nullptr, nullptr, &errMsg);
+        if (prc != SQLITE_OK) {
+            NM_LOG_ERROR("VisualMemoryStore write probe failed: %s",
+                         errMsg ? errMsg : sqlite3_errmsg(impl_->db));
+            if (errMsg) sqlite3_free(errMsg);
+            return false;
+        }
+        return true;
+    };
+
+    int rc = openDb();
     if (rc != SQLITE_OK) {
         NM_LOG_ERROR("VisualMemoryStore: failed to open db: %s",
-                     sqlite3_errmsg(impl_->db));
+                     impl_->db ? sqlite3_errmsg(impl_->db) : "null");
+        closeDb();
         return ErrorCode::STORAGE_ERROR;
+    }
+
+    if (!probeWritable()) {
+        NM_LOG_WARN("VisualMemoryStore: recreating readonly/corrupt db at %s",
+                    dbPath.c_str());
+        recreateFiles();
+        rc = openDb();
+        if (rc != SQLITE_OK || !probeWritable()) {
+            NM_LOG_ERROR("VisualMemoryStore: still not writable after recreate");
+            closeDb();
+            return ErrorCode::STORAGE_ERROR;
+        }
     }
 
     sqlite3_exec(impl_->db, "PRAGMA journal_mode=WAL;", nullptr, nullptr, nullptr);
