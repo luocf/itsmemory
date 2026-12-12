@@ -19,6 +19,10 @@
 ## 1. 如何复核（最短路径）
 
 ```bash
+# 0) 每次提交前（防回退）
+./scripts/run_robot_precommit_gate.sh
+# 可选：./scripts/install_robot_git_hooks.sh  → 安装 .git/hooks/pre-commit
+
 # 1) 跑发布门禁（会自动归档证据包）
 ./scripts/run_robot_release_gate.sh
 

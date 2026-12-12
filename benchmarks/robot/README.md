@@ -3,11 +3,15 @@
 ## 一键入口
 
 ```bash
+# 提交前强制回归（防回退；本地可安装 hook）
+./scripts/run_robot_precommit_gate.sh
+./scripts/install_robot_git_hooks.sh   # 复制到 .git/hooks/pre-commit
+
 # 推荐：迭代闭环（实现后跑测试+出报告）
 ./scripts/run_robot_iteration.sh 1
 ./scripts/run_robot_iteration.sh 2 --scale 2 --live
 
-./scripts/run_robot_tests.sh offline   # 契约 + 数据集 lint + 门禁（默认）
+./scripts/run_robot_tests.sh offline   # 生成数据集 + 契约 + lint + Agent harness + C++ smoke
 ./scripts/run_robot_tests.sh live      # 要求 gRPC 服务在线
 ./scripts/run_robot_tests.sh all       # offline，若 :50051 可用再 live
 
@@ -50,7 +54,9 @@ python3 benchmarks/robot/automock/dialogue_agent.py
 - `benchmarks/benchmark_results/robot/automock_report.json`
 - `benchmarks/benchmark_results/robot/junit.xml`
 
-## 测试集（自动生成）
+## 数据集构建（已可自动化）
+
+**状态：可用。** `run_automock.py` 每次 offline 都会先调用 `generate_robot_datasets.py`，写出 `data/benchmarks/robot/*.json`（当前 scale=1：**13 套 / ~45 events / ~43 queries**），再跑 lint 门禁；**不必手写 fixture**。
 
 | Suite | 灵感来源 | 测什么 |
 |-------|----------|--------|
@@ -58,15 +64,28 @@ python3 benchmarks/robot/automock/dialogue_agent.py
 | `spatial_multihop` | 场景图多跳 | 关系推理 |
 | `object_move_update` | Graphiti / Zep | 位置事实更新 |
 | `preference_follow` | Mem0 / Letta | 交互偏好 |
-| `multi_user_isolation` | Mem0 scopes | 用户隔离 |
-| `session_continuity` | Letta session | 任务会话连续 |
+| `multi_user_isolation` / `multi_home_isolation` / `cross_robot_share` | Mem0 scopes | 租户隔离 |
+| `guest_ttl` | 隐私 TTL | 访客过期清除 |
+| `session_continuity` / `mission_end` | Letta session | 任务会话连续 / 巩固 |
 | `skill_hint_reuse` | Voyager / KnowRob | 技能提示复用 |
+| `visual_object_locate` | 场景图 / VMU | 视觉定位 |
+| `safety_boundary` | ADR-R01 | 记忆不驱动 motion |
+
+另：**Agent 对话场景**（记/不记、何时召回）在 `automock/agent_scenarios/`（当前 6 套），不依赖上述 JSON fixture。
 
 扩量：
 
 ```bash
 python3 benchmarks/robot/generate_robot_datasets.py --scale 3
+# 或
+./scripts/run_robot_tests.sh offline   # 内部已自动 generate + lint
 ```
+
+| 能力 | offline | live（需 `:50051`） |
+|------|---------|---------------------|
+| 数据集生成 + lint | ✅ | — |
+| RCO/契约 / Agent 策略映射 | ✅ | — |
+| 记忆写入/召回效果 | 部分（策略 RPC） | ✅ `robot_adapter` + Agent live |
 
 ## 服务端 live
 
