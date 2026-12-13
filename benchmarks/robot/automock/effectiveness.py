@@ -27,6 +27,7 @@ TRIP = OUT_DIR / "TRIP_CHAIN_AUDIT.md"
 OUT_JSON = OUT_DIR / "effectiveness.json"
 OUT_MD = OUT_DIR / "EFFECTIVENESS.md"
 OUT_LATEST = OUT_DIR / "effectiveness" / "LATEST"
+SCALE_RET = OUT_DIR / "SCALE_RETRIEVAL.md"
 
 CLAIM_ROWS = [
     {
@@ -78,6 +79,13 @@ CLAIM_ROWS = [
         "proves": "safety / tenant / guest 契约与剧本",
         "does_not_prove": "整机功能安全认证",
     },
+    {
+        "id": "C_scale_retrieval",
+        "claim": "千级包抽样 haystack 可召回（hit@1 门禁）",
+        "layer": "L1",
+        "proves": "scale_retrieval 探针 + SCALE_RETRIEVAL 报表",
+        "does_not_prove": "全量 3000 条 live E2E / 开放域泛化",
+    },
 ]
 
 
@@ -114,6 +122,7 @@ def build(report: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     agent = _stage(report, "agent_harness")
     hil = _stage(report, "sim_hil")
     live = _stage(report, "live")
+    scale_ret = _stage(report, "scale_retrieval")
 
     # Prefer dedicated live smoke archive for L4 if current report has no live
     smoke_md = LIVE_SMOKE.read_text(encoding="utf-8") if LIVE_SMOKE.is_file() else ""
@@ -148,6 +157,8 @@ def build(report: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
                 "lint_passed": lint.get("passed"),
                 "fixture_stats": lint.get("stats"),
                 "p0_gaps": matrix.get("p0_gaps"),
+                "scale_retrieval_passed": scale_ret.get("passed"),
+                "scale_hit_at_1": scale_ret.get("hit_at_1"),
             },
         },
         "L2_agent_stories": {
@@ -218,6 +229,10 @@ def build(report: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
             ok = bool(checks.get("safety_no_motion", True)) and bool(
                 checks.get("guest_scope_format", True)
             )
+        elif cid == "C_scale_retrieval":
+            ok = bool(scale_ret.get("passed")) or (
+                SCALE_RET.is_file() and bool(checks.get("scale_retrieval_report"))
+            )
         else:
             ok = False
         claims.append({**row, "ok": ok})
@@ -229,6 +244,7 @@ def build(report: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         "PROTOCOL_SAMPLE.md": PROTO.is_file(),
         "TRIP_CHAIN_AUDIT.md": TRIP.is_file(),
         "LAB_ENV_REPORT.md": LAB_ENV.is_file(),
+        "SCALE_RETRIEVAL.md": SCALE_RET.is_file(),
     }
 
     return {

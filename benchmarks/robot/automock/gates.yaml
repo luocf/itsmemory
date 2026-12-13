@@ -23,6 +23,13 @@ sim_hil:
   min_missions: 4
   require_mission_schema: true
 
+# Round45 / G2: stratified sample of live_skip scale packs → hit@1 report
+scale_retrieval:
+  enabled: true
+  max_sessions_per_suite: 12
+  min_hit_rate: 0.55
+  allow_fallback: true
+
 live:
   enabled_by_default: false
   require_server: true

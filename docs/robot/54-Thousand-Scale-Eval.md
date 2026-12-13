@@ -58,6 +58,17 @@ python3 benchmarks/robot/generate_robot_scale_pack.py
 
 Live 阶段自动跳过 `live_skip: true` 的套件。
 
+### 3.1 抽样召回探针（Round45 / G2）
+
+千级包不全量 live；offline 对每套最多 12 session 抽样跑 `robot_adapter`，产出：
+
+```bash
+benchmarks/.venv/bin/python benchmarks/robot/automock/scale_retrieval_probe.py
+cat benchmarks/benchmark_results/robot/SCALE_RETRIEVAL.md
+```
+
+门禁：`gates.yaml` → `scale_retrieval.min_hit_rate`（默认 0.55）。
+
 ---
 
 ## 4. 与量产差距（仍开放）

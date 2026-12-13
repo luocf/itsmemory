@@ -161,7 +161,7 @@
 | RM-Q12 | Live E2E 常绿 | P2 | 🔶 | 本机 soft L4 |
 | **RM-Q13** | **千级评测门禁（≥3000/≥2000/≥16）** | P0 | ✅ | gates.yaml + scale pack |
 | **RM-Q14** | **千级包 live_skip（live 不拖死）** | P0 | ✅ | stage_live 过滤 |
-| **RM-Q15** | **千级包 top-k 召回率统计报表** | P1 | ❌ | 仅 lint 计数，无 retrieval score 报表 |
+| **RM-Q15** | **千级包抽样 hit@1 召回报表** | P1 | ✅ | `scale_retrieval_probe` → `SCALE_RETRIEVAL.md`（Round45） |
 | **RM-Q16** | **官方 LoCoMo/ALFRED dump 折叠 CI 可选** | P2 | 🔶 | env 钩子在；无默认 dump |
 | **RM-Q17** | **机器狗专项 suite + 门禁** | P1 | ✅ | `require_quadruped_suite` + Agent 18 |
 | **RM-Q18** | **资源预算门禁（RSS/延迟）进 release** | P1 | 🔶 | probe 脚本有；未进 P0 gate |
@@ -301,7 +301,7 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/run_automock.py --offline-
 | 隔离 / TTL / 安全 | 强 | fixture + Agent + HIL |
 | Face opaque | 强（协议） | Agent 08/11 + pipeline |
 | Face **精度** | 弱 | 需外置集 |
-| 千级规模 | 强（计数） | Q13；缺 Q15 召回率报表 |
+| 千级规模 | 强（计数+抽样召回） | Q13 + Q15 hit@1 探针 |
 | 具身注入 | 中 | HIL + gRPC；真机弱 |
 | 机器狗语义 | 中（合成） | RM-M11 / E09 / Q17；无开源对标集 |
 | 时间锚定 / 指代 | **无或弱** | M13/M14 |
@@ -318,7 +318,7 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/run_automock.py --offline-
 | 缺口 ID | 描述 | 为何算遗漏 | 建议验收 |
 |---------|------|------------|----------|
 | **G1** | ~~机器狗 / 四足形态记忆语义~~ | ✅ Round44 已关闭：`quadruped_patrol_memory` + PATROL/FOLLOW/DOCK/ZONE_AVOID + Agent 18 | — |
-| **G2** | 千级 **召回效果** 报表（RM-Q15） | 现仅 events≥3000；不证明 haystack 下 top-1/top-k | offline retrieval score JSON |
+| **G2** | ~~千级召回效果报表~~ | ✅ Round45：分层抽样 hit@1 + `SCALE_RETRIEVAL.md`（非全量 3000 条 live） | — |
 | **G3** | 资源预算进发版门禁（RM-Q18） | probe 有，release 未强制 | RSS/延迟阈值失败即红 |
 | **G4** | 时间锚定召回（RM-M13） | 家用口语高频，无专用门禁 | query type `temporal_recall` + Agent |
 | **G5** | L5 常驻路径未产品化 | 无 runner 则无法声称实验室有效 | 企业 runner 或明确「不做」 |
@@ -358,7 +358,7 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/run_automock.py --offline-
 | 迭代 | 做啥 | 关闭缺口 |
 |------|------|----------|
 | ~~Round44~~ | ~~机器狗套件~~ | ✅ G1 |
-| Round45 | 千级包 offline top-k 召回报表进 effectiveness | G2 |
+| ~~Round45~~ | ~~千级抽样 hit@1 报表~~ | ✅ G2 |
 | Round46 | `temporal_recall` Agent + fixture | G4 |
 | Round47 | release 并入 resource probe 阈值 | G3 |
 | 实验室 | runner 或书面放弃 L5 声称 | G5 |
@@ -371,6 +371,7 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/run_automock.py --offline-
 |------|------|
 | 2026-12-13 | 初版：在 33 基础上合并千级评测结果、完整 RM 扩展（M09–M15/E09–E10/Q13–Q18）与缺口 G1–G12 |
 | 2026-12-13 | Round44：关闭 G1（机器狗语义套件 + 动作本体 + Agent 18） |
+| 2026-12-13 | Round45：关闭 G2（scale_retrieval_probe + SCALE_RETRIEVAL） |
 
 ---
 

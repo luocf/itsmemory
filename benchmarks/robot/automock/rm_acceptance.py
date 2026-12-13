@@ -83,6 +83,7 @@ RM_CHECK_HINTS: Dict[str, List[str]] = {
         "quadruped_agent_scenario",
         "quadruped_prd_doc",
     ],
+    "RM-Q15": ["scale_retrieval_probe_module", "scale_retrieval_report"],
 }
 
 

@@ -148,6 +148,7 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | **RM-Q12** | Live E2E 全绿常驻 | `:50051` mean/gates | P2 | ✅ 软证据 | `run_robot_live_smoke.sh`；常驻仍建议 nightly_live |
 | **RM-Q13** | 千级评测门禁 | ≥3000 events / ≥2000 queries / ≥16 suites | P0 | ✅ | `gates.yaml` + scale pack |
 | **RM-Q14** | 千级包 live_skip | live 仅跑核心套件 | P0 | ✅ | `stage_live` 过滤 `live_skip` |
+| **RM-Q15** | 千级包抽样 hit@1 报表 | scale_retrieval 探针；不跑全量 live | P1 | ✅ | `SCALE_RETRIEVAL.md` / stage_scale_retrieval |
 | **RM-Q17** | 机器狗专项 suite + 门禁 | form_factor=quadruped；Agent 覆盖 | P1 | ✅ | gates `require_quadruped_suite` / Agent 18 |
 
 > **完整 PRD + 遗漏评审：** [55-Complete-PRD-and-Gap-Analysis](./55-Complete-PRD-and-Gap-Analysis.md)（含机器狗缺口、召回率报表等扩展 RM）。
@@ -227,7 +228,7 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 存储层 DROP `trip_chain_id` | P3 | **决策：暂不 DROP**（双写保持）✅ [45](./45-Lab-Defaults-Decision.md) |
 | 公平性 / 活体协议 **外置实抽** | P3 | 数据集下载（抽样脚本 ✅ Round29 `protocol_sample`） |
 | ~~机器狗语义套件~~ | P1 | ✅ Round44 关闭 G1 |
-| 千级 haystack top-k 召回报表 | P1 | 见 55 §8 G2；现仅计数门禁 |
+| ~~千级 haystack 抽样 hit@1 报表~~ | P1 | ✅ Round45 关闭 G2 |
 | 时间锚定召回（昨天/上周） | P2 | 见 55 §8 G4 |
 | 资源预算进 release 门禁 | P1 | probe ✅；未并入 P0 gate（55 G3） |
 
@@ -256,5 +257,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-13 | Round39：RetrieveMemory 对 SUPERSEDES 目标降权，强化最新位置/偏好召回 |
 | 2026-12-13 | Round43：千级评测 RM-M09/M10/Q13/Q14；完整 PRD+缺口 → 文档 55 |
 | 2026-12-13 | Round44：机器狗语义 RM-M11/E09/Q17；`quadruped_patrol_memory` + Agent 18；关闭 G1 |
+| 2026-12-13 | Round45：千级抽样召回探针 RM-Q15；`SCALE_RETRIEVAL`；关闭 G2 |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

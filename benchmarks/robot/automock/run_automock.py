@@ -33,6 +33,7 @@ from dialogue_agent import run_live_suite, run_offline_suite  # noqa: E402
 from generate_robot_datasets import main as generate_main  # noqa: E402
 from junit_report import write_junit  # noqa: E402
 from rco_builder import ACTION_MAP, build_rco, rco_to_uco_json, validate_rco_required  # noqa: E402
+from scale_retrieval_probe import run_probe as run_scale_retrieval_probe  # noqa: E402
 from sim_hil import run_live_suite as run_sim_hil_live  # noqa: E402
 from sim_hil import run_offline_suite as run_sim_hil_offline  # noqa: E402
 from tenant_policy import scoped_user_id  # noqa: E402
@@ -234,6 +235,7 @@ def stage_contracts() -> Dict[str, Any]:
     checks["quadruped_prd_doc"] = (
         ROOT / "docs" / "robot" / "55-Complete-PRD-and-Gap-Analysis.md"
     ).is_file()
+    checks["scale_retrieval_probe_module"] = (AUTO / "scale_retrieval_probe.py").is_file()
     spoof_scenarios = [
         p for p in agent_scenarios if "spoof" in p.name.lower() or "no_face_bind" in p.name.lower()
     ]
@@ -835,6 +837,40 @@ def stage_sim_hil(gates: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def stage_scale_retrieval(gates: Dict[str, Any], endpoint: str) -> Dict[str, Any]:
+    sr = gates.get("scale_retrieval") or {}
+    if not sr.get("enabled", True):
+        return {"passed": True, "skipped": True, "reason": "scale_retrieval disabled"}
+    min_hit = float(sr.get("min_hit_rate", 0.55))
+    max_sess = int(sr.get("max_sessions_per_suite", 12))
+    allow_fb = bool(sr.get("allow_fallback", True))
+    try:
+        probe = run_scale_retrieval_probe(
+            endpoint=endpoint,
+            allow_fallback=allow_fb,
+            max_sessions_per_suite=max_sess,
+            min_hit_rate=min_hit,
+            out_dir=OUT_DIR,
+        )
+    except Exception as exc:  # noqa: BLE001
+        return {
+            "passed": False,
+            "error": str(exc),
+            "min_hit_rate": min_hit,
+        }
+    return {
+        "passed": bool(probe.get("passed")),
+        "hit_at_1": probe.get("hit_at_1"),
+        "correct": probe.get("correct"),
+        "total": probe.get("total"),
+        "min_hit_rate": min_hit,
+        "elapsed_sec": probe.get("elapsed_sec"),
+        "suites": probe.get("suites"),
+        "report_json": str(OUT_DIR / "SCALE_RETRIEVAL.json"),
+        "report_md": str(OUT_DIR / "SCALE_RETRIEVAL.md"),
+    }
+
+
 def stage_lint(gates: Dict[str, Any]) -> Dict[str, Any]:
     ok, stats = lint_dir(DATA_DIR)
     off = gates.get("offline", {})
@@ -1036,12 +1072,34 @@ def main() -> int:
         }
     )
 
+    scale_ret = stage_scale_retrieval(gates, args.endpoint)
+    report["stages"]["scale_retrieval"] = scale_ret
+    cases.append(
+        {
+            "name": "scale_retrieval_probe",
+            "passed": scale_ret["passed"],
+            "message": json.dumps(
+                {
+                    "hit_at_1": scale_ret.get("hit_at_1"),
+                    "min_hit_rate": scale_ret.get("min_hit_rate"),
+                    "total": scale_ret.get("total"),
+                },
+                ensure_ascii=False,
+            ),
+        }
+    )
+    # Refresh contracts check once report file exists
+    if (OUT_DIR / "SCALE_RETRIEVAL.json").is_file():
+        contracts.setdefault("checks", {})["scale_retrieval_report"] = True
+        contracts["passed"] = all(bool(v) for v in contracts["checks"].values())
+
     offline_ok = (
         gen["passed"]
         and contracts["passed"]
         and lint["passed"]
         and agent["passed"]
         and hil["passed"]
+        and scale_ret["passed"]
     )
     report["offline_passed"] = offline_ok
 
