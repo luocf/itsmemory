@@ -113,6 +113,7 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 27. ~~后续任务一键 bootstrap~~ → Round36（`run_robot_lab_bootstrap.sh`；文档 46；LFW/stand-in）  
 28. ~~记忆能力加深（跨 Session / 遗忘 / supersede）~~ → Round37（Agent 12–14；文档 48）  
 29. ~~开源融合能力收口（多跳/技能/Mission 边界）~~ → Round38（Agent 15–17；文档 49；`fusion_adoption.json`）  
-30. **下一步（可选）**：live 下强化最新事实排序；人脸集 / colcon 外设  
+30. ~~最新事实排序（SUPERSEDES 降权）~~ → Round39（CAR demotion；文档 50）  
+31. **下一步（可选）**：人脸集 / colcon 外设；live 全量 Agent 加压  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

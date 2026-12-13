@@ -151,6 +151,8 @@ required = [
     "fusion_adoption_json",
     "fusion_adoption_doc",
     "fusion_adoption_ok",
+    "latest_fact_ranking_doc",
+    "supersede_demotion_ok",
     "ros2_bridge_mock_ok",
     "ros2_bridge_setup_py",
     "nightly_live_script",

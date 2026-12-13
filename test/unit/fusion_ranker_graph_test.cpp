@@ -1,5 +1,8 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <unordered_set>
+
 #include "engine/car_retrieval/fusion_ranker.h"
 
 namespace neuromem {
@@ -88,6 +91,35 @@ TEST(FusionRankerGraphTest, ScoreWeightedRrfPrefersStrongKeywordOverWeakVectorTo
     auto results = ranker.fuse({}, kw, vec, TaskType::PARTICIPATORY_DIALOG, 3, {});
     ASSERT_FALSE(results.empty());
     EXPECT_EQ(results[0].emuId, "emu_keyword");
+}
+
+TEST(FusionRankerGraphTest, SupersedeDemotionRanksActiveFactAboveStale) {
+    Config config;
+    FusionRanker ranker(config);
+
+    std::vector<KeywordMatch> kw;
+    KeywordMatch stale;
+    stale.emuId = "emu_keys_entry";
+    stale.score = 0.99f;
+    kw.push_back(stale);
+    KeywordMatch active;
+    active.emuId = "emu_keys_bedroom";
+    active.score = 0.55f;
+    kw.push_back(active);
+
+    auto results = ranker.fuse({}, kw, {}, TaskType::PARTICIPATORY_DIALOG, 5, {});
+    ASSERT_GE(results.size(), 2u);
+    // Before demotion, high keyword score can keep stale on top.
+    EXPECT_EQ(results[0].emuId, "emu_keys_entry");
+
+    std::unordered_set<EmuId> superseded{"emu_keys_entry"};
+    ranker.applySupersedeDemotion(results, superseded);
+    std::sort(results.begin(), results.end(),
+              [](const FusedResult& a, const FusedResult& b) {
+                  return a.fusedScore > b.fusedScore;
+              });
+    ASSERT_FALSE(results.empty());
+    EXPECT_EQ(results[0].emuId, "emu_keys_bedroom");
 }
 
 } // namespace neuromem

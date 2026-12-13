@@ -41,6 +41,7 @@
 | **实验室 Bootstrap** | [robot/46-Lab-Bootstrap.md](./robot/46-Lab-Bootstrap.md) | 后续可自动项一键；LAB_BOOTSTRAP 列人工剩余 |
 | **记忆能力加压** | [robot/48-Memory-Capability-Stress.md](./robot/48-Memory-Capability-Stress.md) | 跨 Session / 遗忘 / supersede 链 Agent 场景 |
 | **开源融合采纳** | [robot/49-OpenSource-Fusion-Adoption.md](./robot/49-OpenSource-Fusion-Adoption.md) | Mem0/Graphiti/Letta/场景图/Voyager → 可测场景 |
+| **最新事实排序** | [robot/50-Latest-Fact-Ranking.md](./robot/50-Latest-Fact-Ranking.md) | SUPERSEDES 目标 EMU 在 CAR 融合中降权 |
 | **本地 Live Smoke** | [robot/37-Local-Live-Smoke.md](./robot/37-Local-Live-Smoke.md) | 无 runner 的 live E2E 软证据（RM-Q12） |
 | **FaceID 数据集库存** | [robot/38-FaceID-Dataset-Inventory.md](./robot/38-FaceID-Dataset-Inventory.md) | 外置 DigiFace/LFW/OULU 探测报表（RM-E08） |
 | **活体/公平性抽样** | [robot/39-Protocol-Sample.md](./robot/39-Protocol-Sample.md) | 分层 live/spoof + RFW-style cohort spot-check |

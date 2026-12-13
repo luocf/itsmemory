@@ -228,6 +228,24 @@ def stage_contracts() -> Dict[str, Any]:
     checks["fusion_adoption_doc"] = (
         ROOT / "docs" / "robot" / "49-OpenSource-Fusion-Adoption.md"
     ).is_file()
+    checks["latest_fact_ranking_doc"] = (
+        ROOT / "docs" / "robot" / "50-Latest-Fact-Ranking.md"
+    ).is_file()
+    try:
+        fr = (ROOT / "src" / "engine" / "car_retrieval" / "fusion_ranker.cpp").read_text(
+            encoding="utf-8"
+        )
+        eg = (ROOT / "src" / "engine" / "entity_graph" / "entity_graph_store.cpp").read_text(
+            encoding="utf-8"
+        )
+        svc = (ROOT / "src" / "service" / "neuromem_service.cpp").read_text(encoding="utf-8")
+        checks["supersede_demotion_ok"] = (
+            "applySupersedeDemotion" in fr
+            and "listSupersededEmuIds" in eg
+            and "applySupersedeDemotion" in svc
+        )
+    except OSError:
+        checks["supersede_demotion_ok"] = False
     try:
         from fusion_adoption import load as fusion_load  # noqa: WPS433
         from fusion_adoption import render_md as fusion_md  # noqa: WPS433

@@ -103,6 +103,10 @@ TEST_F(EntityGraphStoreTest, ObjectLocationSupersedesPriorPlacement) {
     ASSERT_EQ(superseded.size(), 1u);
     EXPECT_EQ(superseded[0], emu1.emuId);
 
+    auto stale = store_->listSupersededEmuIds(user);
+    EXPECT_TRUE(stale.count(emu1.emuId) > 0);
+    EXPECT_TRUE(stale.count(emu2.emuId) == 0);
+
     // Graph search for 钥匙 should still surface the newer EMU via mentions
     store_->indexFromEmu(emu1, {});
     store_->indexFromEmu(emu2, {});

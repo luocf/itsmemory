@@ -378,6 +378,39 @@ void EntityGraphStore::indexFromEmu(const EventMemoryUnit& emu,
     sqlite3_finalize(stmt);
 }
 
+std::unordered_set<EmuId> EntityGraphStore::listSupersededEmuIds(
+    const UserId& userId) const {
+    std::unordered_set<EmuId> out;
+    if (!config_.entityGraph.enabled || !impl_->db || userId.empty()) {
+        return out;
+    }
+    // dst EMU_REF of a supersedes edge is the stale fact (new SUPERSEDES old).
+    const char* sql = R"(
+        SELECT DISTINCT e.display_name
+        FROM graph_edges ge
+        JOIN entities e
+          ON e.user_id = ge.user_id AND e.entity_id = ge.dst_entity_id
+        WHERE ge.user_id = ?
+          AND ge.rel_type = 'supersedes'
+          AND e.entity_type = 'EMU_REF'
+          AND e.display_name IS NOT NULL
+          AND e.display_name != ''
+    )";
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(impl_->db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+        return out;
+    }
+    sqlite3_bind_text(stmt, 1, userId.c_str(), -1, SQLITE_TRANSIENT);
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        const char* name = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
+        if (name && name[0] != '\0') {
+            out.insert(name);
+        }
+    }
+    sqlite3_finalize(stmt);
+    return out;
+}
+
 void EntityGraphStore::addSupersedesEdges(const UserId& userId,
                                          const EmuId& newEmuId,
                                          const std::vector<EmuId>& supersededEmuIds) {

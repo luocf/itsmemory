@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include "common/config.h"
@@ -47,6 +48,10 @@ public:
     std::vector<GraphMatch> search(const UserId& userId,
                                    const std::string& query,
                                    int32_t maxResults) const;
+
+    // EMU ids that appear as SUPERSEDES targets (Graphiti-style invalid facts).
+    // Used by CAR fusion to demote stale location/preference memories.
+    std::unordered_set<EmuId> listSupersededEmuIds(const UserId& userId) const;
 
     ErrorCode clearForUser(const UserId& userId);
     ErrorCode clearAll();

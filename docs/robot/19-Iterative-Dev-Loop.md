@@ -83,6 +83,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 | **Round36** | 后续任务一键 bootstrap | ✅ `lab_bootstrap` / `lab_fetch`；文档 46；LAB_BOOTSTRAP |
 | **Round37** | 记忆能力加深：跨 Session / 遗忘 / supersede 链 | ✅ Agent 12–14；文档 48 |
 | **Round38** | 开源融合收口：多跳 / 技能 / Mission 存活 | ✅ Agent 15–17；文档 49；FUSION_ADOPTION |
+| **Round39** | 最新事实排序：SUPERSEDES 降权进 CAR | ✅ `listSupersededEmuIds` + demotion；文档 50 |
 
 ---
 

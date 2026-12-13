@@ -1685,6 +1685,17 @@ RetrieveMemoryResult NeuroMemService::retrieveMemory(
     // than older ones on the same topic.
     impl_->fusionRanker->applyTemporalDecay(fusedResults);
 
+    // ── Demote SUPERSEDES targets (Graphiti-style invalid facts) ──
+    // Object location / preference updates write SUPERSEDES edges; without
+    // demotion, keyword/vector can still surface stale "钥匙在玄关" above
+    // the latest placement. Round39: prefer active facts in CAR ranking.
+    if (!userId.empty() && impl_->entityGraphStore &&
+        impl_->config.entityGraph.enabled) {
+        const auto superseded =
+            impl_->entityGraphStore->listSupersededEmuIds(userId);
+        impl_->fusionRanker->applySupersedeDemotion(fusedResults, superseded);
+    }
+
     // ── Re-sort by fusedScore with timestamp as tie-breaker ──────
     // When multiple EMUs match the same topic (e.g. multiple "车位号"
     // entries), prefer the most recent one.  This implements "preference

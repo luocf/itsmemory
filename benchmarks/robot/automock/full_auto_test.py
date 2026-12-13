@@ -375,6 +375,7 @@ def run_suite(*, profile: str = "full", skip_live: bool = False) -> SuiteReport:
             "skill_hint_reuse_scenario",
             "mission_end_survive_scenario",
             "fusion_adoption_ok",
+            "supersede_demotion_ok",
         ]
         missing = [k for k in need if not checks.get(k)]
         return not missing, f"missing={missing}"

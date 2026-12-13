@@ -20,8 +20,13 @@
     {
       "source": "Zep/Graphiti",
       "capability": "temporal facts valid_at/invalid_at",
-      "landed_as": "preference valid_until + LOCATED_IN SUPERSEDES + Agent supersede_chain",
-      "evidence": ["RM-M01", "RM-M02", "agent_scenarios/14_supersede_chain.json"],
+      "landed_as": "preference valid_until + LOCATED_IN SUPERSEDES + Agent supersede_chain + CAR applySupersedeDemotion",
+      "evidence": [
+        "RM-M01",
+        "RM-M02",
+        "agent_scenarios/14_supersede_chain.json",
+        "docs/robot/50-Latest-Fact-Ranking.md"
+      ],
       "status": "done"
     },
     {

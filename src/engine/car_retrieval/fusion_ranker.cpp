@@ -486,6 +486,22 @@ void FusionRanker::applyTemporalDecay(std::vector<FusedResult>& results) const {
     }
 }
 
+void FusionRanker::applySupersedeDemotion(
+    std::vector<FusedResult>& results,
+    const std::unordered_set<EmuId>& supersededIds) const {
+    if (supersededIds.empty() || results.empty()) {
+        return;
+    }
+    // Strong demotion: keep a residual score for audit/debug, but ensure
+    // active (non-superseded) facts win under normal fusion margins.
+    constexpr float kSupersededFactor = 0.08f;
+    for (auto& result : results) {
+        if (supersededIds.count(result.emuId) > 0) {
+            result.fusedScore *= kSupersededFactor;
+        }
+    }
+}
+
 void FusionRanker::applyContextSimilarityBoost(
     std::vector<FusedResult>& results,
     const ContextSnapshot& currentContext) const {

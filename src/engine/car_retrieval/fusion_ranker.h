@@ -3,6 +3,7 @@
 #include <array>
 #include <mutex>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include "common/config.h"
@@ -105,6 +106,12 @@ public:
     // Re-apply temporal decay after emuTimestamp has been populated
     // (called by NeuroMemService after filling timestamps from EMU cache)
     void applyTemporalDecay(std::vector<FusedResult>& results) const;
+
+    // Graphiti-style: demote EMUs that have been SUPERSEDES targets so latest
+    // location/preference facts outrank stale ones even when keyword scores tie.
+    void applySupersedeDemotion(
+        std::vector<FusedResult>& results,
+        const std::unordered_set<EmuId>& supersededIds) const;
 
 private:
     void computeChannelFusionScores(

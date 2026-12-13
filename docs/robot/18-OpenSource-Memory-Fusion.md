@@ -40,7 +40,7 @@
 | 外部能力 | 落到本仓库 | 阶段 |
 |----------|------------|------|
 | Mem0 作用域 | RCO 字段 `home_id`/`robot_id`；检索强制过滤；host `r:*` 跨机共享 | Round4–5 |
-| Graphiti 时序事实 | Profile timeline + 物体位置 EMU 的 supersede 边 | R1–R2 |
+| Graphiti 时序事实 | Profile timeline + 物体位置 EMU 的 supersede 边；**Round39 CAR 降权 stale EMU** | R1–R2 / R39 |
 | Letta 分层 | 保持三层四引擎；文档化 core/recall/archival 对照 | R0（文档） |
 | gbrain RRF/巩固 | 已有 RRF + `runConsolidation`；mission-end `onTripEnd` 评测 | Round5 |
 | 场景图 | Entity Graph 空间边 + visual_perception→VMU + LOCATED_IN | Round2/6 |
@@ -113,6 +113,7 @@ flowchart TB
 - [x] Round6：UCO `visual_perception` 解析 + robot VMU 视觉定位套件  
 - [x] Round37：跨 Session / 遗忘 / supersede 链（Agent 12–14）  
 - [x] Round38：空间多跳 / 技能复用 / Mission 结束后存活（Agent 15–17）+ `fusion_adoption.json`  
-- [x] 采纳矩阵文档 [49](./49-OpenSource-Fusion-Adoption.md)
+- [x] 采纳矩阵文档 [49](./49-OpenSource-Fusion-Adoption.md)  
+- [x] Round39：CAR `applySupersedeDemotion` + `listSupersededEmuIds`（[50](./50-Latest-Fact-Ranking.md)）
 
 *维护：联网复核后在本节表格补官方 URL；合并主线前更新 17 号文档状态列。*
