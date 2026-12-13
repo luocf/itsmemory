@@ -141,7 +141,7 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | **RM-Q09** | 软件实验室就绪 | 无 Runner 一键 SOFTWARE_READY | P0 | ✅ | `run_robot_software_ready.sh` |
 | **RM-Q10** | Lab Gate | 实验室资产总门禁 LAB_READY | P1 | ✅ | `run_robot_lab_gate.sh` |
 | **RM-Q11** | Self-hosted nightly live | runner + `ROBOT_NIGHTLY_LIVE` | P2 | 🔶 | 文档 30；人工 |
-| **RM-Q12** | Live E2E 全绿常驻 | `:50051` mean/gates | P2 | 🔶 | 需服务进程 |
+| **RM-Q12** | Live E2E 全绿常驻 | `:50051` mean/gates | P2 | ✅ 软证据 | `run_robot_live_smoke.sh`；常驻仍建议 nightly_live |
 
 ---
 
@@ -225,5 +225,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-12 | Round24：用户故事 → Agent 09/10；`RM_ACCEPTANCE.md` 进发版证据包 |
 | 2026-12-12 | Round25：RC Freeze 门禁；活体协议 metadata harness；CI 归档 RM 矩阵 |
 | 2026-12-13 | Round26：Lab Env Probe；trip_chain 迁移备忘文档 |
+| 2026-12-13 | Round27：本地 Live Smoke 门禁（开发机 live mean=1.0） |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

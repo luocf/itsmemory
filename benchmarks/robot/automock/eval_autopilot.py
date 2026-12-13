@@ -173,6 +173,8 @@ def triage(report: Dict[str, Any]) -> List[Finding]:
                 "lab_env_probe_script",
                 "lab_env_probe_doc",
                 "trip_chain_migration_doc",
+                "live_smoke_script",
+                "live_smoke_doc",
                 "ros2_bridge_setup_py",
                 "ros2_bridge_ament_resource",
                 "ros2_bridge_launch",

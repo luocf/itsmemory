@@ -436,6 +436,13 @@ def stage_contracts() -> Dict[str, Any]:
     checks["trip_chain_migration_doc"] = (
         ROOT / "docs" / "robot" / "36-TripChain-Migration-Notes.md"
     ).is_file()
+    checks["live_smoke_script"] = (
+        ROOT / "scripts" / "run_robot_live_smoke.sh"
+    ).is_file()
+    checks["live_smoke_doc"] = (
+        ROOT / "docs" / "robot" / "37-Local-Live-Smoke.md"
+    ).is_file()
+    # live_smoke_artifact is optional offline — produced by ./scripts/run_robot_live_smoke.sh
     try:
         from lab_env_probe import probe as lab_env_probe_fn  # noqa: WPS433
 

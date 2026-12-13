@@ -100,6 +100,8 @@ required = [
     "lab_env_probe_ok",
     "lab_env_probe_doc",
     "trip_chain_migration_doc",
+    "live_smoke_script",
+    "live_smoke_doc",
     "ros2_bridge_mock_ok",
     "ros2_bridge_setup_py",
     "nightly_live_script",

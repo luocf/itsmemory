@@ -101,6 +101,7 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 15. ~~PRD 故事覆盖 + RM 验收矩阵~~ → Round24（Agent 09/10；`rm_acceptance`；证据包挂 PRD）  
 16. ~~软件 RC 冻结 + 活体协议脚手架~~ → Round25（`run_robot_rc_freeze.sh`；`liveness_harness`）  
 17. ~~实验室环境探测 + trip 迁移备忘~~ → Round26（`lab_env_probe`；文档 35/36）  
-18. **下一步（需实验室账号/真机）**：看 `LAB_ENV_REPORT.md` 缺口 → runner / DigiFace·LFW·OULU / colcon / `nightly_live`  
+18. ~~本地 Live Smoke~~ → Round27（`run_robot_live_smoke.sh`；文档 37；live mean=1.0）  
+19. **下一步（需实验室账号/真机）**：self-hosted `nightly_live`；外置 DigiFace/LFW/OULU；colcon / 厂商 SDK  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

@@ -32,6 +32,7 @@
 | **软件 RC 冻结** | [robot/34-Software-RC-Freeze.md](./robot/34-Software-RC-Freeze.md) | 打标签前 RC_FREEZE；活体协议脚手架 |
 | **实验室环境探测** | [robot/35-Lab-Env-Probe.md](./robot/35-Lab-Env-Probe.md) | P2 缺口可视化（数据集/runner/ROS/live） |
 | **trip_chain 迁移备忘** | [robot/36-TripChain-Migration-Notes.md](./robot/36-TripChain-Migration-Notes.md) | P3 DROP 前步骤（未执行） |
+| **本地 Live Smoke** | [robot/37-Local-Live-Smoke.md](./robot/37-Local-Live-Smoke.md) | 无 runner 的 live E2E 软证据（RM-Q12） |
 | **开源融合** | [robot/18-OpenSource-Memory-Fusion.md](./robot/18-OpenSource-Memory-Fusion.md) | Mem0/Graphiti/Letta/场景图/KnowRob 等所长映射 |
 | **机器人自动化测试** | [../benchmarks/robot/README.md](../benchmarks/robot/README.md) | automock 短入口；细节见 25 号文档 |
 | **迭代闭环** | [robot/19-Iterative-Dev-Loop.md](./robot/19-Iterative-Dev-Loop.md) | Plan→实现→测试→报告 Round 节奏 |

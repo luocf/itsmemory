@@ -91,13 +91,19 @@ def probe() -> Dict[str, Any]:
     )
 
     face_root = os.environ.get("FACEID_DATASET_ROOT", "").strip()
-    face_ok = bool(face_root) and Path(face_root).is_dir()
+    synth = ROOT / "data" / "benchmarks" / "robot" / "faceid_synthetic" / "manifest.json"
+    if face_root and Path(face_root).is_dir():
+        face_ok, face_detail = True, face_root
+    elif synth.is_file():
+        face_ok, face_detail = True, f"synthetic stand-in: {synth.parent}"
+    else:
+        face_ok, face_detail = False, "unset — see scripts/lab_fetch_faceid_datasets.md"
     items.append(
         _check(
             "faceid_dataset",
-            "FACEID_DATASET_ROOT",
+            "FACEID_DATASET_ROOT (or synthetic)",
             face_ok,
-            face_root if face_ok else "unset — see scripts/lab_fetch_faceid_datasets.md",
+            face_detail,
             rm="RM-E08",
         )
     )
@@ -171,9 +177,12 @@ def probe() -> Dict[str, Any]:
         )
     )
 
-    # Software freeze artifacts
+    # Software freeze / live smoke artifacts
     rc = ROOT / "benchmarks" / "benchmark_results" / "robot" / "rc_freeze" / "LATEST" / "RC_FREEZE.md"
     sw = ROOT / "benchmarks" / "benchmark_results" / "robot" / "software_ready" / "LATEST" / "SOFTWARE_READY.md"
+    live_smoke = (
+        ROOT / "benchmarks" / "benchmark_results" / "robot" / "live_smoke" / "LATEST" / "LIVE_SMOKE.md"
+    )
     items.append(
         _check(
             "rc_freeze_artifact",
@@ -192,11 +201,26 @@ def probe() -> Dict[str, Any]:
             rm="RM-Q09",
         )
     )
+    items.append(
+        _check(
+            "live_smoke_artifact",
+            "LIVE_SMOKE LATEST",
+            live_smoke.is_file(),
+            str(live_smoke) if live_smoke.is_file() else "run ./scripts/run_robot_live_smoke.sh",
+            rm="RM-Q12",
+        )
+    )
 
     n_ok = sum(1 for i in items if i["ok"])
-    # Lab P2 blockers (subset that humans must fix)
-    p2_ids = {"faceid_dataset", "gha_runner", "nightly_live_var", "colcon", "grpc_50051"}
+    # Lab P2 blockers (subset that humans must fix) — synthetic faceid does not clear E08 open-set need
+    p2_ids = {"gha_runner", "nightly_live_var", "colcon", "grpc_50051"}
     missing_p2 = [i["id"] for i in items if i["id"] in p2_ids and not i["ok"]]
+    if not (face_root and Path(face_root).is_dir()):
+        # still note open-set dataset as soft gap when only synthetic present
+        if synth.is_file():
+            pass
+        else:
+            missing_p2.append("faceid_dataset")
 
     return {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),

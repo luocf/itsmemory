@@ -404,6 +404,10 @@
             <strong>Lab Env Probe</strong>
             <span>本机 P2 缺口：数据集 / runner / ROS / live</span>
           </button>
+          <button class="action" data-mode="live-smoke" onclick="startRun(this.dataset.mode)">
+            <strong>Live Smoke</strong>
+            <span>本机 :50051 live E2E → LIVE_SMOKE（无需 runner）</span>
+          </button>
         </div>
       </div>
       <div class="panel">
@@ -625,13 +629,18 @@
       if (ops.rc_freeze_latest) {
         pills.push(`<div class="pill">RC Freeze · ${esc((ops.rc_freeze_latest.path || "").split("/").slice(-3).join("/"))}</div>`);
       }
+      if (ops.live_smoke_latest) {
+        pills.push(`<div class="pill">Live Smoke · ${esc((ops.live_smoke_latest.path || "").split("/").slice(-3).join("/"))}</div>`);
+      }
       const rounds = ops.rounds || [];
       if (rounds.length) {
         pills.push(`<div class="pill">轮次 ${esc(rounds.map((r) => r.id).join(", "))}</div>`);
       }
       strip.innerHTML = pills.join("");
       let md = "";
-      if (ops.rc_freeze_latest && ops.rc_freeze_latest.ready_md) {
+      if (ops.live_smoke_latest && ops.live_smoke_latest.ready_md) {
+        md = ops.live_smoke_latest.ready_md;
+      } else if (ops.rc_freeze_latest && ops.rc_freeze_latest.ready_md) {
         md = ops.rc_freeze_latest.ready_md;
       } else if (ops.software_ready_latest && ops.software_ready_latest.ready_md) {
         md = ops.software_ready_latest.ready_md;

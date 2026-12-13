@@ -45,6 +45,7 @@ SOFTWARE_READY_LATEST = OUT_DIR / "software_ready" / "LATEST"
 RC_FREEZE_LATEST = OUT_DIR / "rc_freeze" / "LATEST"
 RM_ACCEPTANCE = OUT_DIR / "RM_ACCEPTANCE.md"
 LAB_ENV_REPORT = OUT_DIR / "LAB_ENV_REPORT.md"
+LIVE_SMOKE_LATEST = OUT_DIR / "live_smoke" / "LATEST"
 LAB_GATE_LATEST = OUT_DIR / "lab_gate" / "LATEST"
 ROUNDS_DIR = OUT_DIR / "rounds"
 
@@ -155,6 +156,8 @@ def _command_for_mode(mode: str) -> List[str]:
         return ["bash", str(ROOT / "scripts/run_robot_rc_freeze.sh")]
     if mode == "lab-env":
         return ["bash", str(ROOT / "scripts/run_robot_lab_env_probe.sh")]
+    if mode == "live-smoke":
+        return ["bash", str(ROOT / "scripts/run_robot_live_smoke.sh")]
     raise ValueError(f"unknown mode: {mode}")
 
 
@@ -209,6 +212,13 @@ def build_ops() -> Dict[str, Any]:
     lab_env_md = ""
     if LAB_ENV_REPORT.is_file():
         lab_env_md = LAB_ENV_REPORT.read_text(encoding="utf-8")
+    live_smoke = None
+    if LIVE_SMOKE_LATEST.is_dir():
+        ls = LIVE_SMOKE_LATEST / "LIVE_SMOKE.md"
+        live_smoke = {
+            "path": str(LIVE_SMOKE_LATEST),
+            "ready_md": ls.read_text(encoding="utf-8") if ls.is_file() else "",
+        }
     rounds: List[Dict[str, Any]] = []
     if ROUNDS_DIR.is_dir():
         for p in sorted(ROUNDS_DIR.glob("round_*"), reverse=True)[:8]:
@@ -230,6 +240,7 @@ def build_ops() -> Dict[str, Any]:
         "rc_freeze_latest": rc_freeze,
         "rm_acceptance_md": rm_acceptance_md,
         "lab_env_md": lab_env_md,
+        "live_smoke_latest": live_smoke,
         "rounds": rounds,
     }
 
@@ -448,6 +459,7 @@ async def start_run(payload: Dict[str, Any]):
         "faceid-pipeline",
         "rc-freeze",
         "lab-env",
+        "live-smoke",
     }
     if mode not in allowed:
         return JSONResponse({"error": f"mode must be one of {sorted(allowed)}"}, status_code=400)
