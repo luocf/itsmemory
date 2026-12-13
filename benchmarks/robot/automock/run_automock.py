@@ -88,7 +88,16 @@ def port_open(host: str, port: int) -> bool:
 
 
 def stage_generate(scale: int) -> Dict[str, Any]:
-    sys.argv = ["generate_robot_datasets.py", "--out", str(DATA_DIR), "--scale", str(scale)]
+    sys.argv = [
+        "generate_robot_datasets.py",
+        "--out",
+        str(DATA_DIR),
+        "--scale",
+        str(scale),
+        "--with-scale-pack",
+        "--large-events",
+        "2800",
+    ]
     generate_main()
     files = list(DATA_DIR.glob("*.json"))
     return {"passed": len(files) > 0, "files": len(files)}
@@ -252,6 +261,18 @@ def stage_contracts() -> Dict[str, Any]:
     checks["mac_selftest_script"] = (
         ROOT / "scripts" / "run_robot_mac_selftest.sh"
     ).is_file()
+    checks["thousand_scale_eval_doc"] = (
+        ROOT / "docs" / "robot" / "54-Thousand-Scale-Eval.md"
+    ).is_file()
+    checks["scale_pack_generator"] = (ROBOT / "generate_robot_scale_pack.py").is_file()
+    scale_names = (
+        "large_scale_home_memory.json",
+        "opensource_locomo_adapt.json",
+        "opensource_alfred_adapt.json",
+    )
+    checks["scale_pack_fixtures_present"] = all(
+        (DATA_DIR / name).is_file() for name in scale_names
+    )
     try:
         ld = json.loads(
             (ROOT / "benchmarks" / "robot" / "datasets" / "lab_defaults.json").read_text(
@@ -800,20 +821,49 @@ def stage_sim_hil(gates: Dict[str, Any]) -> Dict[str, Any]:
 def stage_lint(gates: Dict[str, Any]) -> Dict[str, Any]:
     ok, stats = lint_dir(DATA_DIR)
     off = gates.get("offline", {})
+    scale_ok = True
+    live_skip_ok = True
+    scale_files = [
+        "large_scale_home_memory.json",
+        "opensource_locomo_adapt.json",
+        "opensource_alfred_adapt.json",
+    ]
+    if off.get("require_scale_pack"):
+        scale_ok = all((DATA_DIR / name).is_file() for name in scale_files)
+    if off.get("require_live_skip_on_scale_pack"):
+        for name in scale_files:
+            path = DATA_DIR / name
+            if not path.is_file():
+                live_skip_ok = False
+                break
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                live_skip_ok = False
+                break
+            if not data.get("live_skip"):
+                live_skip_ok = False
+                break
     gate_ok = (
         ok
         and stats["files"] >= int(off.get("min_fixture_suites", 1))
         and stats["total_queries"] >= int(off.get("min_total_queries", 1))
         and stats["total_events"] >= int(off.get("min_total_events", 1))
+        and scale_ok
+        and live_skip_ok
     )
     return {
         "passed": gate_ok,
         "lint_ok": ok,
         "stats": stats,
+        "scale_pack_ok": scale_ok,
+        "live_skip_ok": live_skip_ok,
         "thresholds": {
             "min_fixture_suites": off.get("min_fixture_suites"),
             "min_total_queries": off.get("min_total_queries"),
             "min_total_events": off.get("min_total_events"),
+            "require_scale_pack": off.get("require_scale_pack"),
+            "require_live_skip_on_scale_pack": off.get("require_live_skip_on_scale_pack"),
         },
     }
 
@@ -833,6 +883,9 @@ def stage_live(endpoint: str, disable_fallback: bool, gates: Dict[str, Any]) -> 
     total_events = 0
     for path in sorted(DATA_DIR.glob("*.json")):
         dataset = json.loads(path.read_text(encoding="utf-8"))
+        # Thousand-scale / opensource adapt suites are lint+offline only.
+        if dataset.get("live_skip"):
+            continue
         result = adapter.run_suite(dataset)
         suites[path.name] = result
         for s in result.get("sessions") or []:

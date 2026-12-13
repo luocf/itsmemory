@@ -6,9 +6,12 @@ offline:
   require_rco_valid: true
   require_fixtures: true
   require_dataset_lint: true
-  min_fixture_suites: 13
-  min_total_queries: 39
-  min_total_events: 44
+  # Round43: core 13 + large/locomo/alfred scale pack → thousand-scale floor
+  min_fixture_suites: 16
+  min_total_queries: 2000
+  min_total_events: 3000
+  require_scale_pack: true
+  require_live_skip_on_scale_pack: true
 
 agent_harness:
   min_scenarios: 11

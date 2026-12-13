@@ -924,7 +924,19 @@ def main() -> None:
         type=Path,
         default=Path(__file__).resolve().parents[2] / "data" / "benchmarks" / "robot",
     )
-    parser.add_argument("--scale", type=int, default=1, help="Duplicate sessions N times")
+    parser.add_argument("--scale", type=int, default=1, help="Duplicate core sessions N times")
+    parser.add_argument(
+        "--with-scale-pack",
+        action="store_true",
+        default=True,
+        help="Also write thousand-scale + LoCoMo/ALFRED adapt suites (default on)",
+    )
+    parser.add_argument(
+        "--no-scale-pack",
+        action="store_true",
+        help="Skip thousand-scale pack (core 13 suites only)",
+    )
+    parser.add_argument("--large-events", type=int, default=2800)
     args = parser.parse_args()
 
     args.out.mkdir(parents=True, exist_ok=True)
@@ -935,6 +947,15 @@ def main() -> None:
         n_q = sum(len(s.get("queries") or []) for s in data["sessions"])
         n_e = sum(len(s.get("events") or []) for s in data["sessions"])
         print(f"wrote {path} (events={n_e}, queries={n_q})")
+
+    if args.with_scale_pack and not args.no_scale_pack:
+        from generate_robot_scale_pack import write_scale_pack
+
+        summary = write_scale_pack(args.out, large_events=args.large_events)
+        print(
+            f"scale_pack total_events={summary['total_events']} "
+            f"total_queries={summary['total_queries']}"
+        )
 
 
 if __name__ == "__main__":

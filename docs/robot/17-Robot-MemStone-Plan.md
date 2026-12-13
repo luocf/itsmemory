@@ -117,7 +117,8 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 31. ~~进程内记忆门禁~~ → Round40（`test_robot_memory_capability_service`；文档 51；沙箱友好）  
 32. ~~Live 全量 Agent 加压~~ → Round41（`run_robot_agent_live_all.sh`；文档 52）  
 33. ~~Mac 自测 → Orin 迁移路径~~ → Round42（`run_robot_mac_selftest.sh`；文档 53；`lab_defaults.deployment_path`）  
-34. **下一步：** Mac 上持续调试 + `run_robot_mac_selftest.sh` / live 全量；**Orin 待 Mac 软件绿后**再移植  
-35. **可选 P2：** 人脸集实下载；Orin colcon；厂商 itsme；DROP `trip_chain_id`  
+34. ~~千级评测扩展~~ → Round43（`generate_robot_scale_pack.py`；LoCoMo/ALFRED 改编；gates ≥3000；文档 54）  
+35. **下一步：** Mac 上持续调试 + `run_robot_mac_selftest.sh` / live 全量；**Orin 待 Mac 软件绿后**再移植  
+36. **可选 P2：** 人脸集实下载；Orin colcon；厂商 itsme；DROP `trip_chain_id`；官方 LoCoMo/ALFRED dump 折叠  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

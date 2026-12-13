@@ -61,7 +61,9 @@ python3 benchmarks/robot/automock/run_automock.py --offline-only
 | `automock/sim_hil.py` | **模拟真机联调**：具身注入 + Session + Agent 时间线 |
 | `automock/sim_hil_missions/` | HIL mission 剧本 |
 | `scripts/run_robot_sim_hil.sh` | 一键 Sim HIL（可自动起 `neuromem_server`） |
-| `generate_robot_datasets.py` | 扩展测试集生成 |
+| `generate_robot_datasets.py` | 核心 13 套 + 默认千级包生成 |
+| `generate_robot_scale_pack.py` | 千级家居模板 + LoCoMo/ALFRED 改编（`live_skip`） |
+| `docs/robot/54-Thousand-Scale-Eval.md` | 千级评测入口与门禁说明 |
 | `rco_builder.py` | 构造 RCO `robot-0.1`（及遗留 UCO 兼容导出） |
 | `robot_adapter.py` | 评测适配器 |
 | `../../config/profiles/robot_actions.json` | 动作本体（KnowRob/Voyager 启发） |

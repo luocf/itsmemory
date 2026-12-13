@@ -28,6 +28,7 @@
 | **ROS2 具身桥** | [robot/29-ROS2-NeuroMem-Bridge.md](./robot/29-ROS2-NeuroMem-Bridge.md) | 真机话题 → UpdateEmbodimentState（含 CI mock） |
 | **实验室 Runner** | [robot/30-Lab-Self-Hosted-Runner.md](./robot/30-Lab-Self-Hosted-Runner.md) | Self-hosted nightly LIVE + colcon / itsme 接线；`run_robot_lab_gate.sh` |
 | **开源数据集调研** | [robot/31-Open-Datasets-Survey.md](./robot/31-Open-Datasets-Survey.md) | FaceID/活体/家居记忆开源集；catalog + harness；合成管线 / 评测台 FaceID 页 |
+| **千级记忆评测** | [robot/54-Thousand-Scale-Eval.md](./robot/54-Thousand-Scale-Eval.md) | ≥3000 events；LoCoMo/ALFRED 改编；`live_skip` 千级包 |
 | **软件实验室就绪** | [robot/32-Software-Lab-Ready.md](./robot/32-Software-Lab-Ready.md) | 无 Runner 的 SOFTWARE_READY；`trip_chain_id` 软废弃 |
 | **软件 RC 冻结** | [robot/34-Software-RC-Freeze.md](./robot/34-Software-RC-Freeze.md) | 打标签前 RC_FREEZE；活体协议脚手架 |
 | **实验室环境探测** | [robot/35-Lab-Env-Probe.md](./robot/35-Lab-Env-Probe.md) | P2 缺口可视化（数据集/runner/ROS/live） |

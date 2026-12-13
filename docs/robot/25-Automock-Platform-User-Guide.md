@@ -14,7 +14,7 @@
 | 层级 | 测什么 | 是否需要 `neuromem_server` |
 |------|--------|----------------------------|
 | **A. Offline 契约** | RCO schema、租户键、安全策略、产物是否存在 | 否 |
-| **B. 数据集** | 自动生成 13 套家居记忆 fixture + **严 lint 校验** | 否 |
+| **B. 数据集** | 自动生成 13 套核心 + 3 套千级包（≥3000 events）+ **严 lint 校验** | 否 |
 | **C. Agent 控制面** | 对话 Agent 决定「记不记 / 何时召回」→ RPC 映射 | offline 否；效果断言需 live |
 | **D. Sim HIL** | 模拟真机联调：具身状态 + Session + Agent 时间线 | offline 否；live 要服务 |
 
@@ -67,6 +67,7 @@
 benchmarks/robot/
   README.md                 # 短入口
   generate_robot_datasets.py
+  generate_robot_scale_pack.py  # 千级包 + LoCoMo/ALFRED 改编（见文档 54）
   rco_builder.py            # 构造 RCO robot-0.1
   robot_adapter.py          # live 评测适配器
   tenant_policy.py          # home/robot/role 租户键
