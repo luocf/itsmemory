@@ -426,6 +426,30 @@ def stage_contracts() -> Dict[str, Any]:
         checks["liveness_harness_ok"] = bool(liveness_self_test().get("ok"))
     except Exception:
         checks["liveness_harness_ok"] = False
+    checks["lab_env_probe_module"] = (AUTO / "lab_env_probe.py").is_file()
+    checks["lab_env_probe_script"] = (
+        ROOT / "scripts" / "run_robot_lab_env_probe.sh"
+    ).is_file()
+    checks["lab_env_probe_doc"] = (
+        ROOT / "docs" / "robot" / "35-Lab-Env-Probe.md"
+    ).is_file()
+    checks["trip_chain_migration_doc"] = (
+        ROOT / "docs" / "robot" / "36-TripChain-Migration-Notes.md"
+    ).is_file()
+    try:
+        from lab_env_probe import probe as lab_env_probe_fn  # noqa: WPS433
+
+        lab_rep = lab_env_probe_fn()
+        OUT_DIR.mkdir(parents=True, exist_ok=True)
+        (OUT_DIR / "lab_env_probe.json").write_text(
+            json.dumps(lab_rep, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
+        from lab_env_probe import render_md as lab_env_render  # noqa: WPS433
+
+        (OUT_DIR / "LAB_ENV_REPORT.md").write_text(lab_env_render(lab_rep), encoding="utf-8")
+        checks["lab_env_probe_ok"] = bool(lab_rep.get("ok")) and int(lab_rep.get("n_checks") or 0) >= 8
+    except Exception:
+        checks["lab_env_probe_ok"] = False
     checks["ros_ws_setup_script"] = (
         ROOT / "scripts" / "setup_neuromem_ros_ws.sh"
     ).is_file()

@@ -56,6 +56,8 @@ echo "[lab] OK colcon package layout"
 echo "[lab] faceid synthetic pipeline"
 ./scripts/run_robot_faceid_pipeline.sh
 echo "[lab] open dataset fetch checklist: scripts/lab_fetch_faceid_datasets.md"
+echo "[lab] lab env probe"
+./scripts/run_robot_lab_env_probe.sh || true
 
 cat <<EOF
 

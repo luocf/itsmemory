@@ -400,6 +400,10 @@
             <strong>RC Freeze</strong>
             <span>软件发版冻结 → RC_FREEZE（无真机）</span>
           </button>
+          <button class="action" data-mode="lab-env" onclick="startRun(this.dataset.mode)">
+            <strong>Lab Env Probe</strong>
+            <span>本机 P2 缺口：数据集 / runner / ROS / live</span>
+          </button>
         </div>
       </div>
       <div class="panel">
@@ -631,6 +635,8 @@
         md = ops.rc_freeze_latest.ready_md;
       } else if (ops.software_ready_latest && ops.software_ready_latest.ready_md) {
         md = ops.software_ready_latest.ready_md;
+      } else if (ops.lab_env_md) {
+        md = ops.lab_env_md.split("\n").slice(0, 45).join("\n");
       } else if (ops.rm_acceptance_md) {
         md = ops.rm_acceptance_md.split("\n").slice(0, 40).join("\n");
       } else if (ops.nightly_latest && ops.nightly_latest.summary_md) {

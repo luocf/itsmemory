@@ -64,6 +64,12 @@ export NEUROMEM_ITSME_BACKEND=module:itsme_plugins.example_vendor_sdk:create_bac
 示例：`benchmarks/robot/itsme_plugins/example_vendor_sdk.py`  
 原生 ctypes：`benchmarks/robot/itsme_plugins/native_ctypes.py`  
 
+先看本机缺口：
+
+```bash
+./scripts/run_robot_lab_env_probe.sh
+```
+
 开源评测集（勿提交原图）：见 [31](./31-Open-Datasets-Survey.md)。推荐先备 **DigiFace-1M 子集** 或 **LFW**，再：
 
 ```bash
