@@ -49,6 +49,7 @@ LIVE_SMOKE_LATEST = OUT_DIR / "live_smoke" / "LATEST"
 FACEID_INVENTORY_LATEST = OUT_DIR / "faceid_inventory" / "LATEST"
 PROTOCOL_SAMPLE_LATEST = OUT_DIR / "protocol_sample" / "LATEST"
 EFFECTIVENESS_LATEST = OUT_DIR / "effectiveness" / "LATEST"
+LAB_PATH_DRYRUN_LATEST = OUT_DIR / "lab_path_dryrun" / "LATEST"
 LAB_GATE_LATEST = OUT_DIR / "lab_gate" / "LATEST"
 ROUNDS_DIR = OUT_DIR / "rounds"
 
@@ -167,6 +168,8 @@ def _command_for_mode(mode: str) -> List[str]:
         return ["bash", str(ROOT / "scripts/run_robot_protocol_sample.sh")]
     if mode == "effectiveness":
         return ["bash", str(ROOT / "scripts/run_robot_effectiveness.sh")]
+    if mode == "lab-path-dryrun":
+        return ["bash", str(ROOT / "scripts/run_robot_lab_path_dryrun.sh")]
     raise ValueError(f"unknown mode: {mode}")
 
 
@@ -264,6 +267,18 @@ def build_ops() -> Dict[str, Any]:
             "path": str(OUT_DIR / "EFFECTIVENESS.md"),
             "ready_md": (OUT_DIR / "EFFECTIVENESS.md").read_text(encoding="utf-8"),
         }
+    lab_path = None
+    if LAB_PATH_DRYRUN_LATEST.is_dir():
+        lpm = LAB_PATH_DRYRUN_LATEST / "LAB_PATH_DRYRUN.md"
+        lab_path = {
+            "path": str(LAB_PATH_DRYRUN_LATEST),
+            "ready_md": lpm.read_text(encoding="utf-8") if lpm.is_file() else "",
+        }
+    elif (OUT_DIR / "LAB_PATH_DRYRUN.md").is_file():
+        lab_path = {
+            "path": str(OUT_DIR / "LAB_PATH_DRYRUN.md"),
+            "ready_md": (OUT_DIR / "LAB_PATH_DRYRUN.md").read_text(encoding="utf-8"),
+        }
     rounds: List[Dict[str, Any]] = []
     if ROUNDS_DIR.is_dir():
         for p in sorted(ROUNDS_DIR.glob("round_*"), reverse=True)[:8]:
@@ -289,6 +304,7 @@ def build_ops() -> Dict[str, Any]:
         "faceid_inventory_latest": faceid_inv,
         "protocol_sample_latest": protocol_sample,
         "effectiveness_latest": effectiveness,
+        "lab_path_dryrun_latest": lab_path,
         "rounds": rounds,
     }
 
@@ -511,6 +527,7 @@ async def start_run(payload: Dict[str, Any]):
         "faceid-inventory",
         "protocol-sample",
         "effectiveness",
+        "lab-path-dryrun",
     }
     if mode not in allowed:
         return JSONResponse({"error": f"mode must be one of {sorted(allowed)}"}, status_code=400)

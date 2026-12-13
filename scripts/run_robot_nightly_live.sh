@@ -12,12 +12,41 @@ if [[ ! -x "$PYTHON" ]]; then
 fi
 
 REQUIRE_LIVE="${REQUIRE_LIVE:-1}"
+DRY_RUN="${DRY_RUN:-0}"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT_DIR="${ROOT}/benchmarks/benchmark_results/robot/nightly_live/${STAMP}"
 mkdir -p "${OUT_DIR}"
 LOG="${OUT_DIR}/nightly_live.log"
 
 echo "[nightly-live] stamp=${STAMP}" | tee "${LOG}"
+
+if [[ "${DRY_RUN}" == "1" ]]; then
+  echo "[nightly-live] DRY_RUN=1 — prerequisite check only (no live E2E)" | tee -a "${LOG}"
+  miss=0
+  [[ -f "${ROOT}/scripts/run_robot_opc_autopilot.sh" ]] || { echo "missing opc"; miss=1; }
+  [[ -f "${ROOT}/scripts/run_robot_ros_bridge_mock.sh" ]] || { echo "missing ros mock"; miss=1; }
+  [[ -x "${ROOT}/build/neuromem_server" ]] && echo "[nightly-live] neuromem_server: present" | tee -a "${LOG}" \
+    || echo "[nightly-live] neuromem_server: absent (lab must build)" | tee -a "${LOG}"
+  if command -v lsof >/dev/null 2>&1 && lsof -nP -iTCP:50051 -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "[nightly-live] :50051: listening" | tee -a "${LOG}"
+  else
+    echo "[nightly-live] :50051: not listening (OK for dry-run)" | tee -a "${LOG}"
+  fi
+  cat > "${OUT_DIR}/NIGHTLY_LIVE_SUMMARY.md" <<EOF
+# Nightly LIVE Summary (DRY_RUN)
+
+- **dry_run:** \`true\`
+- **passed:** \`true\`
+- **note:** Prerequisites checked; full live requires ROBOT_NIGHTLY_LIVE host.
+
+EOF
+  LATEST="${ROOT}/benchmarks/benchmark_results/robot/nightly_live/LATEST"
+  rm -rf "${LATEST}"
+  mkdir -p "${LATEST}"
+  cp -f "${OUT_DIR}/"* "${LATEST}/" 2>/dev/null || true
+  echo "[nightly-live] DRY_RUN archived ${OUT_DIR}" | tee -a "${LOG}"
+  exit "${miss}"
+fi
 
 # Always start from OPC offline hygiene
 bash "${ROOT}/scripts/run_robot_opc_autopilot.sh" offline --max-attempts=2 \

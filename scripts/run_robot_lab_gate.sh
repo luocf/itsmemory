@@ -83,6 +83,10 @@ ok "faceid open datasets probe"
 ./scripts/run_robot_faceid_pipeline.sh 2>&1 | tee -a "${LOG}"
 ok "faceid synthetic pipeline"
 
+# 4e) lab path dry-run (layout fixtures → inventory/protocol; no real downloads)
+./scripts/run_robot_lab_path_dryrun.sh 2>&1 | tee -a "${LOG}"
+ok "lab path dry-run"
+
 # 5) Package layout / docs
 [[ -f integrations/ros2/neuromem_robot_bridge/setup.py ]] || fail "ros setup.py"
 [[ -f integrations/ros2/neuromem_robot_bridge/resource/neuromem_robot_bridge ]] || fail "ament resource"
@@ -126,6 +130,8 @@ required = [
     "open_datasets_catalog_ok",
     "faceid_dataset_harness_ok",
     "faceid_pipeline_ok",
+    "lab_path_dryrun_ok",
+    "lab_path_external_open_set",
     "ros2_bridge_mock_ok",
     "ros2_bridge_setup_py",
     "lab_prepare_script",
@@ -148,6 +154,7 @@ lines = [
     "- itsme vendor plugin OK",
     "- itsme native ctypes ABI / strip OK",
     "- open FaceID datasets catalog + harness OK",
+    "- lab path dry-run (layout fixtures) OK",
     "",
     "## Human / lab still required",
     "1. Register GitHub self-hosted runner (labels: self-hosted, neuromem)",

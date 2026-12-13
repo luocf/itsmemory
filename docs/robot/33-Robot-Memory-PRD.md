@@ -209,10 +209,10 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 
 | 项 | 优先级 | 依赖 |
 |----|--------|------|
-| Self-hosted runner + nightly live 常绿 | P2 | 实验室账号 |
-| DigiFace/LFW/OULU **实下载**后库存命中 | P2 | 许可下载（探测脚本 ✅ Round28） |
-| 厂商 itsme SDK 替换 example | P2 | 厂商交付 |
-| colcon 真机包 | P2 | ROS2 主机 |
+| Self-hosted runner + nightly live 常绿 | P2 | 实验室账号（DRY_RUN ✅ Round32） |
+| DigiFace/LFW/OULU **实下载**替换夹具 | P2 | 许可下载（布局夹具自动化 ✅ Round32） |
+| 厂商 itsme SDK 替换 example | P2 | 厂商交付（example 已进 dry-run） |
+| colcon 真机包 | P2 | ROS2 主机（ament 布局已检） |
 | 存储层 DROP `trip_chain_id` | P3 | 双写审计 ✅ Round30；DROP 见 [36](./36-TripChain-Migration-Notes.md)（未执行） |
 | 公平性 / 活体协议 **外置实抽** | P3 | 数据集下载（抽样脚本 ✅ Round29 `protocol_sample`） |
 
@@ -231,5 +231,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-13 | Round29：活体分层 + RFW 公平性抽样 → PROTOCOL_SAMPLE；nightly 归档 |
 | 2026-12-13 | Round30：trip_chain 双写审计；spoof 不绑定 Agent 11；software_ready/证据包扩容 |
 | 2026-12-13 | Round31：记忆有效性分层证明 → EFFECTIVENESS；文档 41 |
+| 2026-12-13 | Round32：实验室路径 Dry-Run（布局夹具 + nightly_live DRY_RUN）可自动化 |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

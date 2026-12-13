@@ -118,6 +118,11 @@ required = [
     "effectiveness_module",
     "effectiveness_script",
     "effectiveness_doc",
+    "lab_path_dryrun_module",
+    "lab_path_dryrun_script",
+    "lab_path_dryrun_doc",
+    "layout_fixtures_generator",
+    "lab_path_dryrun_ok",
     "ros2_bridge_mock_ok",
     "ros2_bridge_setup_py",
     "nightly_live_script",
@@ -190,6 +195,8 @@ cp -f benchmarks/benchmark_results/robot/TRIP_CHAIN_AUDIT.md \
   "${EVID_DIR}/TRIP_CHAIN_AUDIT.md" 2>/dev/null || true
 cp -f benchmarks/benchmark_results/robot/EFFECTIVENESS.md \
   "${EVID_DIR}/EFFECTIVENESS.md" 2>/dev/null || true
+cp -f benchmarks/benchmark_results/robot/LAB_PATH_DRYRUN.md \
+  "${EVID_DIR}/LAB_PATH_DRYRUN.md" 2>/dev/null || true
 
 GIT_SHA="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
 GIT_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
@@ -244,6 +251,7 @@ manifest = {
         "PROTOCOL_SAMPLE.md": sha256(evid / "PROTOCOL_SAMPLE.md"),
         "TRIP_CHAIN_AUDIT.md": sha256(evid / "TRIP_CHAIN_AUDIT.md"),
         "EFFECTIVENESS.md": sha256(evid / "EFFECTIVENESS.md"),
+        "LAB_PATH_DRYRUN.md": sha256(evid / "LAB_PATH_DRYRUN.md"),
         "release_gate.log": sha256(evid / "release_gate.log"),
     },
     "acceptance_refs": {

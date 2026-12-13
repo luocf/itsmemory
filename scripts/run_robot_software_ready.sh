@@ -64,6 +64,8 @@ required = [
     "effectiveness_module",
     "effectiveness_script",
     "effectiveness_doc",
+    "lab_path_dryrun_ok",
+    "lab_path_external_open_set",
     "open_datasets_catalog_ok",
     "robot_memory_prd_doc",
     "prd_story_coverage_ok",

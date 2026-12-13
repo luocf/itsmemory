@@ -489,6 +489,29 @@ def stage_contracts() -> Dict[str, Any]:
     checks["effectiveness_doc"] = (
         ROOT / "docs" / "robot" / "41-Memory-Effectiveness.md"
     ).is_file()
+    checks["lab_path_dryrun_module"] = (AUTO / "lab_path_dryrun.py").is_file()
+    checks["lab_path_dryrun_script"] = (
+        ROOT / "scripts" / "run_robot_lab_path_dryrun.sh"
+    ).is_file()
+    checks["lab_path_dryrun_doc"] = (
+        ROOT / "docs" / "robot" / "42-Lab-Path-DryRun.md"
+    ).is_file()
+    checks["layout_fixtures_generator"] = (
+        ROBOT / "generate_faceid_layout_fixtures.py"
+    ).is_file()
+    try:
+        from lab_path_dryrun import run_dryrun as lab_path_dryrun_fn  # noqa: WPS433
+        from lab_path_dryrun import write_artifacts as lab_path_write  # noqa: WPS433
+
+        lp = lab_path_dryrun_fn(skip_subprocess=True)
+        lab_path_write(lp)
+        checks["lab_path_dryrun_ok"] = bool(lp.get("ok"))
+        checks["lab_path_external_open_set"] = any(
+            i.get("id") == "external_open_set" and i.get("ok") for i in (lp.get("items") or [])
+        )
+    except Exception:
+        checks["lab_path_dryrun_ok"] = False
+        checks["lab_path_external_open_set"] = False
     # effectiveness_ok is filled after full stages in main(); presence checks here
     checks["live_smoke_script"] = (
         ROOT / "scripts" / "run_robot_live_smoke.sh"

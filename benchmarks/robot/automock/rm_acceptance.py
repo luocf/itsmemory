@@ -47,7 +47,12 @@ RM_CHECK_HINTS: Dict[str, List[str]] = {
     "RM-E04": ["itsme_native_abi_ok", "itsme_native_backend_ok"],
     "RM-E05": ["open_datasets_catalog_ok", "faceid_dataset_harness_ok"],
     "RM-E06": ["faceid_pipeline_ok"],
-    "RM-E08": ["faceid_inventory_ok", "faceid_inventory_script"],
+    "RM-E08": [
+        "faceid_inventory_ok",
+        "faceid_inventory_script",
+        "lab_path_dryrun_ok",
+        "lab_path_external_open_set",
+    ],
     "RM-Q01": ["rco_valid"],
     "RM-Q02": ["release_gate_script"],
     "RM-Q03": ["release_gate_script"],

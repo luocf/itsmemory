@@ -76,6 +76,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 | **Round29** | 活体/公平性协议抽样（P3） | ✅ `protocol_sample`；文档 39；nightly 归档 PROTOCOL_SAMPLE |
 | **Round30** | trip_chain 双写审计 + spoof 不绑定 | ✅ `trip_chain_audit`；Agent 11；文档 40；software_ready 扩容 |
 | **Round31** | 记忆有效性一页证明 | ✅ `effectiveness`；文档 41；Eval Effectiveness；L1–L4 分层 |
+| **Round32** | 实验室路径 Dry-Run 自动化 | ✅ layout fixtures；`lab_path_dryrun`；nightly_live DRY_RUN；文档 42 |
 
 ---
 
