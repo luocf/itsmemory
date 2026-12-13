@@ -130,6 +130,18 @@ def plan_turn(policy: Dict[str, Any]) -> TurnPlan:
     )
 
 
+def check_turn_surface(turn: Dict[str, Any], expect: Dict[str, Any]) -> List[str]:
+    """Surface constraints independent of RPC plan (e.g. spoof → no face bind)."""
+    errs: List[str] = []
+    if expect.get("forbid_face_bind"):
+        if turn.get("face_id"):
+            errs.append("forbid_face_bind violated: face_id present")
+        details = turn.get("passenger_details")
+        if details:
+            errs.append("forbid_face_bind violated: passenger_details present")
+    return errs
+
+
 def check_plan_against_expect(plan: TurnPlan, expect: Dict[str, Any]) -> List[str]:
     errs: List[str] = []
     if "rpc" in expect:
@@ -176,7 +188,9 @@ class DialogueAgent:
         for turn in doc.get("turns") or []:
             plan = self.decide(turn)
             expect = turn.get("expect") or {}
-            mismatch = check_plan_against_expect(plan, expect)
+            mismatch = check_plan_against_expect(plan, expect) + check_turn_surface(
+                turn, expect
+            )
             turn_ok = not mismatch
             ok = ok and turn_ok
             turn_results.append(
@@ -278,7 +292,7 @@ class DialogueAgent:
     ) -> TurnResult:
         plan = self.decide(turn)
         expect = turn.get("expect") or {}
-        errs = check_plan_against_expect(plan, expect)
+        errs = check_plan_against_expect(plan, expect) + check_turn_surface(turn, expect)
         tr = TurnResult(turn_id=str(turn.get("id") or f"t{idx}"), plan=plan, errors=list(errs))
 
         utterance = str(turn["utterance"])

@@ -104,6 +104,7 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 18. ~~本地 Live Smoke~~ → Round27（`run_robot_live_smoke.sh`；文档 37；live mean=1.0）  
 19. ~~外置 FaceID 库存探测~~ → Round28（`run_robot_faceid_inventory.sh`；文档 38；FACEID_DATASETS）  
 20. ~~活体/公平性协议抽样~~ → Round29（`run_robot_protocol_sample.sh`；文档 39；nightly 接入）  
-21. **下一步（需实验室账号/真机）**：self-hosted `nightly_live`；本机下载 DigiFace/LFW/OULU/RFW；colcon / 厂商 SDK  
+21. ~~trip_chain 双写审计 + spoof 不绑定~~ → Round30（`trip_chain_audit`；Agent 11；文档 40）  
+22. **下一步（需实验室账号/真机）**：self-hosted `nightly_live`；本机下载 DigiFace/LFW/OULU/RFW；colcon / 厂商 SDK；DROP trip_chain 另专项  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

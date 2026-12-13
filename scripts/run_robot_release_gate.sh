@@ -110,6 +110,11 @@ required = [
     "protocol_sample_script",
     "protocol_sample_doc",
     "protocol_sample_ok",
+    "spoof_no_bind_scenario",
+    "trip_chain_audit_module",
+    "trip_chain_audit_doc",
+    "trip_chain_dual_write_audit_ok",
+    "trip_chain_column_not_dropped",
     "ros2_bridge_mock_ok",
     "ros2_bridge_setup_py",
     "nightly_live_script",
@@ -174,6 +179,12 @@ else
   "$PYTHON" benchmarks/robot/automock/rm_acceptance.py --write >/dev/null || true
   cp -f benchmarks/benchmark_results/robot/RM_ACCEPTANCE.md "${EVID_DIR}/RM_ACCEPTANCE.md" 2>/dev/null || true
 fi
+cp -f benchmarks/benchmark_results/robot/FACEID_DATASETS.md \
+  "${EVID_DIR}/FACEID_DATASETS.md" 2>/dev/null || true
+cp -f benchmarks/benchmark_results/robot/PROTOCOL_SAMPLE.md \
+  "${EVID_DIR}/PROTOCOL_SAMPLE.md" 2>/dev/null || true
+cp -f benchmarks/benchmark_results/robot/TRIP_CHAIN_AUDIT.md \
+  "${EVID_DIR}/TRIP_CHAIN_AUDIT.md" 2>/dev/null || true
 
 GIT_SHA="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
 GIT_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
@@ -224,6 +235,9 @@ manifest = {
         "ACCEPTANCE.md": sha256(evid / "ACCEPTANCE.md"),
         "PRD.md": sha256(evid / "PRD.md"),
         "RM_ACCEPTANCE.md": sha256(evid / "RM_ACCEPTANCE.md"),
+        "FACEID_DATASETS.md": sha256(evid / "FACEID_DATASETS.md"),
+        "PROTOCOL_SAMPLE.md": sha256(evid / "PROTOCOL_SAMPLE.md"),
+        "TRIP_CHAIN_AUDIT.md": sha256(evid / "TRIP_CHAIN_AUDIT.md"),
         "release_gate.log": sha256(evid / "release_gate.log"),
     },
     "acceptance_refs": {

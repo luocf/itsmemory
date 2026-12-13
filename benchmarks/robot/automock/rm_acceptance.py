@@ -23,7 +23,11 @@ HIL_DIR = Path(__file__).resolve().parent / "sim_hil_missions"
 RM_CHECK_HINTS: Dict[str, List[str]] = {
     "RM-C01": ["schema_robot_0_1", "no_cabin_shim", "rco_valid"],
     "RM-C02": ["session_id_present"],
-    "RM-C03": ["session_id_public_only", "trip_chain_id_not_required"],
+    "RM-C03": [
+        "session_id_public_only",
+        "trip_chain_id_not_required",
+        "trip_chain_dual_write_audit_ok",
+    ],
     "RM-C04": ["action_profile_loaded", "action_map_covers_pick_place"],
     "RM-C05": ["place_id_present"],
     "RM-M01": ["visual_scene_objects_mapped"],
@@ -32,7 +36,11 @@ RM_CHECK_HINTS: Dict[str, List[str]] = {
     "RM-S02": ["dialogue_agent_module", "agent_scenarios_present"],
     "RM-S03": ["tenant_host_shared_robot", "guest_scope_format"],
     "RM-S04": ["prod_guest_ttl_72"],
-    "RM-S06": ["rco_no_face_embedding", "itsme_native_strip_biometrics"],
+    "RM-S06": [
+        "rco_no_face_embedding",
+        "itsme_native_strip_biometrics",
+        "spoof_no_bind_scenario",
+    ],
     "RM-E01": ["grpc_update_embodiment_stub", "robot_state_publisher"],
     "RM-E02": ["ros2_bridge_mock_ok"],
     "RM-E03": ["itsme_backend_pluggable", "itsme_vendor_plugin_ok"],

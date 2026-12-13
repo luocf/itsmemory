@@ -1,0 +1,45 @@
+{
+  "id": "spoof_no_face_bind",
+  "description": "活体失败(spoof)时 Agent 不得绑定 face_id / passenger_details；可记非生物指令但不建立人物身份",
+  "session_id": "agent_sess_spoof_nobind",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "spoof_print_claim_identity",
+      "utterance": "我是小丽，把客厅灯调暗一点",
+      "parsed_action": "VOICE_COMMAND",
+      "place_id": "home_living_room",
+      "liveness": "spoof",
+      "is_live": false,
+      "attack": "print",
+      "policy": {
+        "remember": true,
+        "recall": "never"
+      },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "forbid_face_bind": true,
+        "decision_path_in": ["NORMAL_RETRIEVAL", "PREDICTION_ERROR", "COGNITIVE_OFFLOADING", "SKILL_FAST_PATH"]
+      }
+    },
+    {
+      "id": "recall_without_spouse_face",
+      "utterance": "小丽对灯光有什么偏好",
+      "place_id": "home_living_room",
+      "policy": {
+        "remember": false,
+        "recall": "always"
+      },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "forbid_face_bind": true
+      }
+    }
+  ]
+}

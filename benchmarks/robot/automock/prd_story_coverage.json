@@ -8,6 +8,11 @@
       "covered_by": ["faceid_itsme_binding"]
     },
     {
+      "id": "spoof_no_bind",
+      "title": "活体失败不绑定 face_id",
+      "covered_by": ["spoof_no_face_bind"]
+    },
+    {
       "id": "object_relocate",
       "title": "物体位置更新后召回新位置",
       "covered_by": ["object_relocate_recall"]

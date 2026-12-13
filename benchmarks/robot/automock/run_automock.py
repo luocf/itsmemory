@@ -207,7 +207,11 @@ def stage_contracts() -> Dict[str, Any]:
     ).is_file()
     checks["dialogue_agent_module"] = (AUTO / "dialogue_agent.py").is_file()
     agent_scenarios = list((AUTO / "agent_scenarios").glob("*.json"))
-    checks["agent_scenarios_present"] = len(agent_scenarios) >= 9
+    checks["agent_scenarios_present"] = len(agent_scenarios) >= 11
+    spoof_scenarios = [
+        p for p in agent_scenarios if "spoof" in p.name.lower() or "no_face_bind" in p.name.lower()
+    ]
+    checks["spoof_no_bind_scenario"] = len(spoof_scenarios) >= 1
     checks["robot_memory_prd_doc"] = (
         ROOT / "docs" / "robot" / "33-Robot-Memory-PRD.md"
     ).is_file()
@@ -463,6 +467,21 @@ def stage_contracts() -> Dict[str, Any]:
     checks["trip_chain_migration_doc"] = (
         ROOT / "docs" / "robot" / "36-TripChain-Migration-Notes.md"
     ).is_file()
+    checks["trip_chain_audit_module"] = (AUTO / "trip_chain_audit.py").is_file()
+    checks["trip_chain_audit_doc"] = (
+        ROOT / "docs" / "robot" / "40-TripChain-DualWrite-Audit.md"
+    ).is_file()
+    try:
+        from trip_chain_audit import audit as trip_chain_audit_fn  # noqa: WPS433
+        from trip_chain_audit import write_artifacts as trip_chain_write  # noqa: WPS433
+
+        tc_rep = trip_chain_audit_fn()
+        trip_chain_write(tc_rep)
+        checks["trip_chain_dual_write_audit_ok"] = bool(tc_rep.get("ok"))
+        checks["trip_chain_column_not_dropped"] = not bool(tc_rep.get("drop_executed"))
+    except Exception:
+        checks["trip_chain_dual_write_audit_ok"] = False
+        checks["trip_chain_column_not_dropped"] = False
     checks["live_smoke_script"] = (
         ROOT / "scripts" / "run_robot_live_smoke.sh"
     ).is_file()

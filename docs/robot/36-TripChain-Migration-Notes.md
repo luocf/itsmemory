@@ -17,7 +17,7 @@
 
 ## 建议迁移步骤（未来专项）
 
-1. **审计：** 全仓库写路径是否仍只写 `trip_chain_id`（应双写）。  
+1. **审计：** 全仓库写路径是否仍只写 `trip_chain_id`（应双写）。 → ✅ Round30 [`trip_chain_audit`](./40-TripChain-DualWrite-Audit.md) / `TRIP_CHAIN_AUDIT.md`  
 2. **只读切换：** 查询优先 `COALESCE(session_id, trip_chain_id)`（多处已有）。  
 3. **停写旧列：** 新写入仅 `session_id`，旧列用 trigger 镜像一版（可回滚）。  
 4. **观察窗口：** ≥1 个发版周期无回滚需求。  
