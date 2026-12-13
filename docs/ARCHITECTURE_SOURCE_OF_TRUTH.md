@@ -33,6 +33,7 @@
 | **实验室环境探测** | [robot/35-Lab-Env-Probe.md](./robot/35-Lab-Env-Probe.md) | P2 缺口可视化（数据集/runner/ROS/live） |
 | **trip_chain 迁移备忘** | [robot/36-TripChain-Migration-Notes.md](./robot/36-TripChain-Migration-Notes.md) | P3 DROP 前步骤（未执行） |
 | **trip_chain 双写审计** | [robot/40-TripChain-DualWrite-Audit.md](./robot/40-TripChain-DualWrite-Audit.md) | 迁移步骤 1：静态双写门禁（无 DROP） |
+| **记忆有效性证明** | [robot/41-Memory-Effectiveness.md](./robot/41-Memory-Effectiveness.md) | L1–L5 分层证据；EFFECTIVENESS 一页 |
 | **本地 Live Smoke** | [robot/37-Local-Live-Smoke.md](./robot/37-Local-Live-Smoke.md) | 无 runner 的 live E2E 软证据（RM-Q12） |
 | **FaceID 数据集库存** | [robot/38-FaceID-Dataset-Inventory.md](./robot/38-FaceID-Dataset-Inventory.md) | 外置 DigiFace/LFW/OULU 探测报表（RM-E08） |
 | **活体/公平性抽样** | [robot/39-Protocol-Sample.md](./robot/39-Protocol-Sample.md) | 分层 live/spoof + RFW-style cohort spot-check |

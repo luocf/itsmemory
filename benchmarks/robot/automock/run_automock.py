@@ -482,6 +482,14 @@ def stage_contracts() -> Dict[str, Any]:
     except Exception:
         checks["trip_chain_dual_write_audit_ok"] = False
         checks["trip_chain_column_not_dropped"] = False
+    checks["effectiveness_module"] = (AUTO / "effectiveness.py").is_file()
+    checks["effectiveness_script"] = (
+        ROOT / "scripts" / "run_robot_effectiveness.sh"
+    ).is_file()
+    checks["effectiveness_doc"] = (
+        ROOT / "docs" / "robot" / "41-Memory-Effectiveness.md"
+    ).is_file()
+    # effectiveness_ok is filled after full stages in main(); presence checks here
     checks["live_smoke_script"] = (
         ROOT / "scripts" / "run_robot_live_smoke.sh"
     ).is_file()
@@ -818,6 +826,28 @@ def main() -> int:
     junit_path = args.output_dir / "junit.xml"
     json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     write_junit(junit_path, "robot-automock", cases)
+
+    # Scorecard after report is on disk (reads automock_report.json + optional LIVE_SMOKE)
+    try:
+        from effectiveness import build as effectiveness_build  # noqa: WPS433
+        from effectiveness import write_artifacts as effectiveness_write  # noqa: WPS433
+
+        eff = effectiveness_build(report)
+        effectiveness_write(eff)
+        report["effectiveness"] = {
+            "verdict": eff.get("verdict"),
+            "ok": eff.get("ok"),
+            "software_effective": eff.get("software_effective"),
+            "live_soft_evidence": eff.get("live_soft_evidence"),
+        }
+        json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        # Keep contract presence checks; runtime ok recorded for software_ready
+        contracts_checks = (report.get("stages") or {}).get("contracts", {}).get("checks") or {}
+        contracts_checks["effectiveness_ok"] = bool(eff.get("ok"))
+        contracts_checks["effectiveness_software"] = bool(eff.get("software_effective"))
+    except Exception as exc:  # noqa: BLE001
+        report["effectiveness"] = {"ok": False, "error": str(exc)}
+        json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(json.dumps(report, ensure_ascii=False, indent=2))
     print(f"\nWrote {json_path}")

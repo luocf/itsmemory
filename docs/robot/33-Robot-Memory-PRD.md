@@ -183,6 +183,7 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 |------|----------|---------|
 | 提交不回退 | `./scripts/run_robot_precommit_gate.sh` | Q01–Q02 |
 | 软件实验室就绪 | `./scripts/run_robot_software_ready.sh` | Q09 + C/M/S/E 之 P0 |
+| **记忆有效（软件）** | `./scripts/run_robot_effectiveness.sh` → `EFFECTIVENESS.md` | 见 [41](./41-Memory-Effectiveness.md) L1–L3 |
 | 发版证据 | `./scripts/run_robot_release_gate.sh` | Q03–Q04 |
 | 实验室软件总检 | `./scripts/run_robot_lab_gate.sh` | Q10 |
 | 真机 live | self-hosted + `run_robot_nightly_live.sh` | Q11–Q12 |
@@ -229,5 +230,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-13 | Round28：FaceID 多数据集库存 → FACEID_DATASETS；活体协议合成 stand-in |
 | 2026-12-13 | Round29：活体分层 + RFW 公平性抽样 → PROTOCOL_SAMPLE；nightly 归档 |
 | 2026-12-13 | Round30：trip_chain 双写审计；spoof 不绑定 Agent 11；software_ready/证据包扩容 |
+| 2026-12-13 | Round31：记忆有效性分层证明 → EFFECTIVENESS；文档 41 |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

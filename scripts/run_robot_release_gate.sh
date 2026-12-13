@@ -115,6 +115,9 @@ required = [
     "trip_chain_audit_doc",
     "trip_chain_dual_write_audit_ok",
     "trip_chain_column_not_dropped",
+    "effectiveness_module",
+    "effectiveness_script",
+    "effectiveness_doc",
     "ros2_bridge_mock_ok",
     "ros2_bridge_setup_py",
     "nightly_live_script",
@@ -185,6 +188,8 @@ cp -f benchmarks/benchmark_results/robot/PROTOCOL_SAMPLE.md \
   "${EVID_DIR}/PROTOCOL_SAMPLE.md" 2>/dev/null || true
 cp -f benchmarks/benchmark_results/robot/TRIP_CHAIN_AUDIT.md \
   "${EVID_DIR}/TRIP_CHAIN_AUDIT.md" 2>/dev/null || true
+cp -f benchmarks/benchmark_results/robot/EFFECTIVENESS.md \
+  "${EVID_DIR}/EFFECTIVENESS.md" 2>/dev/null || true
 
 GIT_SHA="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
 GIT_BRANCH="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
@@ -238,6 +243,7 @@ manifest = {
         "FACEID_DATASETS.md": sha256(evid / "FACEID_DATASETS.md"),
         "PROTOCOL_SAMPLE.md": sha256(evid / "PROTOCOL_SAMPLE.md"),
         "TRIP_CHAIN_AUDIT.md": sha256(evid / "TRIP_CHAIN_AUDIT.md"),
+        "EFFECTIVENESS.md": sha256(evid / "EFFECTIVENESS.md"),
         "release_gate.log": sha256(evid / "release_gate.log"),
     },
     "acceptance_refs": {

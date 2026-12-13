@@ -48,6 +48,9 @@ cat benchmarks/benchmark_results/robot/evidence/LATEST/EVIDENCE_MANIFEST.json
 | `ACCEPTANCE.md` | 本轮需求×证据对照表快照（历史 REQ/PRD） |
 | `PRD.md` | 机器人记忆 PRD（RM-\* SoT）快照 |
 | `RM_ACCEPTANCE.md` | RM × 契约门禁 + 用户故事覆盖矩阵 |
+| `EFFECTIVENESS.md` | 记忆有效性 L1–L4 一页证明（见 [41](./41-Memory-Effectiveness.md)） |
+
+**有效性最短路径：** `./scripts/run_robot_effectiveness.sh`
 
 ---
 

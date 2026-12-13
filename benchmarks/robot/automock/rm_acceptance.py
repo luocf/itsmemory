@@ -56,7 +56,7 @@ RM_CHECK_HINTS: Dict[str, List[str]] = {
     "RM-Q06": ["eval_platform_html", "eval_platform_faceid_cases"],
     "RM-Q07": ["sim_hil_module", "sim_hil_missions_present"],
     "RM-Q08": ["nightly_live_script", "protocol_sample_ok"],
-    "RM-Q09": ["software_ready_script", "software_ready_doc"],
+    "RM-Q09": ["software_ready_script", "software_ready_doc", "effectiveness_doc"],
     "RM-Q10": ["lab_gate_script"],
     "RM-Q12": ["live_smoke_script", "live_smoke_doc"],
 }

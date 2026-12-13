@@ -48,6 +48,7 @@ LAB_ENV_REPORT = OUT_DIR / "LAB_ENV_REPORT.md"
 LIVE_SMOKE_LATEST = OUT_DIR / "live_smoke" / "LATEST"
 FACEID_INVENTORY_LATEST = OUT_DIR / "faceid_inventory" / "LATEST"
 PROTOCOL_SAMPLE_LATEST = OUT_DIR / "protocol_sample" / "LATEST"
+EFFECTIVENESS_LATEST = OUT_DIR / "effectiveness" / "LATEST"
 LAB_GATE_LATEST = OUT_DIR / "lab_gate" / "LATEST"
 ROUNDS_DIR = OUT_DIR / "rounds"
 
@@ -164,6 +165,8 @@ def _command_for_mode(mode: str) -> List[str]:
         return ["bash", str(ROOT / "scripts/run_robot_faceid_inventory.sh")]
     if mode == "protocol-sample":
         return ["bash", str(ROOT / "scripts/run_robot_protocol_sample.sh")]
+    if mode == "effectiveness":
+        return ["bash", str(ROOT / "scripts/run_robot_effectiveness.sh")]
     raise ValueError(f"unknown mode: {mode}")
 
 
@@ -249,6 +252,18 @@ def build_ops() -> Dict[str, Any]:
             "path": str(OUT_DIR / "PROTOCOL_SAMPLE.md"),
             "ready_md": (OUT_DIR / "PROTOCOL_SAMPLE.md").read_text(encoding="utf-8"),
         }
+    effectiveness = None
+    if EFFECTIVENESS_LATEST.is_dir():
+        em = EFFECTIVENESS_LATEST / "EFFECTIVENESS.md"
+        effectiveness = {
+            "path": str(EFFECTIVENESS_LATEST),
+            "ready_md": em.read_text(encoding="utf-8") if em.is_file() else "",
+        }
+    elif (OUT_DIR / "EFFECTIVENESS.md").is_file():
+        effectiveness = {
+            "path": str(OUT_DIR / "EFFECTIVENESS.md"),
+            "ready_md": (OUT_DIR / "EFFECTIVENESS.md").read_text(encoding="utf-8"),
+        }
     rounds: List[Dict[str, Any]] = []
     if ROUNDS_DIR.is_dir():
         for p in sorted(ROUNDS_DIR.glob("round_*"), reverse=True)[:8]:
@@ -273,6 +288,7 @@ def build_ops() -> Dict[str, Any]:
         "live_smoke_latest": live_smoke,
         "faceid_inventory_latest": faceid_inv,
         "protocol_sample_latest": protocol_sample,
+        "effectiveness_latest": effectiveness,
         "rounds": rounds,
     }
 
@@ -494,6 +510,7 @@ async def start_run(payload: Dict[str, Any]):
         "live-smoke",
         "faceid-inventory",
         "protocol-sample",
+        "effectiveness",
     }
     if mode not in allowed:
         return JSONResponse({"error": f"mode must be one of {sorted(allowed)}"}, status_code=400)
