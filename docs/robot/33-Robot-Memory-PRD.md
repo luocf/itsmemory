@@ -101,6 +101,8 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | **RM-M06** | 关系与归属 | `OWNED_BY`、多用户角色 | P0 | ✅ | tenant + graph |
 | **RM-M07** | 工作上下文 | Working Memory / Perceptual Cache | P0 | ✅ | 内核路径（16 §1.3） |
 | **RM-M08** | 显式不记 | `persist_memory=false` 只路由不落库 | P0 | ✅ | Agent harness / `persist_memory_field` |
+| **RM-M09** | 千级多样性事实 | 组合模板 ≥2800 唯一事件 | P1 | ✅ | `large_scale_home_memory` / 文档 54 |
+| **RM-M10** | 开源改编记忆 | LoCoMo/ALFRED→robot-0.1 合成改编 | P1 | ✅ | `opensource_*_adapt` |
 
 ### 3.3 控制权与安全
 
@@ -142,8 +144,13 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | **RM-Q10** | Lab Gate | 实验室资产总门禁 LAB_READY | P1 | ✅ | `run_robot_lab_gate.sh` |
 | **RM-Q11** | Self-hosted nightly live | runner + `ROBOT_NIGHTLY_LIVE` | P2 | 🔶 | 文档 30；人工 |
 | **RM-Q12** | Live E2E 全绿常驻 | `:50051` mean/gates | P2 | ✅ 软证据 | `run_robot_live_smoke.sh`；常驻仍建议 nightly_live |
+| **RM-Q13** | 千级评测门禁 | ≥3000 events / ≥2000 queries / ≥16 suites | P0 | ✅ | `gates.yaml` + scale pack |
+| **RM-Q14** | 千级包 live_skip | live 仅跑核心套件 | P0 | ✅ | `stage_live` 过滤 `live_skip` |
+
+> **完整 PRD + 遗漏评审：** [55-Complete-PRD-and-Gap-Analysis](./55-Complete-PRD-and-Gap-Analysis.md)（含机器狗缺口、召回率报表等扩展 RM）。
 
 ---
+
 
 ## 4. 用户故事（验收口径）
 
@@ -216,6 +223,10 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | colcon 真机包 | P2 | 默认只编 `neuromem_robot_bridge` ✅ [45](./45-Lab-Defaults-Decision.md) |
 | 存储层 DROP `trip_chain_id` | P3 | **决策：暂不 DROP**（双写保持）✅ [45](./45-Lab-Defaults-Decision.md) |
 | 公平性 / 活体协议 **外置实抽** | P3 | 数据集下载（抽样脚本 ✅ Round29 `protocol_sample`） |
+| 机器狗语义套件（巡逻/跟随/坞站） | P1 | 见 55 §8 G1；无开源记忆对标集 |
+| 千级 haystack top-k 召回报表 | P1 | 见 55 §8 G2；现仅计数门禁 |
+| 时间锚定召回（昨天/上周） | P2 | 见 55 §8 G4 |
+| 资源预算进 release 门禁 | P1 | probe ✅；未并入 P0 gate（55 G3） |
 
 ---
 
@@ -240,5 +251,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-13 | Round37：跨 Session 召回加压、ClearMemories 遗忘、supersede 链（Agent 12–14） |
 | 2026-12-13 | Round38：开源融合收口 — 空间多跳 / 技能复用 / Mission 结束后存活（Agent 15–17） |
 | 2026-12-13 | Round39：RetrieveMemory 对 SUPERSEDES 目标降权，强化最新位置/偏好召回 |
+| 2026-12-13 | Round43：千级评测 RM-M09/M10/Q13/Q14；完整 PRD+缺口 → 文档 55 |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

@@ -64,6 +64,14 @@ RM_CHECK_HINTS: Dict[str, List[str]] = {
     "RM-Q09": ["software_ready_script", "software_ready_doc", "effectiveness_doc"],
     "RM-Q10": ["lab_gate_script"],
     "RM-Q12": ["live_smoke_script", "live_smoke_doc"],
+    "RM-Q13": [
+        "scale_pack_fixtures_present",
+        "thousand_scale_eval_doc",
+        "scale_pack_generator",
+    ],
+    "RM-Q14": ["scale_pack_fixtures_present"],
+    "RM-M09": ["scale_pack_fixtures_present"],
+    "RM-M10": ["scale_pack_fixtures_present"],
 }
 
 
@@ -107,6 +115,8 @@ def _scenario_ids() -> Set[str]:
     # virtual coverage tokens
     ids.add("faceid_pipeline")
     ids.add("software_ready_script")
+    ids.add("scale_pack_fixtures")
+    ids.add("thousand_scale_eval")
     # HIL missions also listed by id via HIL_DIR above
     return ids
 

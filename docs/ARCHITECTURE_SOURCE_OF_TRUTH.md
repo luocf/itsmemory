@@ -15,6 +15,7 @@
 | **模块详设** | [02](./02-Memory-Engram-Lifecycle-Engine-Detail-Design.md) / [04](./04-Context-Aware-Retrieval-Engine-Detail-Design.md) / [06](./06-User-Profile-Engine-Detail-Design.md) 等 | 生命周期、CAR、画像等 |
 | **评测与 E2E** | [E2E_TEST_PLAN.md](./E2E_TEST_PLAN.md)、[14-Benchmark-Testing-Guide.md](./14-Benchmark-Testing-Guide.md) | 数据集、门禁、看板 |
 | **机器人记忆 PRD** | [robot/33-Robot-Memory-PRD.md](./robot/33-Robot-Memory-PRD.md) | **需求 SoT（RM-\*）**；旧 REQ/PRD 对照；非目标与开放项 |
+| **完整 PRD + 缺口** | [robot/55-Complete-PRD-and-Gap-Analysis.md](./robot/55-Complete-PRD-and-Gap-Analysis.md) | 评测结果、扩展 RM、遗漏 G1–G12、机器狗结论 |
 | **机器人方向** | [robot/17-Robot-MemStone-Plan.md](./robot/17-Robot-MemStone-Plan.md) | Robot MemStone 规划（R0–R3）、适配层与测试门禁；分支 `feature/robot-memstone` |
 | **机器人-only 架构** | [robot/20-Robot-Only-Architecture.md](./robot/20-Robot-Only-Architecture.md) | 本分支去座舱化：RCO 一等、Session API、字段映射 |
 | **机器人量产就绪** | [robot/21-Production-Readiness.md](./robot/21-Production-Readiness.md) | prod 配置、ready 探针、发布门禁脚本 |

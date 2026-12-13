@@ -66,6 +66,11 @@
       "id": "mission_end_survive",
       "title": "Mission/Session 结束后事实仍可召回",
       "covered_by": ["mission_end_survive"]
+    },
+    {
+      "id": "thousand_scale_eval",
+      "title": "千级多样性事件 + LoCoMo/ALFRED 改编门禁",
+      "covered_by": ["scale_pack_fixtures", "thousand_scale_eval"]
     }
   ]
 }
