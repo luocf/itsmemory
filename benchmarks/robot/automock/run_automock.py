@@ -505,15 +505,24 @@ def stage_contracts() -> Dict[str, Any]:
     checks["ci_hardening_doc"] = (
         ROOT / "docs" / "robot" / "43-CI-and-RC-Hardening.md"
     ).is_file()
+    checks["full_auto_module"] = (AUTO / "full_auto_test.py").is_file()
+    checks["full_auto_script"] = (
+        ROOT / "scripts" / "run_robot_full_auto_test.sh"
+    ).is_file()
+    checks["full_auto_doc"] = (
+        ROOT / "docs" / "robot" / "44-Full-Auto-Test.md"
+    ).is_file()
     checks["ci_workflow_present"] = (
         ROOT / ".github" / "workflows" / "robot-memstone.yml"
     ).is_file()
     try:
         wf = (ROOT / ".github" / "workflows" / "robot-memstone.yml").read_text(encoding="utf-8")
-        checks["ci_workflow_lab_path"] = "lab_path_dryrun" in wf or "lab-path" in wf
-        checks["ci_workflow_dryrun_job"] = "nightly-live-dryrun" in wf or "DRY_RUN" in wf
+        checks["ci_workflow_lab_path"] = "lab_path" in wf or "full_auto" in wf
+        checks["ci_workflow_full_auto"] = "run_robot_full_auto_test" in wf or "full-auto" in wf
+        checks["ci_workflow_dryrun_job"] = "DRY_RUN" in wf or "full_auto" in wf
     except OSError:
         checks["ci_workflow_lab_path"] = False
+        checks["ci_workflow_full_auto"] = False
         checks["ci_workflow_dryrun_job"] = False
     try:
         from lab_path_dryrun import run_dryrun as lab_path_dryrun_fn  # noqa: WPS433

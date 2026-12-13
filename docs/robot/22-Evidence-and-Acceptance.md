@@ -50,7 +50,8 @@ cat benchmarks/benchmark_results/robot/evidence/LATEST/EVIDENCE_MANIFEST.json
 | `RM_ACCEPTANCE.md` | RM × 契约门禁 + 用户故事覆盖矩阵 |
 | `EFFECTIVENESS.md` | 记忆有效性 L1–L4 一页证明（见 [41](./41-Memory-Effectiveness.md)） |
 
-**有效性最短路径：** `./scripts/run_robot_effectiveness.sh`
+**有效性最短路径：** `./scripts/run_robot_effectiveness.sh`  
+**全量自动测试唯一入口：** `./scripts/run_robot_full_auto_test.sh` → `FULL_AUTO_TEST.md`（见 [44](./44-Full-Auto-Test.md)）
 
 ---
 

@@ -70,6 +70,8 @@ required = [
     "effectiveness_doc",
     "ci_local_script",
     "ci_hardening_doc",
+    "full_auto_script",
+    "full_auto_doc",
     "rc_freeze_script",
     "rc_freeze_doc",
 ]

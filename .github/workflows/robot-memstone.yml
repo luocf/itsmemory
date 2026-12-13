@@ -11,7 +11,8 @@ on:
     - cron: "0 17 * * *"
 
 jobs:
-  robot-automock-offline:
+  # Single software entry — fully automated suite
+  robot-full-auto:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,37 +21,27 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run automock offline platform
-        run: |
-          python3 benchmarks/robot/automock/run_automock.py --offline-only --scale 1
+      - name: Full automated test suite
+        run: bash scripts/run_robot_full_auto_test.sh --skip-live
 
-      - name: FaceID synthetic pipeline
-        run: bash scripts/run_robot_faceid_pipeline.sh
-
-      - name: Lab path dry-run (layout fixtures)
-        run: bash scripts/run_robot_lab_path_dryrun.sh
-
-      - name: Effectiveness scorecard
-        run: |
-          PYTHONPATH=benchmarks/robot/automock python3 -m effectiveness --write
-
-      - name: Upload reports
+      - name: Upload full-auto artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: robot-automock-report
+          name: robot-full-auto
           path: |
+            benchmarks/benchmark_results/robot/FULL_AUTO_TEST.md
+            benchmarks/benchmark_results/robot/full_auto_test.json
+            benchmarks/benchmark_results/robot/full_auto_junit.xml
+            benchmarks/benchmark_results/robot/full_auto/LATEST/**
             benchmarks/benchmark_results/robot/automock_report.json
             benchmarks/benchmark_results/robot/junit.xml
             benchmarks/benchmark_results/robot/RM_ACCEPTANCE.md
-            benchmarks/benchmark_results/robot/faceid_pipeline_report.json
+            benchmarks/benchmark_results/robot/EFFECTIVENESS.md
+            benchmarks/benchmark_results/robot/LAB_PATH_DRYRUN.md
             benchmarks/benchmark_results/robot/FACEID_DATASETS.md
             benchmarks/benchmark_results/robot/PROTOCOL_SAMPLE.md
             benchmarks/benchmark_results/robot/TRIP_CHAIN_AUDIT.md
-            benchmarks/benchmark_results/robot/EFFECTIVENESS.md
-            benchmarks/benchmark_results/robot/LAB_PATH_DRYRUN.md
-            benchmarks/benchmark_results/robot/lab_path_dryrun/LATEST/**
-            benchmarks/benchmark_results/robot/effectiveness/LATEST/**
           if-no-files-found: warn
 
   robot-cpp-smoke:
@@ -86,20 +77,6 @@ jobs:
             fi
           done
 
-  robot-nightly-live-dryrun:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Nightly LIVE DRY_RUN prerequisites
-        run: DRY_RUN=1 REQUIRE_LIVE=0 bash scripts/run_robot_nightly_live.sh
-      - name: Upload dry-run summary
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: robot-nightly-live-dryrun
-          path: benchmarks/benchmark_results/robot/nightly_live/LATEST/**
-          if-no-files-found: warn
-
   robot-nightly-offline:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -108,8 +85,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Nightly OPC + automock (+ live if server available)
-        run: bash scripts/run_robot_nightly.sh
+      - name: Full auto then nightly archive
+        run: |
+          bash scripts/run_robot_full_auto_test.sh --skip-live
+          bash scripts/run_robot_nightly.sh
       - name: Upload nightly archive
         if: always()
         uses: actions/upload-artifact@v4
@@ -117,24 +96,11 @@ jobs:
           name: robot-nightly-report
           path: |
             benchmarks/benchmark_results/robot/nightly/**
-            benchmarks/benchmark_results/robot/opc_autopilot/LATEST.json
-            benchmarks/benchmark_results/robot/opc_autopilot/LATEST_SUMMARY.md
-            benchmarks/benchmark_results/robot/LAB_PATH_DRYRUN.md
-            benchmarks/benchmark_results/robot/EFFECTIVENESS.md
+            benchmarks/benchmark_results/robot/full_auto/LATEST/**
+            benchmarks/benchmark_results/robot/FULL_AUTO_TEST.md
           if-no-files-found: warn
 
-  robot-ros-bridge-mock:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: ROS bridge mock (no rclpy)
-        run: bash scripts/run_robot_ros_bridge_mock.sh
-
   # Opt-in live on self-hosted runners: set repo variable ROBOT_NIGHTLY_LIVE=1
-  # and attach a self-hosted runner labeled [self-hosted, neuromem].
   robot-nightly-live:
     if: |
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
@@ -142,6 +108,8 @@ jobs:
     runs-on: [self-hosted, neuromem]
     steps:
       - uses: actions/checkout@v4
+      - name: Full auto WITH live (server expected on lab host)
+        run: bash scripts/run_robot_full_auto_test.sh
       - name: Nightly LIVE gate
         run: bash scripts/run_robot_nightly_live.sh
       - name: Upload nightly-live archive
@@ -149,5 +117,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: robot-nightly-live-report
-          path: benchmarks/benchmark_results/robot/nightly_live/**
+          path: |
+            benchmarks/benchmark_results/robot/nightly_live/**
+            benchmarks/benchmark_results/robot/full_auto/LATEST/**
           if-no-files-found: warn

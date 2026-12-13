@@ -181,7 +181,8 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 
 | 声称 | 必须命令 | 关键 RM |
 |------|----------|---------|
-| 提交不回退 | `./scripts/run_robot_precommit_gate.sh` | Q01–Q02 |
+| 提交不回退 | `./scripts/run_robot_full_auto_test.sh --fast --skip-live`（precommit） | Q01–Q02 |
+| **全量自动测试** | `./scripts/run_robot_full_auto_test.sh` | 见 [44](./44-Full-Auto-Test.md) |
 | 软件实验室就绪 | `./scripts/run_robot_software_ready.sh` | Q09 + C/M/S/E 之 P0 |
 | **记忆有效（软件）** | `./scripts/run_robot_effectiveness.sh` → `EFFECTIVENESS.md` | 见 [41](./41-Memory-Effectiveness.md) L1–L3 |
 | 发版证据 | `./scripts/run_robot_release_gate.sh` | Q03–Q04 |
@@ -233,5 +234,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-13 | Round31：记忆有效性分层证明 → EFFECTIVENESS；文档 41 |
 | 2026-12-13 | Round32：实验室路径 Dry-Run（布局夹具 + nightly_live DRY_RUN）可自动化 |
 | 2026-12-13 | Round33：CI/RC 硬化；本地 `run_robot_ci_local.sh`；workflow 上传 EFFECTIVENESS/LAB_PATH |
+| 2026-12-13 | Round34：全量自动测试唯一入口 FULL_AUTO_TEST；CI/precommit 强制 |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

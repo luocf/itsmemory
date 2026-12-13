@@ -51,6 +51,7 @@ PROTOCOL_SAMPLE_LATEST = OUT_DIR / "protocol_sample" / "LATEST"
 EFFECTIVENESS_LATEST = OUT_DIR / "effectiveness" / "LATEST"
 LAB_PATH_DRYRUN_LATEST = OUT_DIR / "lab_path_dryrun" / "LATEST"
 CI_LOCAL_LATEST = OUT_DIR / "ci_local" / "LATEST"
+FULL_AUTO_LATEST = OUT_DIR / "full_auto" / "LATEST"
 LAB_GATE_LATEST = OUT_DIR / "lab_gate" / "LATEST"
 ROUNDS_DIR = OUT_DIR / "rounds"
 
@@ -173,6 +174,8 @@ def _command_for_mode(mode: str) -> List[str]:
         return ["bash", str(ROOT / "scripts/run_robot_lab_path_dryrun.sh")]
     if mode == "ci-local":
         return ["bash", str(ROOT / "scripts/run_robot_ci_local.sh")]
+    if mode == "full-auto":
+        return ["bash", str(ROOT / "scripts/run_robot_full_auto_test.sh")]
     raise ValueError(f"unknown mode: {mode}")
 
 
@@ -289,6 +292,18 @@ def build_ops() -> Dict[str, Any]:
             "path": str(CI_LOCAL_LATEST),
             "ready_md": cim.read_text(encoding="utf-8") if cim.is_file() else "",
         }
+    full_auto = None
+    if FULL_AUTO_LATEST.is_dir():
+        fam = FULL_AUTO_LATEST / "FULL_AUTO_TEST.md"
+        full_auto = {
+            "path": str(FULL_AUTO_LATEST),
+            "ready_md": fam.read_text(encoding="utf-8") if fam.is_file() else "",
+        }
+    elif (OUT_DIR / "FULL_AUTO_TEST.md").is_file():
+        full_auto = {
+            "path": str(OUT_DIR / "FULL_AUTO_TEST.md"),
+            "ready_md": (OUT_DIR / "FULL_AUTO_TEST.md").read_text(encoding="utf-8"),
+        }
     rounds: List[Dict[str, Any]] = []
     if ROUNDS_DIR.is_dir():
         for p in sorted(ROUNDS_DIR.glob("round_*"), reverse=True)[:8]:
@@ -316,6 +331,7 @@ def build_ops() -> Dict[str, Any]:
         "effectiveness_latest": effectiveness,
         "lab_path_dryrun_latest": lab_path,
         "ci_local_latest": ci_local,
+        "full_auto_latest": full_auto,
         "rounds": rounds,
     }
 
@@ -540,6 +556,7 @@ async def start_run(payload: Dict[str, Any]):
         "effectiveness",
         "lab-path-dryrun",
         "ci-local",
+        "full-auto",
     }
     if mode not in allowed:
         return JSONResponse({"error": f"mode must be one of {sorted(allowed)}"}, status_code=400)
