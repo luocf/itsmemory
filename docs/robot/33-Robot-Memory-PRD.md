@@ -211,10 +211,10 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 项 | 优先级 | 依赖 |
 |----|--------|------|
 | Self-hosted runner + nightly live 常绿 | P2 | 实验室账号（DRY_RUN ✅ Round32） |
-| DigiFace/LFW/OULU **实下载**替换夹具 | P2 | 许可下载（布局夹具自动化 ✅ Round32） |
-| 厂商 itsme SDK 替换 example | P2 | 厂商交付（example 已进 dry-run） |
-| colcon 真机包 | P2 | ROS2 主机（ament 布局已检） |
-| 存储层 DROP `trip_chain_id` | P3 | 双写审计 ✅ Round30；DROP 见 [36](./36-TripChain-Migration-Notes.md)（未执行） |
+| DigiFace/LFW/OULU **实下载**替换夹具 | P2 | 默认栈已选定 ✅ [45](./45-Lab-Defaults-Decision.md)；待人工下载 |
+| 厂商 itsme SDK 替换 example | P2 | 默认 **native_ctypes** ✅ [45](./45-Lab-Defaults-Decision.md)；厂商包待交付 |
+| colcon 真机包 | P2 | 默认只编 `neuromem_robot_bridge` ✅ [45](./45-Lab-Defaults-Decision.md) |
+| 存储层 DROP `trip_chain_id` | P3 | **决策：暂不 DROP**（双写保持）✅ [45](./45-Lab-Defaults-Decision.md) |
 | 公平性 / 活体协议 **外置实抽** | P3 | 数据集下载（抽样脚本 ✅ Round29 `protocol_sample`） |
 
 ---
@@ -235,5 +235,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-13 | Round32：实验室路径 Dry-Run（布局夹具 + nightly_live DRY_RUN）可自动化 |
 | 2026-12-13 | Round33：CI/RC 硬化；本地 `run_robot_ci_local.sh`；workflow 上传 EFFECTIVENESS/LAB_PATH |
 | 2026-12-13 | Round34：全量自动测试唯一入口 FULL_AUTO_TEST；CI/precommit 强制 |
+| 2026-12-13 | Round35：实验室默认决策固化（DigiFace/native/colcon bridge/不 DROP） |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

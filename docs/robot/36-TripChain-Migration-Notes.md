@@ -1,6 +1,7 @@
 # trip_chain_id → session_id 存储迁移备忘（P3）
 
 **状态：** 未执行 DROP；Round23 已完成**对外软废弃**。  
+**Round35 决策：** **暂不 DROP**（`lab_defaults.json` → `execute_drop_now: false`），保持双写。见 [45](./45-Lab-Defaults-Decision.md)。  
 **关联：** [33 PRD](./33-Robot-Memory-PRD.md) RM-C03 · [20 架构](./20-Robot-Only-Architecture.md) ADR-R03′
 
 ---

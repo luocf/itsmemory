@@ -512,6 +512,25 @@ def stage_contracts() -> Dict[str, Any]:
     checks["full_auto_doc"] = (
         ROOT / "docs" / "robot" / "44-Full-Auto-Test.md"
     ).is_file()
+    checks["lab_defaults_json"] = (
+        ROBOT / "datasets" / "lab_defaults.json"
+    ).is_file()
+    checks["lab_defaults_doc"] = (
+        ROOT / "docs" / "robot" / "45-Lab-Defaults-Decision.md"
+    ).is_file()
+    try:
+        from lab_defaults import load as lab_defaults_load  # noqa: WPS433
+        from lab_defaults import render_md as lab_defaults_md  # noqa: WPS433
+
+        ld = lab_defaults_load()
+        checks["lab_defaults_ok"] = (
+            ld.get("face_datasets", {}).get("primary", {}).get("id") == "digiface1m"
+            and ld.get("trip_chain_drop", {}).get("execute_drop_now") is False
+            and "native_ctypes" in str(ld.get("vendor_sdk", {}).get("default_backend", ""))
+        )
+        (OUT_DIR / "LAB_DEFAULTS.md").write_text(lab_defaults_md(ld), encoding="utf-8")
+    except Exception:
+        checks["lab_defaults_ok"] = False
     checks["ci_workflow_present"] = (
         ROOT / ".github" / "workflows" / "robot-memstone.yml"
     ).is_file()

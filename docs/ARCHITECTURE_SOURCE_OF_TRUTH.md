@@ -37,6 +37,7 @@
 | **实验室路径 Dry-Run** | [robot/42-Lab-Path-DryRun.md](./robot/42-Lab-Path-DryRun.md) | 布局夹具自动化；真数据可替换 |
 | **CI / RC 硬化** | [robot/43-CI-and-RC-Hardening.md](./robot/43-CI-and-RC-Hardening.md) | Actions + 本地 CI 镜像 + RC 增量契约 |
 | **全量自动测试** | [robot/44-Full-Auto-Test.md](./robot/44-Full-Auto-Test.md) | 唯一入口 `run_robot_full_auto_test.sh` |
+| **实验室默认决策** | [robot/45-Lab-Defaults-Decision.md](./robot/45-Lab-Defaults-Decision.md) | 人脸集/SDK/colcon/DROP 已选最优默认 |
 | **本地 Live Smoke** | [robot/37-Local-Live-Smoke.md](./robot/37-Local-Live-Smoke.md) | 无 runner 的 live E2E 软证据（RM-Q12） |
 | **FaceID 数据集库存** | [robot/38-FaceID-Dataset-Inventory.md](./robot/38-FaceID-Dataset-Inventory.md) | 外置 DigiFace/LFW/OULU 探测报表（RM-E08） |
 | **活体/公平性抽样** | [robot/39-Protocol-Sample.md](./robot/39-Protocol-Sample.md) | 分层 live/spoof + RFW-style cohort spot-check |

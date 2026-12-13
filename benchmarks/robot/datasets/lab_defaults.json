@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "doc": "docs/robot/45-Lab-Defaults-Decision.md",
+  "decided_at": "2026-12-13",
+  "face_datasets": {
+    "strategy": "privacy_first_then_protocol",
+    "primary": {
+      "id": "digiface1m",
+      "role": "recognition_regression",
+      "why": "synthetic faces; lowest privacy/compliance risk; preferred local P0",
+      "suggested_root": "$FACEID_DATASETS_ROOT/digiface1m",
+      "subset_hint": "start with 1k–10k identities, not full 1M"
+    },
+    "secondary": {
+      "id": "lfw",
+      "role": "1v1_pairs_baseline",
+      "why": "classic pairs.txt protocol; small; research-common",
+      "suggested_root": "$FACEID_DATASETS_ROOT/lfw"
+    },
+    "liveness": {
+      "id": "oulu_npu",
+      "role": "anti_spoof_protocol",
+      "why": "clear print/replay folds; pairs with liveness_protocol.json",
+      "fallback": "celeba_spoof",
+      "suggested_root": "$LIVENESS_DATASET_ROOT"
+    },
+    "fairness": {
+      "id": "rfw",
+      "role": "cohort_spotcheck",
+      "why": "RFW-style cohorts; opaque face_id only into NeuroMem",
+      "suggested_root": "$FAIRNESS_DATASET_ROOT"
+    },
+    "avoid": ["ms_celeb_1m", "unauthorized_web_scrape"],
+    "neuromem_policy": "opaque_face_id_only_never_embeddings_or_raw_images"
+  },
+  "vendor_sdk": {
+    "strategy": "native_first_vendor_when_delivered",
+    "default_backend": "module:itsme_plugins.native_ctypes:create_backend",
+    "ci_fallback": "module:itsme_plugins.example_vendor_sdk:create_backend",
+    "production_when_ready": "module:<vendor_pkg>.itsme_plugin:create_backend",
+    "why": "native_ctypes already strips biometrics to opaque PersonaCard; keep example only for CI/mock until vendor ABI lands",
+    "env": "NEUROMEM_ITSME_BACKEND"
+  },
+  "colcon": {
+    "strategy": "bridge_package_only_in_dedicated_ws",
+    "package": "neuromem_robot_bridge",
+    "setup_script": "scripts/setup_neuromem_ros_ws.sh",
+    "build": "colcon build --packages-select neuromem_robot_bridge",
+    "why": "minimal surface; memory stays out of ROS process; same layout as CI mock",
+    "do_not": "embed NeuroMem core inside every robot node"
+  },
+  "trip_chain_drop": {
+    "strategy": "defer_drop_keep_dual_write",
+    "execute_drop_now": false,
+    "why": "dual-write audit green; public API already session_id-only; DROP needs ≥1 release observation and SQLite table rebuild — risk > value now",
+    "next_when": "after one tagged software RC with no rollback need for session_id dual-write",
+    "gate_when_done": "trip_chain_id_column_dropped"
+  },
+  "self_hosted_l5": {
+    "note": "not auto-selectable without lab machine/GitHub runner registration",
+    "labels": ["self-hosted", "neuromem"],
+    "variable": "ROBOT_NIGHTLY_LIVE=1",
+    "command": "./scripts/run_robot_nightly_live.sh"
+  }
+}

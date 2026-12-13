@@ -13,12 +13,16 @@ export FACEID_DATASETS_ROOT=/data/face
 ./scripts/run_robot_faceid_inventory.sh
 ```
 
+> **已选定最优栈（见 [45](../docs/robot/45-Lab-Defaults-Decision.md) / `lab_defaults.json`）：**  
+> 主识别 DigiFace 子集 → 辅 LFW → 活体 OULU（备 CelebA-Spoof）→ 公平 RFW。禁止 MS-Celeb。
+
 | 优先级 | ID | 建议本地路径 | 获取方式（复核官网许可） |
 |--------|-----|--------------|--------------------------|
-| P0 | `digiface1m` | `/data/face/digiface1m` | Microsoft DigiFace-1M 发布页（合成脸，首选） |
-| P0 | `lfw` | `/data/face/lfw` | UMass LFW 官网 `lfw.tgz` + `pairs.txt` |
-| P0 | `celeba_spoof` | `/data/face/celeba_spoof` | CelebA-Spoof 研究发布页 |
-| P0 | `oulu_npu` | `/data/face/oulu_npu` | OULU-NPU 申请后下载 |
+| **P0 主** | `digiface1m` | `/data/face/digiface1m` | Microsoft DigiFace-1M（合成脸；先下 1k–10k 子集） |
+| **P0 辅** | `lfw` | `/data/face/lfw` | UMass LFW `lfw.tgz` + `pairs.txt` |
+| **P0 活体** | `oulu_npu` | `/data/face/oulu_npu` | OULU-NPU 申请后下载 |
+| P0 活体备 | `celeba_spoof` | `/data/face/celeba_spoof` | CelebA-Spoof 研究发布页 |
+| **P0 公平** | `rfw` | `/data/face/rfw` | RFW 研究发布页 |
 | P1 | `ijb_c` | `/data/face/ijb_c` | NIST/IARPA 申请 |
 
 CI / 无外网：只用合成树（无需下载）：
