@@ -237,10 +237,8 @@ def run_bootstrap(
 
     add("full_auto_skip_live", "", full_auto, required=not skip_full_auto)
 
-    # L5 always human
     human.append(
-        "Self-hosted L5: 注册 GitHub runner (labels self-hosted,neuromem) + ROBOT_NIGHTLY_LIVE=1"
-        " — 见 docs/robot/30-Lab-Self-Hosted-Runner.md"
+        "Self-hosted L5: 公司政策不做（非记忆能力缺口）；证据用 Live Smoke / full_auto"
     )
     if not shutil.which("colcon"):
         # already noted above possibly

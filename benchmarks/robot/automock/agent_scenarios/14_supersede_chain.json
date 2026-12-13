@@ -1,0 +1,136 @@
+{
+  "id": "supersede_chain",
+  "description": "冲突 supersede 链：同一物体位置与同一偏好连续三次更新，召回必须命中最新语义且不回退到旧值",
+  "prd_stories": ["supersede_chain"],
+  "rm_ids": ["RM-M01", "RM-M02", "RM-S02"],
+  "session_id": "agent_sess_supersede",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "keys_v1_entry",
+      "utterance": "钥匙在玄关托盘",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_entry",
+      "nearby_objects": ["钥匙"],
+      "visual_objects": [
+        {
+          "object_type": "keys",
+          "display_name": "钥匙",
+          "location": "玄关托盘",
+          "confidence": 0.95
+        }
+      ],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "keys_v2_kitchen",
+      "utterance": "钥匙现在在厨房台面",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_kitchen",
+      "nearby_objects": ["钥匙"],
+      "visual_objects": [
+        {
+          "object_type": "keys",
+          "display_name": "钥匙",
+          "location": "厨房台面",
+          "confidence": 0.96
+        }
+      ],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "keys_v3_bedroom",
+      "utterance": "钥匙改到卧室抽屉了",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_bedroom",
+      "nearby_objects": ["钥匙", "抽屉"],
+      "visual_objects": [
+        {
+          "object_type": "keys",
+          "display_name": "钥匙",
+          "location": "卧室抽屉",
+          "confidence": 0.97
+        }
+      ],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "light_v1_dim",
+      "utterance": "晚上灯光暗一些",
+      "parsed_action": "VOICE_COMMAND",
+      "place_id": "home_living_room",
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "light_v2_bright",
+      "utterance": "晚上灯光改亮一些",
+      "parsed_action": "VOICE_COMMAND",
+      "place_id": "home_living_room",
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "light_v3_medium",
+      "utterance": "晚上灯光调成中等亮度",
+      "parsed_action": "VOICE_COMMAND",
+      "place_id": "home_living_room",
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "recall_keys_latest",
+      "utterance": "钥匙在哪",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "卧室",
+        "absent": ["玄关", "厨房"]
+      }
+    },
+    {
+      "id": "recall_light_latest",
+      "utterance": "晚上灯光偏好",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "中等",
+        "absent": "暗一些"
+      }
+    }
+  ]
+}

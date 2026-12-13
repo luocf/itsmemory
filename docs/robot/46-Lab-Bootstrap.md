@@ -47,10 +47,11 @@
 
 ## 3. 仍需人工（报告里也会列）
 
-1. **Self-hosted L5** — GitHub 注册 runner（`self-hosted,neuromem`）+ `ROBOT_NIGHTLY_LIVE=1`
-2. **许可 DigiFace / OULU / RFW 真集** — 替换 `data/face/{digiface1m,oulu_npu,rfw}` 下的 stand-in
-3. **真机 ROS2+colcon** — 无 colcon 时本机只做 layout
-4. **DROP `trip_chain_id`** — 策略暂缓，勿在本轮执行
+1. **Self-hosted L5** — 公司政策不做；非记忆能力阻塞（本机 Live Smoke / full_auto 即可）
+2. **许可人脸集 / 真机 colcon** — 精度与具身联调，可选
+3. **DROP `trip_chain_id`** — 策略暂缓
+
+**工程优先：** 记忆系统能力（记/召/不记/隔离/移位 supersede），见 PRD RM-M\* / RM-S\*。
 
 ---
 

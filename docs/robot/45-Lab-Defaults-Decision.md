@@ -67,9 +67,15 @@ source install/setup.bash
 
 ---
 
-## 3. Self-hosted L5 为何不能「自动选方案」代替
+## 3. Self-hosted L5 → **公司政策不做（非记忆能力缺口）**
 
-L5 需要：**实验室主机 + GitHub 组织权限注册 Runner**。软件侧已备好 `DRY_RUN`、脚本与 CI 条件；无法在无机器时替你完成注册。步骤见 [30](./30-Lab-Self-Hosted-Runner.md)。
+| 决策 | `execute_now: false` / `out_of_scope_corporate_policy` |
+|------|--------------------------------------------------------|
+| 原因 | 公司电脑不允许装 GitHub 自托管 Runner |
+| 证据替代 | `run_robot_live_smoke.sh`、`run_robot_full_auto_test.sh` |
+| 工程重心 | **NeuroMem 编码 / 召回 / 控记 / 隔离 / 巩固**，不继续堆 Runner 基建 |
+
+可选说明见 [30](./30-Lab-Self-Hosted-Runner.md)；**不阻塞**软件记忆能力交付。
 
 ---
 

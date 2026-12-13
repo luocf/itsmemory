@@ -57,7 +57,15 @@
     "gate_when_done": "trip_chain_id_column_dropped"
   },
   "self_hosted_l5": {
-    "note": "not auto-selectable without lab machine/GitHub runner registration",
+    "strategy": "out_of_scope_corporate_policy",
+    "execute_now": false,
+    "why": "company machines disallow GitHub Actions self-hosted runners; not a memory-capability blocker",
+    "substitute_for_evidence": [
+      "./scripts/run_robot_live_smoke.sh",
+      "./scripts/run_robot_full_auto_test.sh"
+    ],
+    "claim_boundary": "SOFTWARE_EFFECTIVE + optional local Live Smoke; do not claim GHA self-hosted L5",
+    "note": "focus engineering on NeuroMem encode/recall/control — not runner ops",
     "labels": ["self-hosted", "neuromem"],
     "variable": "ROBOT_NIGHTLY_LIVE=1",
     "command": "./scripts/run_robot_nightly_live.sh"

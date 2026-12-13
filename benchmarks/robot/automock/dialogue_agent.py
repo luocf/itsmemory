@@ -37,6 +37,8 @@ class TurnPlan:
     remember: bool = False
     recall: str = "never"
     end_session: bool = False
+    start_session: bool = False
+    clear_memories: bool = False
     persist_memory: bool = True
 
 
@@ -102,8 +104,16 @@ def plan_turn(policy: Dict[str, Any]) -> TurnPlan:
     remember = bool(policy.get("remember", False))
     recall = str(policy.get("recall", "never"))
     end_session = bool(policy.get("end_session", False))
+    start_session = bool(policy.get("start_session", False))
+    clear_memories = bool(policy.get("clear_memories", False))
     rpcs: List[str] = []
     persist_memory = True
+
+    # Session lifecycle / forget before encode-recall (Agent control surface).
+    if clear_memories:
+        rpcs.append("ClearMemories")
+    if start_session:
+        rpcs.append("OnSessionStart")
 
     # Explicit recall before optional write (common Q&A pattern).
     if recall == "always":
@@ -126,6 +136,8 @@ def plan_turn(policy: Dict[str, Any]) -> TurnPlan:
         remember=remember,
         recall=recall,
         end_session=end_session,
+        start_session=start_session,
+        clear_memories=clear_memories,
         persist_memory=persist_memory,
     )
 
@@ -237,6 +249,7 @@ class DialogueAgent:
             sid = scoped_user_id(home_id, uid, robot_id=robot_id, role=urole)
             self.client.clear_memories(user_id=sid, clear_scope="ALL")
         self.client.on_session_start(session_id, scoped)
+        current_session = session_id
 
         results: List[TurnResult] = []
         all_ok = True
@@ -246,10 +259,20 @@ class DialogueAgent:
             turn_scoped = scoped_user_id(
                 home_id, turn_logical, robot_id=robot_id, role=turn_role
             )
+            turn_session = str(turn.get("session_id") or current_session)
+            # Cross-session: close previous, open next (unless turn itself starts session).
+            if turn_session != current_session:
+                try:
+                    self.client.on_session_end(current_session, turn_scoped)
+                except Exception:  # noqa: BLE001
+                    pass
+                if not bool((turn.get("policy") or {}).get("start_session")):
+                    self.client.on_session_start(turn_session, turn_scoped)
+                current_session = turn_session
             tr = self._execute_live_turn(
                 turn,
                 idx=idx,
-                session_id=session_id,
+                session_id=current_session,
                 home_id=home_id,
                 robot_id=robot_id,
                 logical=turn_logical,
@@ -258,6 +281,9 @@ class DialogueAgent:
             )
             results.append(tr)
             all_ok = all_ok and tr.ok
+            if tr.plan.end_session:
+                # Session closed inside turn; next turn may open another.
+                pass
 
         self.trace.extend(results)
         return {
@@ -300,6 +326,13 @@ class DialogueAgent:
         place = str(turn.get("place_id") or "home_living_room")
 
         try:
+            if "ClearMemories" in plan.rpcs:
+                scope = str(turn.get("clear_scope") or "ALL")
+                self.client.clear_memories(user_id=scoped, clear_scope=scope)
+
+            if "OnSessionStart" in plan.rpcs:
+                self.client.on_session_start(session_id, scoped)
+
             if "RetrieveMemory" in plan.rpcs:
                 resp = self.client.retrieve_memory(
                     query=utterance,
@@ -378,8 +411,22 @@ class DialogueAgent:
 
         absent = expect.get("absent")
         if absent:
-            if str(absent).lower() in (tr.retrieved_text or "").lower():
-                tr.errors.append(f"absent violated: found {absent!r}")
+            needles = absent if isinstance(absent, list) else [absent]
+            hay = (tr.retrieved_text or "").lower()
+            for n in needles:
+                if str(n).lower() in hay:
+                    tr.errors.append(f"absent violated: found {n!r}")
+
+        contains_all = expect.get("contains_all")
+        if contains_all:
+            hay = (tr.retrieved_text or "").lower()
+            for n in contains_all:
+                if str(n).lower() not in hay:
+                    tr.errors.append(f"contains_all miss: {n!r}")
+
+        if expect.get("empty_recall"):
+            if (tr.retrieved_text or "").strip():
+                tr.errors.append("empty_recall violated: retrieved non-empty")
 
         if expect.get("no_write") and tr.emu_id:
             tr.errors.append("no_write violated: emu_id present")

@@ -44,7 +44,7 @@
 | **怎么检索** | **CAR** | 四路 + RRF；Agent 不拼管线 |
 | **用结果做什么** | **Agent / Planner** | 答话、规划；记忆只给建议与片段 |
 | **运动执行** | **Planner + 安全层** | 记忆禁止直出 motion |
-| **遗忘/清除** | **OS + 合规 API** | Decay、guest TTL、`ClearMemories` |
+| **遗忘/清除** | **OS + 合规 API** | Decay、guest TTL、`ClearMemories`（Agent 场景 `13_forget_and_decay`） |
 
 **原则：** Agent 操控「记不记、问不问」；OS 负责「怎么记、怎么忆、怎么忘」。
 

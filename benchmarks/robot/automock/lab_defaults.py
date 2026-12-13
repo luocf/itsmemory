@@ -66,9 +66,11 @@ def render_md(doc: Dict[str, Any]) -> str:
         f"- **原因：** {drop['why']}",
         f"- **何时再做：** {drop['next_when']}",
         "",
-        "## Self-hosted L5（需人工注册 runner）",
-        f"- labels: `{(doc.get('self_hosted_l5') or {}).get('labels')}`",
-        f"- `{(doc.get('self_hosted_l5') or {}).get('variable')}` → `{(doc.get('self_hosted_l5') or {}).get('command')}`",
+        "## Self-hosted L5（公司政策不做）",
+        f"- **execute_now:** `{(doc.get('self_hosted_l5') or {}).get('execute_now')}`",
+        f"- **策略：** `{(doc.get('self_hosted_l5') or {}).get('strategy')}`",
+        f"- **原因：** {(doc.get('self_hosted_l5') or {}).get('why')}",
+        f"- **宣称边界：** {(doc.get('self_hosted_l5') or {}).get('claim_boundary')}",
         "",
     ]
     return "\n".join(lines)
@@ -84,6 +86,7 @@ def main() -> int:
     assert doc["trip_chain_drop"]["execute_drop_now"] is False
     assert doc["face_datasets"]["primary"]["id"] == "digiface1m"
     assert "native_ctypes" in doc["vendor_sdk"]["default_backend"]
+    assert doc.get("self_hosted_l5", {}).get("execute_now") is False
     md = render_md(doc)
     if args.write:
         OUT_MD.parent.mkdir(parents=True, exist_ok=True)

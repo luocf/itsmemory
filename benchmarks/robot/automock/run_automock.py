@@ -207,11 +207,18 @@ def stage_contracts() -> Dict[str, Any]:
     ).is_file()
     checks["dialogue_agent_module"] = (AUTO / "dialogue_agent.py").is_file()
     agent_scenarios = list((AUTO / "agent_scenarios").glob("*.json"))
-    checks["agent_scenarios_present"] = len(agent_scenarios) >= 11
+    checks["agent_scenarios_present"] = len(agent_scenarios) >= 14
     spoof_scenarios = [
         p for p in agent_scenarios if "spoof" in p.name.lower() or "no_face_bind" in p.name.lower()
     ]
     checks["spoof_no_bind_scenario"] = len(spoof_scenarios) >= 1
+    checks["cross_session_stress_scenario"] = any(
+        "cross_session" in p.name for p in agent_scenarios
+    )
+    checks["forget_decay_scenario"] = any(
+        "forget" in p.name or "decay" in p.name for p in agent_scenarios
+    )
+    checks["supersede_chain_scenario"] = any("supersede" in p.name for p in agent_scenarios)
     checks["robot_memory_prd_doc"] = (
         ROOT / "docs" / "robot" / "33-Robot-Memory-PRD.md"
     ).is_file()
@@ -544,6 +551,7 @@ def stage_contracts() -> Dict[str, Any]:
             ld.get("face_datasets", {}).get("primary", {}).get("id") == "digiface1m"
             and ld.get("trip_chain_drop", {}).get("execute_drop_now") is False
             and "native_ctypes" in str(ld.get("vendor_sdk", {}).get("default_backend", ""))
+            and ld.get("self_hosted_l5", {}).get("execute_now") is False
         )
         (OUT_DIR / "LAB_DEFAULTS.md").write_text(lab_defaults_md(ld), encoding="utf-8")
     except Exception:

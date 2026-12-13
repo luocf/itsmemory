@@ -368,6 +368,9 @@ def run_suite(*, profile: str = "full", skip_live: bool = False) -> SuiteReport:
             "faceid_pipeline_ok",
             "agent_scenarios_present",
             "spoof_no_bind_scenario",
+            "cross_session_stress_scenario",
+            "forget_decay_scenario",
+            "supersede_chain_scenario",
         ]
         missing = [k for k in need if not checks.get(k)]
         return not missing, f"missing={missing}"

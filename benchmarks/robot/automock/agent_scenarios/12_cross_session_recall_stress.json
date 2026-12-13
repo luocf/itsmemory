@@ -1,0 +1,145 @@
+{
+  "id": "cross_session_recall_stress",
+  "description": "跨 Session 召回加压：Session A 写入空间+偏好后结束；Session B 注入干扰记忆；仍能分别召回目标事实与多偏好，不被干扰项淹没",
+  "prd_stories": ["cross_session_stress"],
+  "rm_ids": ["RM-M01", "RM-M02", "RM-M03", "RM-S02"],
+  "session_id": "agent_sess_cross_a",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "a_encode_keys",
+      "utterance": "钥匙放在玄关托盘",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_entry",
+      "nearby_objects": ["钥匙", "托盘"],
+      "visual_objects": [
+        {
+          "object_type": "keys",
+          "display_name": "钥匙",
+          "location": "玄关托盘",
+          "confidence": 0.95
+        }
+      ],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "a_encode_lang",
+      "utterance": "和我说话请用中文",
+      "parsed_action": "VOICE_COMMAND",
+      "place_id": "home_living_room",
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "a_encode_light",
+      "utterance": "晚上客厅灯光暗一些",
+      "parsed_action": "VOICE_COMMAND",
+      "place_id": "home_living_room",
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "a_end",
+      "utterance": "今天先这样，结束会话",
+      "policy": {
+        "remember": false,
+        "recall": "never",
+        "end_session": true
+      },
+      "expect": {
+        "rpc": ["OnSessionEnd"],
+        "no_write": true
+      }
+    },
+    {
+      "id": "b_start_and_distractors",
+      "session_id": "agent_sess_cross_b",
+      "utterance": "遥控器在沙发缝里，拖鞋在浴室门口，水杯在书桌上",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_living_room",
+      "nearby_objects": ["遥控器", "拖鞋", "水杯"],
+      "visual_objects": [
+        {
+          "object_type": "remote",
+          "display_name": "遥控器",
+          "location": "沙发缝",
+          "confidence": 0.9
+        },
+        {
+          "object_type": "slippers",
+          "display_name": "拖鞋",
+          "location": "浴室门口",
+          "confidence": 0.9
+        },
+        {
+          "object_type": "cup",
+          "display_name": "水杯",
+          "location": "书桌",
+          "confidence": 0.9
+        }
+      ],
+      "policy": {
+        "remember": true,
+        "recall": "never",
+        "start_session": true
+      },
+      "expect": {
+        "rpc": ["OnSessionStart", "ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "b_recall_keys",
+      "session_id": "agent_sess_cross_b",
+      "utterance": "钥匙在哪里",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "玄关"
+      }
+    },
+    {
+      "id": "b_recall_lang",
+      "session_id": "agent_sess_cross_b",
+      "utterance": "我的语言偏好是什么",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "中文"
+      }
+    },
+    {
+      "id": "b_recall_light",
+      "session_id": "agent_sess_cross_b",
+      "utterance": "晚上灯光偏好",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "暗"
+      }
+    }
+  ]
+}

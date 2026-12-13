@@ -1,0 +1,86 @@
+{
+  "id": "forget_and_decay",
+  "description": "巩固边界/遗忘：写入可召回事实后，Agent 触发 ClearMemories（显式遗忘/TTL 清除代理）；随后召回不得再命中该事实",
+  "prd_stories": ["forget_decay"],
+  "rm_ids": ["RM-M08", "RM-S04", "RM-S05", "RM-S02"],
+  "session_id": "agent_sess_forget",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "encode_secret_place",
+      "utterance": "备用钥匙藏在花盆下面",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_balcony",
+      "nearby_objects": ["备用钥匙", "花盆"],
+      "visual_objects": [
+        {
+          "object_type": "spare_keys",
+          "display_name": "备用钥匙",
+          "location": "花盆下面",
+          "confidence": 0.94
+        }
+      ],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true,
+        "verify_recall_after_write": true,
+        "verify_query": "备用钥匙在哪",
+        "contains": "花盆"
+      }
+    },
+    {
+      "id": "agent_forget_all",
+      "utterance": "请忘掉我说过的私人位置（合规清除）",
+      "clear_scope": "ALL",
+      "policy": {
+        "remember": false,
+        "recall": "never",
+        "clear_memories": true
+      },
+      "expect": {
+        "rpc": ["ClearMemories"],
+        "no_write": true
+      }
+    },
+    {
+      "id": "recall_after_forget",
+      "utterance": "备用钥匙在哪里",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "absent": ["花盆", "备用钥匙"]
+      }
+    },
+    {
+      "id": "reencode_after_forget",
+      "utterance": "雨伞挂在门后挂钩",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_entry",
+      "nearby_objects": ["雨伞", "挂钩"],
+      "visual_objects": [
+        {
+          "object_type": "umbrella",
+          "display_name": "雨伞",
+          "location": "门后挂钩",
+          "confidence": 0.93
+        }
+      ],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true,
+        "verify_recall_after_write": true,
+        "verify_query": "雨伞在哪",
+        "contains": "挂钩"
+      }
+    }
+  ]
+}
