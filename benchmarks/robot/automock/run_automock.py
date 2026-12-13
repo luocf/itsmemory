@@ -518,6 +518,23 @@ def stage_contracts() -> Dict[str, Any]:
     checks["lab_defaults_doc"] = (
         ROOT / "docs" / "robot" / "45-Lab-Defaults-Decision.md"
     ).is_file()
+    checks["lab_bootstrap_module"] = (AUTO / "lab_bootstrap.py").is_file()
+    checks["lab_fetch_module"] = (AUTO / "lab_fetch.py").is_file()
+    checks["lab_bootstrap_script"] = (
+        ROOT / "scripts" / "run_robot_lab_bootstrap.sh"
+    ).is_file()
+    checks["lab_fetch_script"] = (
+        ROOT / "scripts" / "lab_fetch_faceid_datasets.sh"
+    ).is_file()
+    checks["lab_apply_defaults_script"] = (
+        ROOT / "scripts" / "lab_apply_defaults.sh"
+    ).is_file()
+    checks["fetch_manifest_json"] = (
+        ROBOT / "datasets" / "fetch_manifest.json"
+    ).is_file()
+    checks["lab_bootstrap_doc"] = (
+        ROOT / "docs" / "robot" / "46-Lab-Bootstrap.md"
+    ).is_file()
     try:
         from lab_defaults import load as lab_defaults_load  # noqa: WPS433
         from lab_defaults import render_md as lab_defaults_md  # noqa: WPS433

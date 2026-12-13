@@ -80,6 +80,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 | **Round33** | CI / RC 硬化 | ✅ workflow 扩容；`run_robot_ci_local.sh`；RC 增量契约；文档 43 |
 | **Round34** | 全量自动化测试唯一入口 | ✅ `run_robot_full_auto_test.sh`；precommit/CI 强制；文档 44 |
 | **Round35** | 实验室默认最优方案固化 | ✅ `lab_defaults.json`；文档 45；不 DROP / DigiFace 主栈 |
+| **Round36** | 后续任务一键 bootstrap | ✅ `lab_bootstrap` / `lab_fetch`；文档 46；LAB_BOOTSTRAP |
 
 ---
 

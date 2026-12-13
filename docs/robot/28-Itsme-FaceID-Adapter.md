@@ -29,17 +29,17 @@ patch = persona_to_rco_user_patch(cards[0])
 环境变量：
 
 ```bash
-# 默认 mock
-export NEUROMEM_ITSME_BACKEND=mock
-
-# 仓库内厂商示例（可直接跑）
-export NEUROMEM_ITSME_BACKEND=module:itsme_plugins.example_vendor_sdk:create_backend
-
-# 本机 itsme C ABI（ctypes → libitsme；仅 opaque user_id）
+# 推荐默认（Round35；亦可 source scripts/lab_apply_defaults.sh）
 export ITSME_ROOT=/path/to/itsme          # 可选，默认同级目录 ../itsme
 ./scripts/build_itsme_native_dylib.sh     # 产出 benchmarks/robot/itsme_plugins/native/libitsme.dylib
 export NEUROMEM_ITSME_BACKEND=module:itsme_plugins.native_ctypes:create_backend
 # recognize(rgb=..., width=..., height=...)；无帧时返回 []（不编造 id）
+
+# CI / 无 dylib 回退
+export NEUROMEM_ITSME_BACKEND=module:itsme_plugins.example_vendor_sdk:create_backend
+
+# 纯 mock
+export NEUROMEM_ITSME_BACKEND=mock
 
 # 生产：指向工厂函数，返回带 recognize() 的对象
 export NEUROMEM_ITSME_BACKEND=module:my_company.itsme_plugin:create_backend

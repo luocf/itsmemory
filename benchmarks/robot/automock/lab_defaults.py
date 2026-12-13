@@ -17,6 +17,21 @@ def load() -> Dict[str, Any]:
     return json.loads(DEFAULTS.read_text(encoding="utf-8"))
 
 
+def shell_exports(doc: Dict[str, Any] | None = None, *, face_root: str = "") -> str:
+    """Bash export lines for Round35 defaults."""
+    d = doc or load()
+    backend = d["vendor_sdk"]["default_backend"]
+    root = face_root or "${FACEID_DATASETS_ROOT:-$PWD/data/face}"
+    return "\n".join(
+        [
+            f'export NEUROMEM_ITSME_BACKEND="{backend}"',
+            f'export FACEID_DATASETS_ROOT="{root}"',
+            f'export LIVENESS_DATASET_ROOT="${{LIVENESS_DATASET_ROOT:-{root}/oulu_npu}}"',
+            f'export FAIRNESS_DATASET_ROOT="${{FAIRNESS_DATASET_ROOT:-{root}/rfw}}"',
+        ]
+    )
+
+
 def render_md(doc: Dict[str, Any]) -> str:
     face = doc["face_datasets"]
     sdk = doc["vendor_sdk"]

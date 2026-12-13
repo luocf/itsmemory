@@ -110,6 +110,7 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 24. ~~CI / RC 硬化~~ → Round33（workflow；`run_robot_ci_local.sh`；文档 43）  
 25. ~~全量自动测试唯一入口~~ → Round34（`run_robot_full_auto_test.sh`；文档 44；CI/precommit）  
 26. ~~实验室默认最优方案~~ → Round35（`lab_defaults.json`；文档 45；暂不 DROP）  
-27. **下一步（人工）**：注册 self-hosted Runner（L5）；按默认栈下载 DigiFace/LFW/OULU/RFW；真机 colcon bridge；厂商包就绪后切换 backend  
+27. ~~后续任务一键 bootstrap~~ → Round36（`run_robot_lab_bootstrap.sh`；文档 46；LFW/stand-in）  
+28. **下一步（人工）**：注册 self-hosted Runner（L5）；许可 DigiFace/OULU/RFW 真集替换 stand-in；真机 ROS+colcon  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

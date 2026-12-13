@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "policy": {
+    "require_accept_license_flag": true,
+    "never_commit_raw_faces": true,
+    "default_root_rel": "data/face",
+    "note": "Downloads stay under data/ (gitignored). DigiFace full dump is huge — prefer subset or layout stand-in."
+  },
+  "datasets": {
+    "lfw": {
+      "id": "lfw",
+      "auto_fetch": true,
+      "license": "research; verify http://vis-www.cs.umass.edu/lfw/ before production use",
+      "files": [
+        {
+          "url": "http://vis-www.cs.umass.edu/lfw/lfw.tgz",
+          "mirrors": [
+            "https://vis-www.cs.umass.edu/lfw/lfw.tgz"
+          ],
+          "name": "lfw.tgz",
+          "extract": "tgz",
+          "extract_to": "."
+        },
+        {
+          "url": "http://vis-www.cs.umass.edu/lfw/pairs.txt",
+          "mirrors": [
+            "https://vis-www.cs.umass.edu/lfw/pairs.txt",
+            "https://raw.githubusercontent.com/davidsandberg/facenet/master/data/pairs.txt"
+          ],
+          "name": "pairs.txt",
+          "extract": null
+        }
+      ],
+      "ready_when": ["lfw/", "pairs.txt"]
+    },
+    "digiface1m": {
+      "id": "digiface1m",
+      "auto_fetch": false,
+      "reason": "Microsoft DigiFace-1M requires accepting terms + large Azure blobs; use layout stand-in or manual subset",
+      "homepage": "https://microsoft.github.io/DigiFace1M/",
+      "stand_in": "layout_fixtures/digiface1m",
+      "manual_hint": "Download a 1k–10k identity subset from the DigiFace site into $FACEID_DATASETS_ROOT/digiface1m"
+    },
+    "oulu_npu": {
+      "id": "oulu_npu",
+      "auto_fetch": false,
+      "reason": "application / registration required",
+      "stand_in": "layout_fixtures/oulu_npu",
+      "write_protocol_stub": true
+    },
+    "rfw": {
+      "id": "rfw",
+      "auto_fetch": false,
+      "reason": "research release / registration",
+      "stand_in": "layout_fixtures/rfw",
+      "write_protocol_stub": true
+    }
+  }
+}

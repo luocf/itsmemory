@@ -152,6 +152,20 @@ def run_suite(*, profile: str = "full", skip_live: bool = False) -> SuiteReport:
     except (OSError, subprocess.CalledProcessError):
         pass
 
+    # 0) Apply lab defaults (native_ctypes + dataset roots) when unset
+    try:
+        from lab_defaults import load as _ld_load  # noqa: WPS433
+
+        _ld = _ld_load()
+        os.environ.setdefault(
+            "NEUROMEM_ITSME_BACKEND",
+            _ld["vendor_sdk"]["default_backend"],
+        )
+        face_default = str(ROOT / "data" / "face")
+        os.environ.setdefault("FACEID_DATASETS_ROOT", face_default)
+    except Exception:
+        pass
+
     # 1) Offline automock (includes contracts, agent, hil, lab_path, etc.)
     def automock():
         py = ROOT / "benchmarks" / ".venv" / "bin" / "python"
@@ -359,6 +373,18 @@ def run_suite(*, profile: str = "full", skip_live: bool = False) -> SuiteReport:
         return not missing, f"missing={missing}"
 
     _step(steps, "contracts_floor", "Required contract floor", contracts_floor)
+
+    # 13) Lab defaults artifact (soft evidence for Round35/36)
+    def lab_defaults_artifact():
+        return _py_mod("lab_defaults", "--write")
+
+    _step(
+        steps,
+        "lab_defaults",
+        "Lab defaults artifact",
+        lab_defaults_artifact,
+        required=True,
+    )
 
     n_ok = sum(1 for s in steps if s.ok)
     required = [s for s in steps if s.required]

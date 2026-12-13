@@ -236,5 +236,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-13 | Round33：CI/RC 硬化；本地 `run_robot_ci_local.sh`；workflow 上传 EFFECTIVENESS/LAB_PATH |
 | 2026-12-13 | Round34：全量自动测试唯一入口 FULL_AUTO_TEST；CI/precommit 强制 |
 | 2026-12-13 | Round35：实验室默认决策固化（DigiFace/native/colcon bridge/不 DROP） |
+| 2026-12-13 | Round36：Lab Bootstrap 一键后续；LFW 可拉 / DigiFace 等 stand-in；LAB_BOOTSTRAP |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*
