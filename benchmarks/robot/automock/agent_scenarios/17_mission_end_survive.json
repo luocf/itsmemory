@@ -1,0 +1,111 @@
+{
+  "id": "mission_end_survive",
+  "description": "开源借鉴 gbrain consolidate / Letta session boundary：Mission/Session 结束后关键事实仍可在新 Session 召回（巩固边界，非清盘）",
+  "inspired_by": ["gbrain consolidate", "Letta session boundary"],
+  "prd_stories": ["mission_end_survive"],
+  "rm_ids": ["RM-M01", "RM-M02", "RM-M03", "RM-C02", "RM-S02"],
+  "session_id": "agent_sess_mission_a",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "carol",
+  "role": "host",
+  "turns": [
+    {
+      "id": "a_task",
+      "utterance": "本轮任务：清理客厅地毯",
+      "parsed_action": "CLEANING",
+      "place_id": "home_living_room",
+      "nearby_objects": ["地毯"],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": { "rpc": ["ProcessContext"], "must_write": true, "emu_created": true }
+    },
+    {
+      "id": "a_place_rag",
+      "utterance": "客厅地毯已清完，抹布放回厨房水槽边",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_kitchen",
+      "nearby_objects": ["抹布", "水槽"],
+      "visual_objects": [
+        {
+          "object_type": "rag",
+          "display_name": "抹布",
+          "location": "厨房水槽边",
+          "confidence": 0.94
+        }
+      ],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": { "rpc": ["ProcessContext"], "must_write": true, "emu_created": true }
+    },
+    {
+      "id": "a_next_pref",
+      "utterance": "任务结束前确认：下次优先打扫阳台",
+      "parsed_action": "SOCIAL",
+      "place_id": "home_balcony",
+      "policy": { "remember": true, "recall": "never" },
+      "expect": { "rpc": ["ProcessContext"], "must_write": true, "emu_created": true }
+    },
+    {
+      "id": "a_end_mission",
+      "utterance": "本轮任务结束",
+      "policy": {
+        "remember": false,
+        "recall": "never",
+        "end_session": true
+      },
+      "expect": { "rpc": ["OnSessionEnd"], "no_write": true }
+    },
+    {
+      "id": "b_start",
+      "session_id": "agent_sess_mission_b",
+      "utterance": "开始新一轮巡检",
+      "parsed_action": "PATROL",
+      "place_id": "home_living_room",
+      "policy": {
+        "remember": true,
+        "recall": "never",
+        "start_session": true
+      },
+      "expect": {
+        "rpc": ["OnSessionStart", "ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "b_recall_rag",
+      "session_id": "agent_sess_mission_b",
+      "utterance": "抹布放在哪",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "水槽"
+      }
+    },
+    {
+      "id": "b_recall_next",
+      "session_id": "agent_sess_mission_b",
+      "utterance": "下次优先打扫哪里",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "阳台"
+      }
+    },
+    {
+      "id": "b_recall_task",
+      "session_id": "agent_sess_mission_b",
+      "utterance": "上一轮清理了什么",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "地毯"
+      }
+    }
+  ]
+}

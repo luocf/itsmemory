@@ -371,6 +371,10 @@ def run_suite(*, profile: str = "full", skip_live: bool = False) -> SuiteReport:
             "cross_session_stress_scenario",
             "forget_decay_scenario",
             "supersede_chain_scenario",
+            "spatial_multihop_scenario",
+            "skill_hint_reuse_scenario",
+            "mission_end_survive_scenario",
+            "fusion_adoption_ok",
         ]
         missing = [k for k in need if not checks.get(k)]
         return not missing, f"missing={missing}"

@@ -1,0 +1,127 @@
+{
+  "id": "spatial_multihop_recall",
+  "description": "开源借鉴 ConceptGraphs/gbrain：多条空间事实写入后，按房间/物体/邻接关系分别召回（多跳家居图）",
+  "inspired_by": ["ConceptGraphs", "Hydra", "gbrain multi-hop"],
+  "prd_stories": ["spatial_multihop"],
+  "rm_ids": ["RM-M01", "RM-M06", "RM-S02"],
+  "session_id": "agent_sess_spatial_mh",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "enc_glasses",
+      "utterance": "爸爸的眼镜放在书房书桌",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_study",
+      "nearby_objects": ["眼镜", "书桌"],
+      "visual_objects": [
+        {
+          "object_type": "glasses",
+          "display_name": "眼镜",
+          "location": "书房书桌",
+          "confidence": 0.95
+        }
+      ],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": { "rpc": ["ProcessContext"], "must_write": true, "emu_created": true }
+    },
+    {
+      "id": "enc_study_floor",
+      "utterance": "书房在二楼靠窗",
+      "parsed_action": "OBJECT_LOCATE",
+      "place_id": "home_study",
+      "nearby_objects": ["书房"],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": { "rpc": ["ProcessContext"], "must_write": true, "emu_created": true }
+    },
+    {
+      "id": "enc_slippers",
+      "utterance": "客人拖鞋放在玄关鞋柜",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_entry",
+      "nearby_objects": ["拖鞋", "鞋柜"],
+      "visual_objects": [
+        {
+          "object_type": "slippers",
+          "display_name": "拖鞋",
+          "location": "玄关鞋柜",
+          "confidence": 0.93
+        }
+      ],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": { "rpc": ["ProcessContext"], "must_write": true, "emu_created": true }
+    },
+    {
+      "id": "enc_book",
+      "utterance": "儿童绘本放在客厅书架第二层",
+      "parsed_action": "PICK_PLACE",
+      "place_id": "home_living_room",
+      "nearby_objects": ["绘本", "书架"],
+      "visual_objects": [
+        {
+          "object_type": "picture_book",
+          "display_name": "绘本",
+          "location": "客厅书架第二层",
+          "confidence": 0.92
+        }
+      ],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": { "rpc": ["ProcessContext"], "must_write": true, "emu_created": true }
+    },
+    {
+      "id": "enc_neighbor",
+      "utterance": "书房隔壁是儿童房",
+      "parsed_action": "OBJECT_LOCATE",
+      "place_id": "home_study",
+      "nearby_objects": ["儿童房", "书房"],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": { "rpc": ["ProcessContext"], "must_write": true, "emu_created": true }
+    },
+    {
+      "id": "q_glasses_room",
+      "utterance": "爸爸的眼镜在哪个房间",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "书房"
+      }
+    },
+    {
+      "id": "q_slippers",
+      "utterance": "客人拖鞋在哪",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "玄关"
+      }
+    },
+    {
+      "id": "q_book",
+      "utterance": "儿童绘本在哪",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "书架"
+      }
+    },
+    {
+      "id": "q_neighbor",
+      "utterance": "书房隔壁是什么",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "儿童房"
+      }
+    }
+  ]
+}

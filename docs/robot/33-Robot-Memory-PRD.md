@@ -238,5 +238,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-13 | Round35：实验室默认决策固化（DigiFace/native/colcon bridge/不 DROP） |
 | 2026-12-13 | Round36：Lab Bootstrap 一键后续；LFW 可拉 / DigiFace 等 stand-in；LAB_BOOTSTRAP |
 | 2026-12-13 | Round37：跨 Session 召回加压、ClearMemories 遗忘、supersede 链（Agent 12–14） |
+| 2026-12-13 | Round38：开源融合收口 — 空间多跳 / 技能复用 / Mission 结束后存活（Agent 15–17） |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

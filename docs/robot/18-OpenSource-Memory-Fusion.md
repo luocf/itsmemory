@@ -110,6 +110,9 @@ flowchart TB
 - [x] 扩展数据集生成器（含空间更新、多用户、多跳）  
 - [x] R1：`robot_actions.json` + AttentionGate 外置  
 - [x] R2：`LOCATED_IN` 边写入 Entity Graph（Round2）  
-- [x] Round6：UCO `visual_perception` 解析 + robot VMU 视觉定位套件
+- [x] Round6：UCO `visual_perception` 解析 + robot VMU 视觉定位套件  
+- [x] Round37：跨 Session / 遗忘 / supersede 链（Agent 12–14）  
+- [x] Round38：空间多跳 / 技能复用 / Mission 结束后存活（Agent 15–17）+ `fusion_adoption.json`  
+- [x] 采纳矩阵文档 [49](./49-OpenSource-Fusion-Adoption.md)
 
 *维护：联网复核后在本节表格补官方 URL；合并主线前更新 17 号文档状态列。*

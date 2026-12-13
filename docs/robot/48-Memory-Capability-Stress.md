@@ -33,7 +33,8 @@ PYTHONPATH=benchmarks/robot:benchmarks/robot/automock python3 -m dialogue_agent
 ## 3. 与 PRD
 
 覆盖故事：`cross_session_stress` / `forget_decay` / `supersede_chain`（见 `prd_story_coverage.json`）。  
-RM 映射：RM-M01/M02/M03、RM-S02/S04/S05。
+RM 映射：RM-M01/M02/M03、RM-S02/S04/S05。  
+开源融合续作：[49](./49-OpenSource-Fusion-Adoption.md)（Agent 15–17）。
 
 ---
 

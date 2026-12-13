@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "doc": "docs/robot/18-OpenSource-Memory-Fusion.md",
+  "round": 38,
+  "decided_at": "2026-12-13",
+  "policy": {
+    "absorb_ideas_not_sor": true,
+    "no_cloud_vector_default": true,
+    "no_motion_from_memory": true,
+    "no_dense_3d_in_core": true
+  },
+  "adoptions": [
+    {
+      "source": "Mem0",
+      "capability": "scoped memory (user/session/agent)",
+      "landed_as": "home_id / robot_id / user_id / session_id + tenant filters",
+      "evidence": ["RM-S03", "agent_scenarios/07_multi_user_isolation.json"],
+      "status": "done"
+    },
+    {
+      "source": "Zep/Graphiti",
+      "capability": "temporal facts valid_at/invalid_at",
+      "landed_as": "preference valid_until + LOCATED_IN SUPERSEDES + Agent supersede_chain",
+      "evidence": ["RM-M01", "RM-M02", "agent_scenarios/14_supersede_chain.json"],
+      "status": "done"
+    },
+    {
+      "source": "Letta/MemGPT",
+      "capability": "core/recall/archival tiers + session boundary",
+      "landed_as": "WM/EMU/SMK·Skill mapping + mission_end_survive",
+      "evidence": ["docs/robot/23-Memory-Control-and-Agent-Harness.md", "agent_scenarios/17_mission_end_survive.json"],
+      "status": "done"
+    },
+    {
+      "source": "gbrain",
+      "capability": "hybrid retrieve + consolidate/contradiction",
+      "landed_as": "CAR RRF + ConsolidationTrigger + cross_session/forget scenarios",
+      "evidence": ["runConsolidation", "agent_scenarios/12_cross_session_recall_stress.json", "agent_scenarios/13_forget_and_decay.json"],
+      "status": "done"
+    },
+    {
+      "source": "Hydra/ConceptGraphs",
+      "capability": "spatial scene graph",
+      "landed_as": "LOCATED_IN/NEAR/OWNED_BY + spatial_multihop_recall",
+      "evidence": ["entity_graph_store", "agent_scenarios/15_spatial_multihop_recall.json"],
+      "status": "done"
+    },
+    {
+      "source": "Voyager/KnowRob",
+      "capability": "skill recipes / procedural hints",
+      "landed_as": "SkillStore + robot_actions.json + skill_hint_reuse",
+      "evidence": ["RM-M05", "agent_scenarios/16_skill_hint_reuse.json", "config/profiles/robot_actions.json"],
+      "status": "done"
+    }
+  ],
+  "explicitly_not_adopted": [
+    "Markdown/Git dual SoR",
+    "default cloud vector DB",
+    "memory-emitted joint trajectories",
+    "full dense 3D reconstruction in-process"
+  ]
+}

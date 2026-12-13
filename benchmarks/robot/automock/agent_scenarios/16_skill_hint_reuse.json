@@ -1,0 +1,81 @@
+{
+  "id": "skill_hint_reuse",
+  "description": "开源借鉴 Voyager/KnowRob：写入程序性技能提示后，同类任务可召回提示（SkillStore/EMU 技能线索）",
+  "inspired_by": ["Voyager", "KnowRob recipes"],
+  "prd_stories": ["skill_hint_reuse"],
+  "rm_ids": ["RM-M05", "RM-S02"],
+  "session_id": "agent_sess_skill",
+  "home_id": "home_demo",
+  "robot_id": "robot_sim_01",
+  "user_id": "dave",
+  "role": "host",
+  "turns": [
+    {
+      "id": "enc_handover",
+      "utterance": "递水杯时先确认杯把朝向用户右手",
+      "parsed_action": "HANDOVER",
+      "place_id": "home_living_room",
+      "nearby_objects": ["水杯"],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true,
+        "decision_path_in": [
+          "NORMAL_RETRIEVAL",
+          "PREDICTION_ERROR",
+          "COGNITIVE_OFFLOADING",
+          "SKILL_FAST_PATH"
+        ]
+      }
+    },
+    {
+      "id": "enc_handover_reinforce",
+      "utterance": "上次递水杯成功，继续右手杯把朝向",
+      "parsed_action": "HANDOVER",
+      "place_id": "home_living_room",
+      "nearby_objects": ["水杯"],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "enc_door",
+      "utterance": "开门前先减速并语音提示正在开门",
+      "parsed_action": "NAVIGATE_TO",
+      "place_id": "home_entry",
+      "nearby_objects": ["门"],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "recall_handover",
+      "utterance": "递水杯要注意什么",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "右手"
+      }
+    },
+    {
+      "id": "recall_door",
+      "utterance": "开门前要做什么",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "减速"
+      }
+    }
+  ]
+}

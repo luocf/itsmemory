@@ -51,6 +51,21 @@
       "id": "supersede_chain",
       "title": "多次更新后召回最新（supersede 链）",
       "covered_by": ["supersede_chain", "object_relocate_recall"]
+    },
+    {
+      "id": "spatial_multihop",
+      "title": "家居空间多跳召回",
+      "covered_by": ["spatial_multihop_recall"]
+    },
+    {
+      "id": "skill_hint_reuse",
+      "title": "技能提示复用",
+      "covered_by": ["skill_hint_reuse"]
+    },
+    {
+      "id": "mission_end_survive",
+      "title": "Mission/Session 结束后事实仍可召回",
+      "covered_by": ["mission_end_survive"]
     }
   ]
 }

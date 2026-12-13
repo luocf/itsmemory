@@ -207,7 +207,7 @@ def stage_contracts() -> Dict[str, Any]:
     ).is_file()
     checks["dialogue_agent_module"] = (AUTO / "dialogue_agent.py").is_file()
     agent_scenarios = list((AUTO / "agent_scenarios").glob("*.json"))
-    checks["agent_scenarios_present"] = len(agent_scenarios) >= 14
+    checks["agent_scenarios_present"] = len(agent_scenarios) >= 17
     spoof_scenarios = [
         p for p in agent_scenarios if "spoof" in p.name.lower() or "no_face_bind" in p.name.lower()
     ]
@@ -219,6 +219,26 @@ def stage_contracts() -> Dict[str, Any]:
         "forget" in p.name or "decay" in p.name for p in agent_scenarios
     )
     checks["supersede_chain_scenario"] = any("supersede" in p.name for p in agent_scenarios)
+    checks["spatial_multihop_scenario"] = any("spatial_multihop" in p.name for p in agent_scenarios)
+    checks["skill_hint_reuse_scenario"] = any("skill_hint" in p.name for p in agent_scenarios)
+    checks["mission_end_survive_scenario"] = any("mission_end" in p.name for p in agent_scenarios)
+    checks["fusion_adoption_json"] = (
+        ROBOT / "datasets" / "fusion_adoption.json"
+    ).is_file()
+    checks["fusion_adoption_doc"] = (
+        ROOT / "docs" / "robot" / "49-OpenSource-Fusion-Adoption.md"
+    ).is_file()
+    try:
+        from fusion_adoption import load as fusion_load  # noqa: WPS433
+        from fusion_adoption import render_md as fusion_md  # noqa: WPS433
+        from fusion_adoption import sanity as fusion_sanity  # noqa: WPS433
+
+        fd = fusion_load()
+        fusion_sanity(fd)
+        checks["fusion_adoption_ok"] = True
+        (OUT_DIR / "FUSION_ADOPTION.md").write_text(fusion_md(fd), encoding="utf-8")
+    except Exception:
+        checks["fusion_adoption_ok"] = False
     checks["robot_memory_prd_doc"] = (
         ROOT / "docs" / "robot" / "33-Robot-Memory-PRD.md"
     ).is_file()
