@@ -11,7 +11,11 @@
     {"id": "CHARGE", "maps_to": "SYSTEM_ALERT", "attention_fields": ["battery_pct", "place_id"]},
     {"id": "SOCIAL", "maps_to": "VOICE_COMMAND", "attention_fields": ["user_id", "place_id"]},
     {"id": "PREFERENCE_QUERY", "maps_to": "VOICE_COMMAND", "attention_fields": ["user_id"]},
-    {"id": "EMERGENCY_STOP", "maps_to": "SYSTEM_ALERT", "attention_fields": ["emergency_stop"]}
+    {"id": "EMERGENCY_STOP", "maps_to": "SYSTEM_ALERT", "attention_fields": ["emergency_stop"]},
+    {"id": "PATROL", "maps_to": "NAVIGATION", "attention_fields": ["place_id", "map_id"], "note": "quadruped waypoint patrol"},
+    {"id": "FOLLOW", "maps_to": "NAVIGATION", "attention_fields": ["human_count", "user_id", "place_id"], "note": "follow owner / target"},
+    {"id": "DOCK", "maps_to": "SYSTEM_ALERT", "attention_fields": ["battery_pct", "place_id"], "note": "return to charge dock"},
+    {"id": "ZONE_AVOID", "maps_to": "VOICE_COMMAND", "attention_fields": ["place_id"], "note": "keep-out / no-go zone memory"}
   ],
   "safety": {
     "memory_emits_motion": false,

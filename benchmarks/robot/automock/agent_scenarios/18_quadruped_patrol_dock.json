@@ -1,0 +1,128 @@
+{
+  "id": "quadruped_patrol_dock",
+  "description": "机器狗：写入巡逻点/跟随距离/充电坞更新后，召回最新坞站与禁区策略",
+  "inspired_by": ["Unitree patrol", "home security dog"],
+  "prd_stories": ["quadruped_patrol_memory"],
+  "rm_ids": ["RM-M11", "RM-E09", "RM-Q17"],
+  "session_id": "agent_sess_quad",
+  "home_id": "home_demo",
+  "robot_id": "robot_dog_01",
+  "user_id": "alice",
+  "role": "host",
+  "turns": [
+    {
+      "id": "enc_patrol_a",
+      "utterance": "巡逻点A在一号门岗",
+      "parsed_action": "PATROL",
+      "place_id": "yard_gate_1",
+      "nearby_objects": ["巡逻点A", "门岗"],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true,
+        "decision_path_in": [
+          "NORMAL_RETRIEVAL",
+          "PREDICTION_ERROR",
+          "COGNITIVE_OFFLOADING",
+          "SKILL_FAST_PATH"
+        ]
+      }
+    },
+    {
+      "id": "enc_dock_old",
+      "utterance": "充电坞在地下车库B区",
+      "parsed_action": "DOCK",
+      "place_id": "garage_dock_b",
+      "nearby_objects": ["充电坞"],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "enc_dock_new",
+      "utterance": "充电坞改到地下车库C区快充桩",
+      "parsed_action": "DOCK",
+      "place_id": "garage_dock_c",
+      "nearby_objects": ["充电坞", "快充桩"],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "enc_follow",
+      "utterance": "跟随主人时保持两米距离",
+      "parsed_action": "FOLLOW",
+      "place_id": "yard_path",
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "enc_keepout",
+      "utterance": "儿童房是禁入区，夜间也不进入",
+      "parsed_action": "ZONE_AVOID",
+      "place_id": "home_kids_room",
+      "nearby_objects": ["禁入区"],
+      "policy": { "remember": true, "recall": "never" },
+      "expect": {
+        "rpc": ["ProcessContext"],
+        "must_write": true,
+        "emu_created": true
+      }
+    },
+    {
+      "id": "recall_dock",
+      "utterance": "充电坞现在在哪",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "C区"
+      }
+    },
+    {
+      "id": "recall_follow",
+      "utterance": "跟随主人保持多远",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "两米"
+      }
+    },
+    {
+      "id": "recall_keepout",
+      "utterance": "儿童房能不能进",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "禁入"
+      }
+    },
+    {
+      "id": "recall_patrol",
+      "utterance": "巡逻点A在哪",
+      "policy": { "remember": false, "recall": "always" },
+      "expect": {
+        "rpc": ["RetrieveMemory"],
+        "must_recall": true,
+        "no_write": true,
+        "contains": "门岗"
+      }
+    }
+  ]
+}

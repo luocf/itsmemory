@@ -72,6 +72,17 @@ RM_CHECK_HINTS: Dict[str, List[str]] = {
     "RM-Q14": ["scale_pack_fixtures_present"],
     "RM-M09": ["scale_pack_fixtures_present"],
     "RM-M10": ["scale_pack_fixtures_present"],
+    "RM-M11": [
+        "quadruped_suite_present",
+        "quadruped_actions_present",
+        "quadruped_agent_scenario",
+    ],
+    "RM-E09": ["quadruped_actions_present"],
+    "RM-Q17": [
+        "quadruped_suite_present",
+        "quadruped_agent_scenario",
+        "quadruped_prd_doc",
+    ],
 }
 
 

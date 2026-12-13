@@ -216,7 +216,24 @@ def stage_contracts() -> Dict[str, Any]:
     ).is_file()
     checks["dialogue_agent_module"] = (AUTO / "dialogue_agent.py").is_file()
     agent_scenarios = list((AUTO / "agent_scenarios").glob("*.json"))
-    checks["agent_scenarios_present"] = len(agent_scenarios) >= 17
+    checks["agent_scenarios_present"] = len(agent_scenarios) >= 18
+    checks["quadruped_suite_present"] = (
+        DATA_DIR / "quadruped_patrol_memory.json"
+    ).is_file()
+    try:
+        actions_doc = json.loads(ACTIONS_PATH.read_text(encoding="utf-8"))
+        action_ids = {a.get("id") for a in (actions_doc.get("actions") or [])}
+        checks["quadruped_actions_present"] = {"PATROL", "FOLLOW", "DOCK", "ZONE_AVOID"}.issubset(
+            action_ids
+        )
+    except (OSError, json.JSONDecodeError, TypeError):
+        checks["quadruped_actions_present"] = False
+    checks["quadruped_agent_scenario"] = any(
+        "quadruped" in p.name for p in agent_scenarios
+    )
+    checks["quadruped_prd_doc"] = (
+        ROOT / "docs" / "robot" / "55-Complete-PRD-and-Gap-Analysis.md"
+    ).is_file()
     spoof_scenarios = [
         p for p in agent_scenarios if "spoof" in p.name.lower() or "no_face_bind" in p.name.lower()
     ]
@@ -844,6 +861,17 @@ def stage_lint(gates: Dict[str, Any]) -> Dict[str, Any]:
             if not data.get("live_skip"):
                 live_skip_ok = False
                 break
+    quadruped_ok = True
+    if off.get("require_quadruped_suite"):
+        qpath = DATA_DIR / "quadruped_patrol_memory.json"
+        if not qpath.is_file():
+            quadruped_ok = False
+        else:
+            try:
+                qdata = json.loads(qpath.read_text(encoding="utf-8"))
+                quadruped_ok = qdata.get("form_factor") == "quadruped"
+            except (OSError, json.JSONDecodeError):
+                quadruped_ok = False
     gate_ok = (
         ok
         and stats["files"] >= int(off.get("min_fixture_suites", 1))
@@ -851,6 +879,7 @@ def stage_lint(gates: Dict[str, Any]) -> Dict[str, Any]:
         and stats["total_events"] >= int(off.get("min_total_events", 1))
         and scale_ok
         and live_skip_ok
+        and quadruped_ok
     )
     return {
         "passed": gate_ok,
@@ -858,12 +887,14 @@ def stage_lint(gates: Dict[str, Any]) -> Dict[str, Any]:
         "stats": stats,
         "scale_pack_ok": scale_ok,
         "live_skip_ok": live_skip_ok,
+        "quadruped_ok": quadruped_ok,
         "thresholds": {
             "min_fixture_suites": off.get("min_fixture_suites"),
             "min_total_queries": off.get("min_total_queries"),
             "min_total_events": off.get("min_total_events"),
             "require_scale_pack": off.get("require_scale_pack"),
             "require_live_skip_on_scale_pack": off.get("require_live_skip_on_scale_pack"),
+            "require_quadruped_suite": off.get("require_quadruped_suite"),
         },
     }
 

@@ -71,6 +71,11 @@
       "id": "thousand_scale_eval",
       "title": "千级多样性事件 + LoCoMo/ALFRED 改编门禁",
       "covered_by": ["scale_pack_fixtures", "thousand_scale_eval"]
+    },
+    {
+      "id": "quadruped_patrol_memory",
+      "title": "机器狗巡逻点/跟随/充电坞/禁区记忆",
+      "covered_by": ["quadruped_patrol_dock"]
     }
   ]
 }

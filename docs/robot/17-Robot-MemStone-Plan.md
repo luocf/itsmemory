@@ -119,7 +119,8 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 33. ~~Mac 自测 → Orin 迁移路径~~ → Round42（`run_robot_mac_selftest.sh`；文档 53；`lab_defaults.deployment_path`）  
 34. ~~千级评测扩展~~ → Round43（`generate_robot_scale_pack.py`；LoCoMo/ALFRED 改编；gates ≥3000；文档 54）  
 35. ~~完整 PRD + 缺口分析~~ → 文档 55（评测结果回写；机器狗/召回率等遗漏清单）  
-36. **下一步：** 按 55 §9 关闭 G1–G5；Mac 自测 / live；**Orin 待 Mac 软件绿后**  
-37. **可选 P2：** 人脸集实下载；Orin colcon；厂商 itsme；DROP `trip_chain_id`；官方 dump 折叠  
+36. ~~机器狗语义套件~~ → Round44（`quadruped_patrol_memory`；PATROL/FOLLOW/DOCK/ZONE_AVOID；Agent 18；关闭 G1）  
+37. **下一步：** 按 55 §9 关闭 G2–G5（千级召回率报表优先）；Mac 自测 / live；**Orin 待 Mac 软件绿后**  
+38. **可选 P2：** 人脸集实下载；Orin colcon；厂商 itsme；官方 dump 折叠；导航 bag→RCO（G12）  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

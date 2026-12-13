@@ -23,7 +23,7 @@
 | 千级 fixture 门禁 | ✅ | 16 suites / **3533** events / **3388** queries |
 | Offline automock 全绿 | ✅ | `automock_report.json` `passed=true` |
 | 实验室常驻 L5 / 真机 | ❌ | 无 self-hosted nightly_live |
-| 机器狗形态专属记忆语义 | ❌ | 需求未立项（见 §8） |
+| 机器狗形态专属记忆语义 | ✅ 合成门禁 | Round44 fixture + Agent；无开源对标集 |
 
 ---
 
@@ -109,7 +109,7 @@
 | RM-M08 | 显式不记 `persist_memory=false` | P0 | ✅ | Agent 02/05 |
 | **RM-M09** | **千级多样性事实（组合模板）** | P1 | ✅ | large_scale_home_memory + gates |
 | **RM-M10** | **开源对话/家务改编（LoCoMo/ALFRED）** | P1 | ✅ | opensource_*_adapt |
-| **RM-M11** | **机器狗语义：巡逻点 / 跟随 / 充电坞 / 禁区** | P1 | ❌ | **未立项；无 fixture** |
+| **RM-M11** | **机器狗语义：巡逻点 / 跟随 / 充电坞 / 禁区** | P1 | ✅ | `quadruped_patrol_memory` + Agent 18（Round44） |
 | **RM-M12** | **户外 / 多楼层 place 本体** | P2 | ❌ | 仅 home_* 室内模板 |
 | **RM-M13** | **时间锚定召回（「昨天」「上周」）** | P2 | 🔶 | 弱；无专用 query type 门禁 |
 | **RM-M14** | **多模态指代消解（「那个红的」）** | P2 | ❌ | 无评测 |
@@ -140,7 +140,7 @@
 | RM-E06 | 合成 FaceID 管线 | P0 | ✅ | faceid_pipeline |
 | RM-E07 | 真机 colcon / 厂商 SDK | P2 | 🔶 | 人工 |
 | RM-E08 | 外置 LFW/OULU 等 | P2 | 🔶 | 路径在，实下载人工 |
-| **RM-E09** | **四足 / 轮式形态 profile（动作+place 词典）** | P1 | ❌ | 仅通用家居 actions |
+| **RM-E09** | **四足形态 profile（动作+place 词典）** | P1 | ✅ | PATROL/FOLLOW/DOCK/ZONE_AVOID（Round44） |
 | **RM-E10** | **机器狗导航 bag → RCO 事件抽取流水线** | P2 | ❌ | 无 |
 
 ### 3.5 工程、评测与量产
@@ -163,7 +163,7 @@
 | **RM-Q14** | **千级包 live_skip（live 不拖死）** | P0 | ✅ | stage_live 过滤 |
 | **RM-Q15** | **千级包 top-k 召回率统计报表** | P1 | ❌ | 仅 lint 计数，无 retrieval score 报表 |
 | **RM-Q16** | **官方 LoCoMo/ALFRED dump 折叠 CI 可选** | P2 | 🔶 | env 钩子在；无默认 dump |
-| **RM-Q17** | **机器狗专项 suite + 门禁** | P1 | ❌ | 见 §8 |
+| **RM-Q17** | **机器狗专项 suite + 门禁** | P1 | ✅ | `require_quadruped_suite` + Agent 18 |
 | **RM-Q18** | **资源预算门禁（RSS/延迟）进 release** | P1 | 🔶 | probe 脚本有；未进 P0 gate |
 
 ---
@@ -303,7 +303,7 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/run_automock.py --offline-
 | Face **精度** | 弱 | 需外置集 |
 | 千级规模 | 强（计数） | Q13；缺 Q15 召回率报表 |
 | 具身注入 | 中 | HIL + gRPC；真机弱 |
-| 机器狗语义 | **无** | RM-M11 / E09 / Q17 |
+| 机器狗语义 | 中（合成） | RM-M11 / E09 / Q17；无开源对标集 |
 | 时间锚定 / 指代 | **无或弱** | M13/M14 |
 | L5 实验室 | 无常驻 | Q11 |
 
@@ -317,7 +317,7 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/run_automock.py --offline-
 
 | 缺口 ID | 描述 | 为何算遗漏 | 建议验收 |
 |---------|------|------------|----------|
-| **G1** | 机器狗 / 四足形态记忆语义（RM-M11、E09、Q17） | 产品若对机器狗售卖，现有「递水杯/打扫」模板不匹配巡检/跟随/坞站 | 新增 `quadruped_*` suites + actions |
+| **G1** | ~~机器狗 / 四足形态记忆语义~~ | ✅ Round44 已关闭：`quadruped_patrol_memory` + PATROL/FOLLOW/DOCK/ZONE_AVOID + Agent 18 | — |
 | **G2** | 千级 **召回效果** 报表（RM-Q15） | 现仅 events≥3000；不证明 haystack 下 top-1/top-k | offline retrieval score JSON |
 | **G3** | 资源预算进发版门禁（RM-Q18） | probe 有，release 未强制 | RSS/延迟阈值失败即红 |
 | **G4** | 时间锚定召回（RM-M13） | 家用口语高频，无专用门禁 | query type `temporal_recall` + Agent |
@@ -357,7 +357,7 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/run_automock.py --offline-
 
 | 迭代 | 做啥 | 关闭缺口 |
 |------|------|----------|
-| Round44 | `quadruped_patrol_memory` 合成套件 + `robot_actions` 扩展（PATROL/FOLLOW/DOCK） | G1 |
+| ~~Round44~~ | ~~机器狗套件~~ | ✅ G1 |
 | Round45 | 千级包 offline top-k 召回报表进 effectiveness | G2 |
 | Round46 | `temporal_recall` Agent + fixture | G4 |
 | Round47 | release 并入 resource probe 阈值 | G3 |
@@ -370,6 +370,7 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/run_automock.py --offline-
 | 日期 | 变更 |
 |------|------|
 | 2026-12-13 | 初版：在 33 基础上合并千级评测结果、完整 RM 扩展（M09–M15/E09–E10/Q13–Q18）与缺口 G1–G12 |
+| 2026-12-13 | Round44：关闭 G1（机器狗语义套件 + 动作本体 + Agent 18） |
 
 ---
 

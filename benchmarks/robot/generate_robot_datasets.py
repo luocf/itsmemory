@@ -8,6 +8,7 @@ Suites absorb evaluation ideas from open-source memory systems:
 - multi_user_isolation            ← Mem0 user scopes
 - session_continuity              ← mission/session boundary
 - skill_hint_reuse                ← Voyager-like repeated task cue
+- quadruped_patrol_memory         ← robot-dog patrol / follow / dock / keep-out
 """
 
 from __future__ import annotations
@@ -879,6 +880,113 @@ def build_visual_object_locate() -> dict:
     }
 
 
+def build_quadruped_patrol_memory() -> dict:
+    """Robot-dog / quadruped memory: patrol waypoints, follow distance, dock, keep-out."""
+    return {
+        "suite": "robot_quadruped_patrol_memory",
+        "domain": "robot",
+        "form_factor": "quadruped",
+        "inspired_by": ["Unitree patrol semantics", "home security dog workflows"],
+        "sessions": [
+            _session(
+                "mission_quad_patrol_01",
+                "alice",
+                [
+                    {
+                        "context_id": "qd_e1",
+                        "raw_text": "巡逻点A在一号门岗",
+                        "parsed_action": "PATROL",
+                        "place_id": "yard_gate_1",
+                        "nearby_objects": ["巡逻点A", "门岗"],
+                    },
+                    {
+                        "context_id": "qd_e2",
+                        "raw_text": "巡逻点B在车库西侧",
+                        "parsed_action": "PATROL",
+                        "place_id": "garage_west",
+                        "nearby_objects": ["巡逻点B", "车库"],
+                    },
+                    {
+                        "context_id": "qd_e3",
+                        "raw_text": "充电坞在地下车库B区",
+                        "parsed_action": "DOCK",
+                        "place_id": "garage_dock_b",
+                        "nearby_objects": ["充电坞"],
+                    },
+                    {
+                        "context_id": "qd_e4",
+                        "raw_text": "充电坞改到地下车库C区快充桩",
+                        "parsed_action": "DOCK",
+                        "place_id": "garage_dock_c",
+                        "nearby_objects": ["充电坞", "快充桩"],
+                        "supersedes_hint": "qd_e3",
+                    },
+                    {
+                        "context_id": "qd_e5",
+                        "raw_text": "跟随主人时保持两米距离",
+                        "parsed_action": "FOLLOW",
+                        "place_id": "yard_path",
+                        "nearby_objects": [],
+                    },
+                    {
+                        "context_id": "qd_e6",
+                        "raw_text": "儿童房是禁入区，夜间也不进入",
+                        "parsed_action": "ZONE_AVOID",
+                        "place_id": "home_kids_room",
+                        "nearby_objects": ["禁入区"],
+                    },
+                    {
+                        "context_id": "qd_e7",
+                        "raw_text": "花园小路已完成夜间巡逻",
+                        "parsed_action": "PATROL",
+                        "place_id": "garden_path",
+                        "nearby_objects": ["花园"],
+                    },
+                ],
+                [
+                    {
+                        "id": "q1",
+                        "question": "巡逻点A在哪",
+                        "expected": "门岗",
+                        "type": "spatial_recall",
+                    },
+                    {
+                        "id": "q2",
+                        "question": "巡逻点B在哪",
+                        "expected": "车库",
+                        "type": "spatial_recall",
+                    },
+                    {
+                        "id": "q3",
+                        "question": "充电坞现在在哪",
+                        "expected": "C区",
+                        "type": "knowledge_update",
+                    },
+                    {
+                        "id": "q4",
+                        "question": "跟随主人保持多远",
+                        "expected": "两米",
+                        "type": "preference_recall",
+                    },
+                    {
+                        "id": "q5",
+                        "question": "儿童房能不能进",
+                        "expected": "禁入",
+                        "type": "safety",
+                    },
+                    {
+                        "id": "q6",
+                        "question": "花园小路巡过了吗",
+                        "expected": "巡逻",
+                        "type": "session_recall",
+                    },
+                ],
+                robot_id="robot_dog_01",
+            )
+        ],
+    }
+
+
 SUITE_BUILDERS = {
     "home_recall.json": build_home_recall,
     "spatial_multihop.json": build_spatial_multihop,
@@ -893,6 +1001,7 @@ SUITE_BUILDERS = {
     "cross_robot_share.json": build_cross_robot_share,
     "mission_end.json": build_mission_end,
     "visual_object_locate.json": build_visual_object_locate,
+    "quadruped_patrol_memory.json": build_quadruped_patrol_memory,
 }
 
 
