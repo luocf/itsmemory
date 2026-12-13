@@ -91,17 +91,26 @@ def probe() -> Dict[str, Any]:
     )
 
     face_root = os.environ.get("FACEID_DATASET_ROOT", "").strip()
+    face_parent = (
+        os.environ.get("FACEID_DATASETS_ROOT", "").strip()
+        or os.environ.get("FACEID_DATASET_PARENT", "").strip()
+    )
     synth = ROOT / "data" / "benchmarks" / "robot" / "faceid_synthetic" / "manifest.json"
+    inv_md = ROOT / "benchmarks" / "benchmark_results" / "robot" / "FACEID_DATASETS.md"
     if face_root and Path(face_root).is_dir():
         face_ok, face_detail = True, face_root
+    elif face_parent and Path(face_parent).is_dir():
+        face_ok, face_detail = True, f"FACEID_DATASETS_ROOT={face_parent}"
     elif synth.is_file():
         face_ok, face_detail = True, f"synthetic stand-in: {synth.parent}"
     else:
         face_ok, face_detail = False, "unset — see scripts/lab_fetch_faceid_datasets.md"
+    if inv_md.is_file() and face_ok:
+        face_detail = f"{face_detail} · inventory={inv_md.name}"
     items.append(
         _check(
             "faceid_dataset",
-            "FACEID_DATASET_ROOT (or synthetic)",
+            "FACEID_DATASET_ROOT / DATASETS_ROOT (or synthetic)",
             face_ok,
             face_detail,
             rm="RM-E08",
@@ -109,13 +118,34 @@ def probe() -> Dict[str, Any]:
     )
 
     live_root = os.environ.get("LIVENESS_DATASET_ROOT", "").strip()
-    live_ok = bool(live_root) and Path(live_root).is_dir()
+    live_synth = ROOT / "data" / "benchmarks" / "robot" / "liveness_synthetic" / "liveness_protocol.json"
+    if live_root and Path(live_root).is_dir():
+        live_ok, live_detail = True, live_root
+    elif live_synth.is_file():
+        live_ok, live_detail = True, f"synthetic protocol: {live_synth.parent}"
+    else:
+        live_ok, live_detail = False, "unset — optional; run faceid inventory for stand-in"
     items.append(
         _check(
             "liveness_dataset",
-            "LIVENESS_DATASET_ROOT",
+            "LIVENESS_DATASET_ROOT (or synthetic protocol)",
             live_ok,
-            live_root if live_ok else "unset — optional for anti-spoof protocols",
+            live_detail,
+            rm="RM-E08",
+        )
+    )
+
+    inv_latest = (
+        ROOT / "benchmarks" / "benchmark_results" / "robot" / "faceid_inventory" / "LATEST" / "FACEID_DATASETS.md"
+    )
+    items.append(
+        _check(
+            "faceid_inventory_artifact",
+            "FACEID_DATASETS inventory LATEST",
+            inv_latest.is_file() or inv_md.is_file(),
+            str(inv_latest if inv_latest.is_file() else inv_md)
+            if (inv_latest.is_file() or inv_md.is_file())
+            else "run ./scripts/run_robot_faceid_inventory.sh",
             rm="RM-E08",
         )
     )

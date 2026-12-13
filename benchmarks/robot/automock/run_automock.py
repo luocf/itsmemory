@@ -443,6 +443,33 @@ def stage_contracts() -> Dict[str, Any]:
         ROOT / "docs" / "robot" / "37-Local-Live-Smoke.md"
     ).is_file()
     # live_smoke_artifact is optional offline — produced by ./scripts/run_robot_live_smoke.sh
+    checks["faceid_inventory_module"] = (
+        ROOT / "benchmarks" / "robot" / "itsme_plugins" / "faceid_inventory.py"
+    ).is_file()
+    checks["faceid_inventory_script"] = (
+        ROOT / "scripts" / "run_robot_faceid_inventory.sh"
+    ).is_file()
+    checks["faceid_inventory_doc"] = (
+        ROOT / "docs" / "robot" / "38-FaceID-Dataset-Inventory.md"
+    ).is_file()
+    try:
+        import sys as _sys
+
+        _robot = str(ROOT / "benchmarks" / "robot")
+        if _robot not in _sys.path:
+            _sys.path.insert(0, _robot)
+        from itsme_plugins.faceid_inventory import inventory as faceid_inventory_fn  # noqa: WPS433
+        from itsme_plugins.faceid_inventory import write_artifacts as faceid_inv_write  # noqa: WPS433
+
+        inv_rep = faceid_inventory_fn()
+        faceid_inv_write(inv_rep)
+        checks["faceid_inventory_ok"] = bool(inv_rep.get("ok")) and (
+            bool(inv_rep.get("synthetic_ok")) or int(inv_rep.get("n_datasets_ok") or 0) >= 1
+        )
+        checks["faceid_inventory_liveness_soft"] = bool(inv_rep.get("liveness_ok"))
+    except Exception:
+        checks["faceid_inventory_ok"] = False
+        checks["faceid_inventory_liveness_soft"] = False
     try:
         from lab_env_probe import probe as lab_env_probe_fn  # noqa: WPS433
 

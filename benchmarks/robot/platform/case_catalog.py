@@ -19,6 +19,7 @@ OUT_DIR = ROOT / "benchmarks" / "benchmark_results" / "robot"
 REPORT_PATH = OUT_DIR / "automock_report.json"
 SIM_HIL_REPORT = OUT_DIR / "sim_hil_report.json"
 FACEID_PIPELINE_REPORT = OUT_DIR / "faceid_pipeline_report.json"
+FACEID_INVENTORY = OUT_DIR / "faceid_inventory.json"
 OPEN_DATASETS_CATALOG = ROOT / "benchmarks" / "robot" / "datasets" / "open_datasets_catalog.json"
 FACEID_SYNTH_MANIFEST = DATA_DIR / "faceid_synthetic" / "manifest.json"
 SCENARIO_DIR = AUTO / "agent_scenarios"
@@ -477,6 +478,21 @@ def list_faceid_cases(report: Optional[Dict[str, Any]] = None) -> List[Dict[str,
     pipe = _load_json(FACEID_PIPELINE_REPORT) or {}
     cases: List[Dict[str, Any]] = []
 
+    inv = _load_json(FACEID_INVENTORY) or {}
+    present_ids = {
+        str(d.get("dataset_id"))
+        for d in (inv.get("datasets") or [])
+        if d.get("ok")
+    }
+    present_ids.update(str(x) for x in (inv.get("p0_face_present") or []))
+    if inv.get("synthetic_ok"):
+        present_ids.add("neuromem_synthetic")
+    live_ok_ids = {
+        str(x.get("dataset_id"))
+        for x in (inv.get("liveness") or [])
+        if x.get("ok")
+    }
+
     # Synthetic local smoke
     synth_ok = bool(pipe.get("ok")) if pipe else bool(checks.get("faceid_pipeline_ok"))
     synth_ran = bool(pipe) or ("faceid_pipeline_ok" in checks)
@@ -495,6 +511,26 @@ def list_faceid_cases(report: Optional[Dict[str, Any]] = None) -> List[Dict[str,
             },
         }
     )
+    inv_ran = bool(inv) or bool(checks.get("faceid_inventory_ok"))
+    cases.append(
+        {
+            "kind": "faceid",
+            "id": "faceid_multi_inventory",
+            "title": "多数据集库存探测",
+            "description": "FACEID_DATASET(S)_ROOT + 合成/活体协议 → FACEID_DATASETS.md",
+            "status": _status_from_bool(
+                bool(checks.get("faceid_inventory_ok") or inv.get("ok")) if inv_ran else None,
+                ran=inv_ran,
+            ),
+            "summary": {
+                "n_datasets_ok": inv.get("n_datasets_ok"),
+                "n_external_ok": inv.get("n_external_ok"),
+                "p0_face_present": inv.get("p0_face_present"),
+                "priority": "P0",
+                "local": True,
+            },
+        }
+    )
 
     cat = _load_json(OPEN_DATASETS_CATALOG) or {}
     categories = cat.get("categories") or {}
@@ -508,7 +544,16 @@ def list_faceid_cases(report: Optional[Dict[str, Any]] = None) -> List[Dict[str,
             if not cid:
                 continue
             status = "pending"
-            if cid == "neuromem_synthetic" and checks.get("open_datasets_catalog_ok"):
+            if cid == "neuromem_synthetic" and (
+                checks.get("open_datasets_catalog_ok") or cid in present_ids
+            ):
+                status = "pass"
+            elif bucket == "liveness" and (
+                cid in live_ok_ids or (cid == "oulu_npu" and "liveness_synthetic" in live_ok_ids)
+            ):
+                # real root wins; synthetic only soft-marks protocol harness readiness
+                status = "pass" if cid in live_ok_ids else "pending"
+            elif cid in present_ids:
                 status = "pass"
             cases.append(
                 {
@@ -520,8 +565,9 @@ def list_faceid_cases(report: Optional[Dict[str, Any]] = None) -> List[Dict[str,
                     "summary": {
                         "priority": row.get("priority"),
                         "bucket": bucket,
-                        "local": cid == "neuromem_synthetic",
+                        "local": cid == "neuromem_synthetic" or cid in present_ids,
                         "homepage_hint": row.get("homepage_hint"),
+                        "inventory_hit": cid in present_ids or cid in live_ok_ids,
                     },
                 }
             )
@@ -547,6 +593,18 @@ def get_faceid_case(case_id: str, report: Optional[Dict[str, Any]] = None) -> Op
                 ]
                 effects["patches_sample"] = (pipe.get("patches") or [])[:3]
                 effects["manifest_identities"] = len(man.get("identities") or [])
+            elif case_id == "faceid_multi_inventory":
+                inv = _load_json(FACEID_INVENTORY) or {}
+                process = [
+                    {"step": "scan_env_roots", "ok": True},
+                    {"step": "probe_datasets", "count": inv.get("n_datasets_ok")},
+                    {"step": "external_open_set", "ok": bool(inv.get("external_open_set"))},
+                    {"step": "liveness_protocol", "ok": bool(inv.get("liveness_ok"))},
+                    {"step": "write_FACEID_DATASETS", "ok": bool(inv.get("ok"))},
+                ]
+                effects["p0_face_present"] = inv.get("p0_face_present")
+                effects["n_external_ok"] = inv.get("n_external_ok")
+                effects["datasets"] = (inv.get("datasets") or [])[:8]
             else:
                 process = [
                     {"step": "catalog_entry", "ok": True},

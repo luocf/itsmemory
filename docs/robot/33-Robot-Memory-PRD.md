@@ -124,7 +124,7 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | **RM-E05** | 开源集评测路径 | catalog + harness；原图不入库 | P1 | ✅ | 文档 31 + harness |
 | **RM-E06** | 合成 FaceID 管线 | CI 无真人 BMP → RCO patches | P0 | ✅ | `faceid_pipeline_ok` |
 | **RM-E07** | 真机 colcon / 厂商 SDK | 实验室替换 mock | P2 | 🔶 | 文档 30；人工 |
-| **RM-E08** | 外置 LFW/DigiFace/OULU | 本机目录探测 | P2 | 🔶 | `FACEID_DATASET_ROOT` |
+| **RM-E08** | 外置 LFW/DigiFace/OULU | 本机多集库存探测 + 报表 | P2 | ✅ 路径 | `run_robot_faceid_inventory.sh`；外置集仍需人工下载 |
 
 ### 3.5 工程与量产门禁
 
@@ -209,7 +209,7 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 项 | 优先级 | 依赖 |
 |----|--------|------|
 | Self-hosted runner + nightly live 常绿 | P2 | 实验室账号 |
-| DigiFace/LFW/OULU 本地探测进回归报表 | P2 | 许可下载 |
+| DigiFace/LFW/OULU **实下载**后库存命中 | P2 | 许可下载（探测脚本 ✅ Round28） |
 | 厂商 itsme SDK 替换 example | P2 | 厂商交付 |
 | colcon 真机包 | P2 | ROS2 主机 |
 | 存储层 DROP `trip_chain_id` | P3 | 见 [36](./36-TripChain-Migration-Notes.md)（未执行） |
@@ -226,5 +226,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-12 | Round25：RC Freeze 门禁；活体协议 metadata harness；CI 归档 RM 矩阵 |
 | 2026-12-13 | Round26：Lab Env Probe；trip_chain 迁移备忘文档 |
 | 2026-12-13 | Round27：本地 Live Smoke 门禁（开发机 live mean=1.0） |
+| 2026-12-13 | Round28：FaceID 多数据集库存 → FACEID_DATASETS；活体协议合成 stand-in |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

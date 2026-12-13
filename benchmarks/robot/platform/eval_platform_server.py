@@ -46,6 +46,7 @@ RC_FREEZE_LATEST = OUT_DIR / "rc_freeze" / "LATEST"
 RM_ACCEPTANCE = OUT_DIR / "RM_ACCEPTANCE.md"
 LAB_ENV_REPORT = OUT_DIR / "LAB_ENV_REPORT.md"
 LIVE_SMOKE_LATEST = OUT_DIR / "live_smoke" / "LATEST"
+FACEID_INVENTORY_LATEST = OUT_DIR / "faceid_inventory" / "LATEST"
 LAB_GATE_LATEST = OUT_DIR / "lab_gate" / "LATEST"
 ROUNDS_DIR = OUT_DIR / "rounds"
 
@@ -158,6 +159,8 @@ def _command_for_mode(mode: str) -> List[str]:
         return ["bash", str(ROOT / "scripts/run_robot_lab_env_probe.sh")]
     if mode == "live-smoke":
         return ["bash", str(ROOT / "scripts/run_robot_live_smoke.sh")]
+    if mode == "faceid-inventory":
+        return ["bash", str(ROOT / "scripts/run_robot_faceid_inventory.sh")]
     raise ValueError(f"unknown mode: {mode}")
 
 
@@ -219,6 +222,18 @@ def build_ops() -> Dict[str, Any]:
             "path": str(LIVE_SMOKE_LATEST),
             "ready_md": ls.read_text(encoding="utf-8") if ls.is_file() else "",
         }
+    faceid_inv = None
+    if FACEID_INVENTORY_LATEST.is_dir():
+        fim = FACEID_INVENTORY_LATEST / "FACEID_DATASETS.md"
+        faceid_inv = {
+            "path": str(FACEID_INVENTORY_LATEST),
+            "ready_md": fim.read_text(encoding="utf-8") if fim.is_file() else "",
+        }
+    elif (OUT_DIR / "FACEID_DATASETS.md").is_file():
+        faceid_inv = {
+            "path": str(OUT_DIR / "FACEID_DATASETS.md"),
+            "ready_md": (OUT_DIR / "FACEID_DATASETS.md").read_text(encoding="utf-8"),
+        }
     rounds: List[Dict[str, Any]] = []
     if ROUNDS_DIR.is_dir():
         for p in sorted(ROUNDS_DIR.glob("round_*"), reverse=True)[:8]:
@@ -241,6 +256,7 @@ def build_ops() -> Dict[str, Any]:
         "rm_acceptance_md": rm_acceptance_md,
         "lab_env_md": lab_env_md,
         "live_smoke_latest": live_smoke,
+        "faceid_inventory_latest": faceid_inv,
         "rounds": rounds,
     }
 
@@ -460,6 +476,7 @@ async def start_run(payload: Dict[str, Any]):
         "rc-freeze",
         "lab-env",
         "live-smoke",
+        "faceid-inventory",
     }
     if mode not in allowed:
         return JSONResponse({"error": f"mode must be one of {sorted(allowed)}"}, status_code=400)

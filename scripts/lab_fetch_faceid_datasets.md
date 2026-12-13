@@ -3,9 +3,14 @@
 **不要**把人脸原图提交进 iMemStone git。下载到机器本地目录后设置：
 
 ```bash
+# 单集
 export FACEID_DATASET_ROOT=/data/face/<dataset>
 export FACEID_DATASET_ID=<id>
 ./scripts/run_robot_faceid_dataset_probe.sh
+
+# 多集父目录（推荐）→ FACEID_DATASETS.md
+export FACEID_DATASETS_ROOT=/data/face
+./scripts/run_robot_faceid_inventory.sh
 ```
 
 | 优先级 | ID | 建议本地路径 | 获取方式（复核官网许可） |
