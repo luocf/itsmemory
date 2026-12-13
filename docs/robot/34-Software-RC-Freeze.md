@@ -28,9 +28,12 @@
 | 1 | Software Ready 绿 | `SOFTWARE_READY` |
 | 2 | PRD 存在且故事覆盖 | `prd_story_coverage_ok` |
 | 3 | RM 验收矩阵无 P0 gap | `RM_ACCEPTANCE.md` |
-| 4 | Agent ≥9 / HIL ≥4 | automock harness |
+| 4 | Agent ≥11 / HIL ≥4 | automock harness |
 | 5 | FaceID 合成管线 | `faceid_pipeline_ok` |
-| 6 | Release 资产可归档 | `run_robot_release_gate.sh`（本脚本可 `--with-release`） |
+| 6 | Lab-path 布局夹具 dry-run | `lab_path_dryrun_ok` |
+| 7 | protocol sample + trip 双写审计 | `protocol_sample_ok` / `trip_chain_dual_write_audit_ok` |
+| 8 | CI 硬化文档 / workflow | [43](./43-CI-and-RC-Hardening.md) |
+| 9 | Release 资产可归档 | `run_robot_release_gate.sh`（本脚本可 `--with-release`） |
 
 打标签建议：
 

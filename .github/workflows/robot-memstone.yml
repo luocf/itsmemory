@@ -27,6 +27,13 @@ jobs:
       - name: FaceID synthetic pipeline
         run: bash scripts/run_robot_faceid_pipeline.sh
 
+      - name: Lab path dry-run (layout fixtures)
+        run: bash scripts/run_robot_lab_path_dryrun.sh
+
+      - name: Effectiveness scorecard
+        run: |
+          PYTHONPATH=benchmarks/robot/automock python3 -m effectiveness --write
+
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -37,6 +44,13 @@ jobs:
             benchmarks/benchmark_results/robot/junit.xml
             benchmarks/benchmark_results/robot/RM_ACCEPTANCE.md
             benchmarks/benchmark_results/robot/faceid_pipeline_report.json
+            benchmarks/benchmark_results/robot/FACEID_DATASETS.md
+            benchmarks/benchmark_results/robot/PROTOCOL_SAMPLE.md
+            benchmarks/benchmark_results/robot/TRIP_CHAIN_AUDIT.md
+            benchmarks/benchmark_results/robot/EFFECTIVENESS.md
+            benchmarks/benchmark_results/robot/LAB_PATH_DRYRUN.md
+            benchmarks/benchmark_results/robot/lab_path_dryrun/LATEST/**
+            benchmarks/benchmark_results/robot/effectiveness/LATEST/**
           if-no-files-found: warn
 
   robot-cpp-smoke:
@@ -72,6 +86,20 @@ jobs:
             fi
           done
 
+  robot-nightly-live-dryrun:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nightly LIVE DRY_RUN prerequisites
+        run: DRY_RUN=1 REQUIRE_LIVE=0 bash scripts/run_robot_nightly_live.sh
+      - name: Upload dry-run summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: robot-nightly-live-dryrun
+          path: benchmarks/benchmark_results/robot/nightly_live/LATEST/**
+          if-no-files-found: warn
+
   robot-nightly-offline:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -91,6 +119,8 @@ jobs:
             benchmarks/benchmark_results/robot/nightly/**
             benchmarks/benchmark_results/robot/opc_autopilot/LATEST.json
             benchmarks/benchmark_results/robot/opc_autopilot/LATEST_SUMMARY.md
+            benchmarks/benchmark_results/robot/LAB_PATH_DRYRUN.md
+            benchmarks/benchmark_results/robot/EFFECTIVENESS.md
           if-no-files-found: warn
 
   robot-ros-bridge-mock:

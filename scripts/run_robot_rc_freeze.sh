@@ -63,37 +63,48 @@ required = [
     "software_ready_script",
     "agent_scenarios_present",
     "sim_hil_missions_present",
+    "lab_path_dryrun_ok",
+    "lab_path_external_open_set",
+    "protocol_sample_ok",
+    "trip_chain_dual_write_audit_ok",
+    "effectiveness_doc",
+    "ci_local_script",
+    "ci_hardening_doc",
     "rc_freeze_script",
     "rc_freeze_doc",
 ]
 missing = [k for k in required if not checks.get(k)]
 agent_n = ((report.get("stages") or {}).get("agent_harness") or {}).get("offline", {}).get("scenario_count")
 hil_n = ((report.get("stages") or {}).get("sim_hil") or {}).get("offline", {}).get("mission_count")
+agent_floor_ok = int(agent_n or 0) >= 11
+eff = report.get("effectiveness") or {}
 lines = [
     f"# RC_FREEZE ({os.environ['STAMP']})",
     "",
     f"- **git:** `{os.environ['GIT_BRANCH']}@{os.environ['GIT_SHA']}`",
     f"- **automock_passed:** `{report.get('passed')}`",
-    f"- **agent_scenarios:** `{agent_n}`",
+    f"- **agent_scenarios:** `{agent_n}` (need ≥11)",
     f"- **sim_hil_missions:** `{hil_n}`",
+    f"- **effectiveness_verdict:** `{eff.get('verdict')}`",
     f"- **with_release:** `{os.environ['WITH_RELEASE']}`",
     f"- **contract_missing:** `{missing}`",
     "",
     "## Freeze scope",
     "- Software P0 (RM) green",
     "- PRD story coverage green",
-    "- FaceID synthetic opaque pipeline green",
+    "- FaceID synthetic + lab-path layout fixtures green",
+    "- protocol sample + trip_chain dual-write audit green",
     "- Lab live / vendor SDK / colcon NOT required",
     "",
     "## Artifacts",
     "- `SOFTWARE_READY` via software_ready/LATEST",
-    "- `RM_ACCEPTANCE.md`",
+    "- `RM_ACCEPTANCE.md` / `EFFECTIVENESS.md` / `LAB_PATH_DRYRUN.md`",
     "- `docs/robot/33-Robot-Memory-PRD.md`",
     "",
-    "See docs/robot/34-Software-RC-Freeze.md",
+    "See docs/robot/34-Software-RC-Freeze.md · docs/robot/43-CI-and-RC-Hardening.md",
     "",
 ]
-if missing or not report.get("passed"):
+if missing or not report.get("passed") or not agent_floor_ok:
     lines.append("**STATUS: NOT FROZEN**")
     Path(os.environ["READY"]).write_text("\n".join(lines) + "\n", encoding="utf-8")
     raise SystemExit(1)
@@ -107,6 +118,8 @@ cp -f "${RM}" "${OUT_DIR}/" 2>/dev/null || true
 cp -f docs/robot/33-Robot-Memory-PRD.md "${OUT_DIR}/PRD.md"
 cp -f benchmarks/benchmark_results/robot/software_ready/LATEST/SOFTWARE_READY.md \
   "${OUT_DIR}/" 2>/dev/null || true
+cp -f benchmarks/benchmark_results/robot/EFFECTIVENESS.md "${OUT_DIR}/" 2>/dev/null || true
+cp -f benchmarks/benchmark_results/robot/LAB_PATH_DRYRUN.md "${OUT_DIR}/" 2>/dev/null || true
 
 LATEST="${OUT_ROOT}/LATEST"
 rm -rf "${LATEST}"

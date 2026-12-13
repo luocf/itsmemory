@@ -232,5 +232,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-13 | Round30：trip_chain 双写审计；spoof 不绑定 Agent 11；software_ready/证据包扩容 |
 | 2026-12-13 | Round31：记忆有效性分层证明 → EFFECTIVENESS；文档 41 |
 | 2026-12-13 | Round32：实验室路径 Dry-Run（布局夹具 + nightly_live DRY_RUN）可自动化 |
+| 2026-12-13 | Round33：CI/RC 硬化；本地 `run_robot_ci_local.sh`；workflow 上传 EFFECTIVENESS/LAB_PATH |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

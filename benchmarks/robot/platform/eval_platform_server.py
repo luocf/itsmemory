@@ -50,6 +50,7 @@ FACEID_INVENTORY_LATEST = OUT_DIR / "faceid_inventory" / "LATEST"
 PROTOCOL_SAMPLE_LATEST = OUT_DIR / "protocol_sample" / "LATEST"
 EFFECTIVENESS_LATEST = OUT_DIR / "effectiveness" / "LATEST"
 LAB_PATH_DRYRUN_LATEST = OUT_DIR / "lab_path_dryrun" / "LATEST"
+CI_LOCAL_LATEST = OUT_DIR / "ci_local" / "LATEST"
 LAB_GATE_LATEST = OUT_DIR / "lab_gate" / "LATEST"
 ROUNDS_DIR = OUT_DIR / "rounds"
 
@@ -170,6 +171,8 @@ def _command_for_mode(mode: str) -> List[str]:
         return ["bash", str(ROOT / "scripts/run_robot_effectiveness.sh")]
     if mode == "lab-path-dryrun":
         return ["bash", str(ROOT / "scripts/run_robot_lab_path_dryrun.sh")]
+    if mode == "ci-local":
+        return ["bash", str(ROOT / "scripts/run_robot_ci_local.sh")]
     raise ValueError(f"unknown mode: {mode}")
 
 
@@ -279,6 +282,13 @@ def build_ops() -> Dict[str, Any]:
             "path": str(OUT_DIR / "LAB_PATH_DRYRUN.md"),
             "ready_md": (OUT_DIR / "LAB_PATH_DRYRUN.md").read_text(encoding="utf-8"),
         }
+    ci_local = None
+    if CI_LOCAL_LATEST.is_dir():
+        cim = CI_LOCAL_LATEST / "CI_LOCAL.md"
+        ci_local = {
+            "path": str(CI_LOCAL_LATEST),
+            "ready_md": cim.read_text(encoding="utf-8") if cim.is_file() else "",
+        }
     rounds: List[Dict[str, Any]] = []
     if ROUNDS_DIR.is_dir():
         for p in sorted(ROUNDS_DIR.glob("round_*"), reverse=True)[:8]:
@@ -305,6 +315,7 @@ def build_ops() -> Dict[str, Any]:
         "protocol_sample_latest": protocol_sample,
         "effectiveness_latest": effectiveness,
         "lab_path_dryrun_latest": lab_path,
+        "ci_local_latest": ci_local,
         "rounds": rounds,
     }
 
@@ -528,6 +539,7 @@ async def start_run(payload: Dict[str, Any]):
         "protocol-sample",
         "effectiveness",
         "lab-path-dryrun",
+        "ci-local",
     }
     if mode not in allowed:
         return JSONResponse({"error": f"mode must be one of {sorted(allowed)}"}, status_code=400)

@@ -499,6 +499,22 @@ def stage_contracts() -> Dict[str, Any]:
     checks["layout_fixtures_generator"] = (
         ROBOT / "generate_faceid_layout_fixtures.py"
     ).is_file()
+    checks["ci_local_script"] = (
+        ROOT / "scripts" / "run_robot_ci_local.sh"
+    ).is_file()
+    checks["ci_hardening_doc"] = (
+        ROOT / "docs" / "robot" / "43-CI-and-RC-Hardening.md"
+    ).is_file()
+    checks["ci_workflow_present"] = (
+        ROOT / ".github" / "workflows" / "robot-memstone.yml"
+    ).is_file()
+    try:
+        wf = (ROOT / ".github" / "workflows" / "robot-memstone.yml").read_text(encoding="utf-8")
+        checks["ci_workflow_lab_path"] = "lab_path_dryrun" in wf or "lab-path" in wf
+        checks["ci_workflow_dryrun_job"] = "nightly-live-dryrun" in wf or "DRY_RUN" in wf
+    except OSError:
+        checks["ci_workflow_lab_path"] = False
+        checks["ci_workflow_dryrun_job"] = False
     try:
         from lab_path_dryrun import run_dryrun as lab_path_dryrun_fn  # noqa: WPS433
         from lab_path_dryrun import write_artifacts as lab_path_write  # noqa: WPS433

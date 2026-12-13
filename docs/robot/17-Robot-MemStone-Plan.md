@@ -107,6 +107,7 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 21. ~~trip_chain 双写审计 + spoof 不绑定~~ → Round30（`trip_chain_audit`；Agent 11；文档 40）  
 22. ~~记忆有效性证明一页~~ → Round31（`run_robot_effectiveness.sh`；文档 41；EFFECTIVENESS）  
 23. ~~实验室路径 Dry-Run 自动化~~ → Round32（layout fixtures；`lab_path_dryrun`；文档 42）  
-24. **下一步（人工实验室）**：self-hosted 真 `nightly_live`（L5）；许可下载替换夹具；colcon 真编；厂商 SDK；DROP trip_chain 另专项  
+24. ~~CI / RC 硬化~~ → Round33（workflow；`run_robot_ci_local.sh`；文档 43）  
+25. **下一步（人工实验室）**：self-hosted 真 `nightly_live`（L5）；许可下载替换夹具；colcon 真编；厂商 SDK；DROP trip_chain 另专项  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*
