@@ -426,6 +426,33 @@ def stage_contracts() -> Dict[str, Any]:
         checks["liveness_harness_ok"] = bool(liveness_self_test().get("ok"))
     except Exception:
         checks["liveness_harness_ok"] = False
+    checks["protocol_sample_module"] = (
+        ROBOT / "itsme_plugins" / "protocol_sample.py"
+    ).is_file()
+    checks["protocol_sample_script"] = (
+        ROOT / "scripts" / "run_robot_protocol_sample.sh"
+    ).is_file()
+    checks["protocol_sample_doc"] = (
+        ROOT / "docs" / "robot" / "39-Protocol-Sample.md"
+    ).is_file()
+    try:
+        import sys as _sys2
+
+        _robot2 = str(ROOT / "benchmarks" / "robot")
+        if _robot2 not in _sys2.path:
+            _sys2.path.insert(0, _robot2)
+        from itsme_plugins.protocol_sample import run_sample as protocol_sample_fn  # noqa: WPS433
+        from itsme_plugins.protocol_sample import write_artifacts as protocol_sample_write  # noqa: WPS433
+
+        ps_rep = protocol_sample_fn()
+        protocol_sample_write(ps_rep)
+        checks["protocol_sample_ok"] = bool(ps_rep.get("ok"))
+        checks["protocol_sample_fairness_ok"] = bool((ps_rep.get("fairness") or {}).get("ok"))
+        checks["protocol_sample_liveness_ok"] = bool((ps_rep.get("liveness") or {}).get("ok"))
+    except Exception:
+        checks["protocol_sample_ok"] = False
+        checks["protocol_sample_fairness_ok"] = False
+        checks["protocol_sample_liveness_ok"] = False
     checks["lab_env_probe_module"] = (AUTO / "lab_env_probe.py").is_file()
     checks["lab_env_probe_script"] = (
         ROOT / "scripts" / "run_robot_lab_env_probe.sh"

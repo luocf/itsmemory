@@ -41,16 +41,16 @@ RM_CHECK_HINTS: Dict[str, List[str]] = {
     "RM-E06": ["faceid_pipeline_ok"],
     "RM-E08": ["faceid_inventory_ok", "faceid_inventory_script"],
     "RM-Q01": ["rco_valid"],
-    "RM-Q12": ["live_smoke_script", "live_smoke_doc"],
     "RM-Q02": ["release_gate_script"],
     "RM-Q03": ["release_gate_script"],
     "RM-Q04": ["prod_conf_present", "prod_domain_robot"],
     "RM-Q05": ["eval_platform_server"],
     "RM-Q06": ["eval_platform_html", "eval_platform_faceid_cases"],
     "RM-Q07": ["sim_hil_module", "sim_hil_missions_present"],
-    "RM-Q08": ["nightly_live_script"],
+    "RM-Q08": ["nightly_live_script", "protocol_sample_ok"],
     "RM-Q09": ["software_ready_script", "software_ready_doc"],
     "RM-Q10": ["lab_gate_script"],
+    "RM-Q12": ["live_smoke_script", "live_smoke_doc"],
 }
 
 

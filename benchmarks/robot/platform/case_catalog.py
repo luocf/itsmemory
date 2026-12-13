@@ -20,6 +20,7 @@ REPORT_PATH = OUT_DIR / "automock_report.json"
 SIM_HIL_REPORT = OUT_DIR / "sim_hil_report.json"
 FACEID_PIPELINE_REPORT = OUT_DIR / "faceid_pipeline_report.json"
 FACEID_INVENTORY = OUT_DIR / "faceid_inventory.json"
+PROTOCOL_SAMPLE = OUT_DIR / "protocol_sample.json"
 OPEN_DATASETS_CATALOG = ROOT / "benchmarks" / "robot" / "datasets" / "open_datasets_catalog.json"
 FACEID_SYNTH_MANIFEST = DATA_DIR / "faceid_synthetic" / "manifest.json"
 SCENARIO_DIR = AUTO / "agent_scenarios"
@@ -531,6 +532,27 @@ def list_faceid_cases(report: Optional[Dict[str, Any]] = None) -> List[Dict[str,
             },
         }
     )
+    ps = _load_json(PROTOCOL_SAMPLE) or {}
+    ps_ran = bool(ps) or bool(checks.get("protocol_sample_ok"))
+    cases.append(
+        {
+            "kind": "faceid",
+            "id": "protocol_liveness_fairness_sample",
+            "title": "活体/公平性协议抽样",
+            "description": "分层 live/spoof + RFW-style cohort opaque pairs → PROTOCOL_SAMPLE.md",
+            "status": _status_from_bool(
+                bool(checks.get("protocol_sample_ok") or ps.get("ok")) if ps_ran else None,
+                ran=ps_ran,
+            ),
+            "summary": {
+                "n_live": ((ps.get("liveness") or {}).get("n_live_drawn")),
+                "n_spoof": ((ps.get("liveness") or {}).get("n_spoof_drawn")),
+                "cohorts": ((ps.get("fairness") or {}).get("cohorts")),
+                "priority": "P1",
+                "local": True,
+            },
+        }
+    )
 
     cat = _load_json(OPEN_DATASETS_CATALOG) or {}
     categories = cat.get("categories") or {}
@@ -605,6 +627,20 @@ def get_faceid_case(case_id: str, report: Optional[Dict[str, Any]] = None) -> Op
                 effects["p0_face_present"] = inv.get("p0_face_present")
                 effects["n_external_ok"] = inv.get("n_external_ok")
                 effects["datasets"] = (inv.get("datasets") or [])[:8]
+            elif case_id == "protocol_liveness_fairness_sample":
+                ps = _load_json(PROTOCOL_SAMPLE) or {}
+                live = ps.get("liveness") or {}
+                fair = ps.get("fairness") or {}
+                process = [
+                    {"step": "load_liveness_protocol", "ok": bool(live.get("ok"))},
+                    {"step": "stratified_live_spoof", "live": live.get("n_live_drawn"), "spoof": live.get("n_spoof_drawn")},
+                    {"step": "fairness_cohort_draw", "cohorts": fair.get("cohorts")},
+                    {"step": "opaque_face_ids_only", "ok": True},
+                    {"step": "write_PROTOCOL_SAMPLE", "ok": bool(ps.get("ok"))},
+                ]
+                effects["attacks_covered"] = live.get("attacks_covered")
+                effects["fairness_drawn"] = (fair.get("drawn") or [])[:8]
+                effects["binding_rule"] = ps.get("neuromem_binding_rule")
             else:
                 process = [
                     {"step": "catalog_entry", "ok": True},

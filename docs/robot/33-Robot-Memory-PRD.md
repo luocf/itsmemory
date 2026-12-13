@@ -213,7 +213,7 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 厂商 itsme SDK 替换 example | P2 | 厂商交付 |
 | colcon 真机包 | P2 | ROS2 主机 |
 | 存储层 DROP `trip_chain_id` | P3 | 见 [36](./36-TripChain-Migration-Notes.md)（未执行） |
-| 公平性 / 活体协议抽样自动化 | P3 | 数据集；脚手架 ✅ `liveness_harness` |
+| 公平性 / 活体协议 **外置实抽** | P3 | 数据集下载（抽样脚本 ✅ Round29 `protocol_sample`） |
 
 ---
 
@@ -227,5 +227,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-13 | Round26：Lab Env Probe；trip_chain 迁移备忘文档 |
 | 2026-12-13 | Round27：本地 Live Smoke 门禁（开发机 live mean=1.0） |
 | 2026-12-13 | Round28：FaceID 多数据集库存 → FACEID_DATASETS；活体协议合成 stand-in |
+| 2026-12-13 | Round29：活体分层 + RFW 公平性抽样 → PROTOCOL_SAMPLE；nightly 归档 |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

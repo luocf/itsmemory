@@ -27,6 +27,12 @@ bash "${ROOT}/scripts/run_robot_opc_autopilot.sh" offline --max-attempts=2 \
 echo "[robot-nightly] FaceID synthetic pipeline (opaque ids)" | tee -a "${LOG}"
 bash "${ROOT}/scripts/run_robot_faceid_pipeline.sh" 2>&1 | tee -a "${LOG}" || true
 
+echo "[robot-nightly] FaceID multi-dataset inventory" | tee -a "${LOG}"
+bash "${ROOT}/scripts/run_robot_faceid_inventory.sh" 2>&1 | tee -a "${LOG}" || true
+
+echo "[robot-nightly] liveness/fairness protocol sample" | tee -a "${LOG}"
+bash "${ROOT}/scripts/run_robot_protocol_sample.sh" 2>&1 | tee -a "${LOG}" || true
+
 echo "[robot-nightly] offline automock (authoritative report)" | tee -a "${LOG}"
 "${PYTHON}" benchmarks/robot/automock/run_automock.py --offline-only --scale 1 \
   2>&1 | tee -a "${LOG}"
@@ -82,6 +88,14 @@ cp -f benchmarks/benchmark_results/robot/opc_autopilot/LATEST_SUMMARY.md \
   "${OUT_DIR}/opc_LATEST_SUMMARY.md" 2>/dev/null || true
 cp -f benchmarks/benchmark_results/robot/faceid_pipeline_report.json \
   "${OUT_DIR}/faceid_pipeline_report.json" 2>/dev/null || true
+cp -f benchmarks/benchmark_results/robot/FACEID_DATASETS.md \
+  "${OUT_DIR}/FACEID_DATASETS.md" 2>/dev/null || true
+cp -f benchmarks/benchmark_results/robot/faceid_inventory.json \
+  "${OUT_DIR}/faceid_inventory.json" 2>/dev/null || true
+cp -f benchmarks/benchmark_results/robot/PROTOCOL_SAMPLE.md \
+  "${OUT_DIR}/PROTOCOL_SAMPLE.md" 2>/dev/null || true
+cp -f benchmarks/benchmark_results/robot/protocol_sample.json \
+  "${OUT_DIR}/protocol_sample.json" 2>/dev/null || true
 
 LIVE_OK="${LIVE_OK}" LIVE_NOTE="${LIVE_NOTE}" OUT_DIR="${OUT_DIR}" SUMMARY="${SUMMARY}" \
 STAMP="${STAMP}" python3 - <<'PY' | tee -a "${LOG}"
@@ -122,6 +136,8 @@ lines = [
     f"- **live_attempted:** `{os.environ.get('LIVE_OK')}` ({os.environ.get('LIVE_NOTE')})",
     f"- **live_mean_score:** `{mean}`",
     f"- **faceid_pipeline_ok:** `{(stages.get('contracts') or {}).get('checks', {}).get('faceid_pipeline_ok')}`",
+    f"- **faceid_inventory_ok:** `{(stages.get('contracts') or {}).get('checks', {}).get('faceid_inventory_ok')}`",
+    f"- **protocol_sample_ok:** `{(stages.get('contracts') or {}).get('checks', {}).get('protocol_sample_ok')}`",
     f"- **session_id_public_only:** `{(stages.get('contracts') or {}).get('checks', {}).get('session_id_public_only')}`",
     "",
     "## Stages",

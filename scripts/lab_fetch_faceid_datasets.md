@@ -35,4 +35,11 @@ PYTHONPATH=benchmarks/robot python3 -m itsme_plugins.liveness_harness \
 export LIVENESS_DATASET_ROOT=/data/face/oulu_npu
 ```
 
-详见 `docs/robot/31-Open-Datasets-Survey.md` · `docs/robot/34-Software-RC-Freeze.md`。
+公平性 spot-check（可选 RFW）：
+
+```bash
+export FAIRNESS_DATASET_ROOT=/data/face/rfw   # 含 fairness_protocol.json
+./scripts/run_robot_protocol_sample.sh
+```
+
+详见 `docs/robot/31-Open-Datasets-Survey.md` · `docs/robot/39-Protocol-Sample.md` · `docs/robot/34-Software-RC-Freeze.md`。

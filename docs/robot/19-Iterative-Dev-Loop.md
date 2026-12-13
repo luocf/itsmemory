@@ -73,6 +73,7 @@ Plan  →  Implement  →  Expand fixtures  →  Automock offline
 | **Round26** | 实验室环境探测 + trip 迁移备忘 | ✅ `lab_env_probe`；文档 35/36；评测台 Lab Env |
 | **Round27** | 本地 Live Smoke（mean=1.0） | ✅ `run_robot_live_smoke.sh`；文档 37；LIVE_SMOKE 归档 |
 | **Round28** | 外置 FaceID 多数据集库存（RM-E08） | ✅ `faceid_inventory`；文档 38；FACEID_DATASETS；Eval Inventory |
+| **Round29** | 活体/公平性协议抽样（P3） | ✅ `protocol_sample`；文档 39；nightly 归档 PROTOCOL_SAMPLE |
 
 ---
 
