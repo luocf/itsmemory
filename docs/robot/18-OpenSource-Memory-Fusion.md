@@ -114,6 +114,8 @@ flowchart TB
 - [x] Round37：跨 Session / 遗忘 / supersede 链（Agent 12–14）  
 - [x] Round38：空间多跳 / 技能复用 / Mission 结束后存活（Agent 15–17）+ `fusion_adoption.json`  
 - [x] 采纳矩阵文档 [49](./49-OpenSource-Fusion-Adoption.md)  
-- [x] Round39：CAR `applySupersedeDemotion` + `listSupersededEmuIds`（[50](./50-Latest-Fact-Ranking.md)）
+- [x] Round39：CAR `applySupersedeDemotion` + `listSupersededEmuIds`（[50](./50-Latest-Fact-Ranking.md)）  
+- [x] Round40：进程内 Agent 14–17 门禁（[51](./51-InProcess-Memory-Capability-Gate.md)）  
+- [x] Round41：Live 全量 Agent 加压入口（[52](./52-Live-Agent-Full-Pressure.md)）
 
 *维护：联网复核后在本节表格补官方 URL；合并主线前更新 17 号文档状态列。*

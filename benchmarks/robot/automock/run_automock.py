@@ -231,6 +231,41 @@ def stage_contracts() -> Dict[str, Any]:
     checks["latest_fact_ranking_doc"] = (
         ROOT / "docs" / "robot" / "50-Latest-Fact-Ranking.md"
     ).is_file()
+    checks["inprocess_memcap_doc"] = (
+        ROOT / "docs" / "robot" / "51-InProcess-Memory-Capability-Gate.md"
+    ).is_file()
+    checks["inprocess_memcap_test"] = (
+        ROOT / "test" / "unit" / "robot_memory_capability_service_test.cpp"
+    ).is_file()
+    checks["inprocess_memcap_verify_script"] = (
+        ROOT / "scripts" / "run_robot_memory_capability_verify.sh"
+    ).is_file()
+    checks["agent_live_all_script"] = (
+        ROOT / "scripts" / "run_robot_agent_live_all.sh"
+    ).is_file()
+    checks["agent_live_all_doc"] = (
+        ROOT / "docs" / "robot" / "52-Live-Agent-Full-Pressure.md"
+    ).is_file()
+    checks["mac_orin_migration_doc"] = (
+        ROOT / "docs" / "robot" / "53-Mac-to-Orin-Migration.md"
+    ).is_file()
+    checks["mac_selftest_script"] = (
+        ROOT / "scripts" / "run_robot_mac_selftest.sh"
+    ).is_file()
+    try:
+        ld = json.loads(
+            (ROOT / "benchmarks" / "robot" / "datasets" / "lab_defaults.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        dep = ld.get("deployment_path") or {}
+        checks["deployment_path_mac_then_orin"] = (
+            dep.get("strategy") == "mac_selftest_then_orin"
+            and dep.get("current_phase") == "mac_debug_selftest"
+            and (dep.get("orin") or {}).get("execute_now") is False
+        )
+    except (OSError, json.JSONDecodeError, TypeError):
+        checks["deployment_path_mac_then_orin"] = False
     try:
         fr = (ROOT / "src" / "engine" / "car_retrieval" / "fusion_ranker.cpp").read_text(
             encoding="utf-8"

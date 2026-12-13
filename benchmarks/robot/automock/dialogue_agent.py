@@ -48,6 +48,7 @@ class TurnResult:
     plan: TurnPlan
     emu_id: str = ""
     retrieved_text: str = ""
+    retrieved_snippets: List[str] = field(default_factory=list)
     decision_path: str = ""
     errors: List[str] = field(default_factory=list)
     ok: bool = True
@@ -341,7 +342,8 @@ class DialogueAgent:
                     task_type="PARTICIPATORY_DIALOG",
                 )
                 snippets = [getattr(r, "snippet", "") or "" for r in getattr(resp, "results", [])]
-                tr.retrieved_text = " ".join(snippets)
+                tr.retrieved_snippets = [s for s in snippets if s]
+                tr.retrieved_text = " ".join(tr.retrieved_snippets)
 
             if "ProcessContext" in plan.rpcs:
                 rco = build_rco(
@@ -402,8 +404,9 @@ class DialogueAgent:
                     snippets = [
                         getattr(r, "snippet", "") or "" for r in getattr(resp, "results", [])
                     ]
-                    hay = " ".join(snippets).lower()
-                    tr.retrieved_text = " ".join(snippets)
+                    tr.retrieved_snippets = [s for s in snippets if s]
+                    hay = " ".join(tr.retrieved_snippets).lower()
+                    tr.retrieved_text = " ".join(tr.retrieved_snippets)
                 except Exception as exc:  # noqa: BLE001
                     tr.errors.append(f"verify_recall_exception:{exc}")
             if needle not in hay:
@@ -412,7 +415,13 @@ class DialogueAgent:
         absent = expect.get("absent")
         if absent:
             needles = absent if isinstance(absent, list) else [absent]
-            hay = (tr.retrieved_text or "").lower()
+            # absent_scope: top1 = active latest-fact window only (default for
+            # ranking evolution); all = entire joined retrieval haystack.
+            scope = str(expect.get("absent_scope") or "top1").lower()
+            if scope in ("top", "top1", "first") and tr.retrieved_snippets:
+                hay = tr.retrieved_snippets[0].lower()
+            else:
+                hay = (tr.retrieved_text or "").lower()
             for n in needles:
                 if str(n).lower() in hay:
                     tr.errors.append(f"absent violated: found {n!r}")

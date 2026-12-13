@@ -37,6 +37,14 @@
 PYTHONPATH=benchmarks/robot:benchmarks/robot/automock python3 -m dialogue_agent
 PYTHONPATH=benchmarks/robot:benchmarks/robot/automock python3 -m fusion_adoption --write
 ./scripts/run_robot_full_auto_test.sh --skip-live --fast
+
+# Live（需本机 :50051 / neuromem_server）
+./scripts/run_robot_agent_live_15_17.sh
+# → benchmarks/benchmark_results/robot/agent_live_15_17/AGENT_LIVE_15_17.md
+
+# 进程内门禁（不依赖 gRPC / 沙箱友好）
+./scripts/run_robot_memory_capability_verify.sh
+# → benchmarks/benchmark_results/robot/memory_capability_verify/
 ```
 
 ---

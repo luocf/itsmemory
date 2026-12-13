@@ -14,9 +14,10 @@
 
 1. `EntityGraphStore::listSupersededEmuIds(user)`：查出所有 `supersedes` 边的目标 EMU_REF  
 2. `FusionRanker::applySupersedeDemotion`：对命中集合乘以 `0.08`  
-3. `RetrieveMemory` 在填充时间戳与时间衰减之后、同题分组排序之前调用  
+3. **Drop**：SUPERSEDES 目标从活跃召回结果中移除（避免 top-K 仍泄漏旧文案）  
+4. 同题 CJK 分组后**每组只保留最新一条**（偏好演化无图边时同样生效）  
 
-仍保留时间戳同题分组（CJK overlap）；降权覆盖「同题字符差异大」的移位场景。
+`RetrieveMemory` 在时间衰减之后、截断 `maxResults` 之前完成上述步骤。
 
 ## 3. 验证
 
@@ -26,7 +27,11 @@ cmake --build build --target test_entity_graph_store test_fusion_ranker_graph -j
 ./build/test/test_fusion_ranker_graph
 ```
 
-Agent：`14_supersede_chain`（live 时更易命中最新）。
+Agent：`14_supersede_chain`（live；`absent_scope=top1` 只约束活跃第一条，避免 top-K 残影误杀）。
+
+进程内：`RobotMemoryCapabilityServiceTest.SupersedeLatestFactWins`（见 [51-InProcess-Memory-Capability-Gate](./51-InProcess-Memory-Capability-Gate.md)）。
+
+本机 live 前请用新二进制：`cmake --build build --target neuromem_server -j && ./scripts/run_robot_restart_server.sh --fresh`。
 
 ---
 

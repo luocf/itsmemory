@@ -280,6 +280,22 @@ if(GTest_FOUND)
     )
     add_test(NAME unit_embodiment_service COMMAND test_embodiment_service)
 
+    # In-process Agent 14–17 memory capabilities (no gRPC / no localhost)
+    add_executable(test_robot_memory_capability_service
+        unit/robot_memory_capability_service_test.cpp
+    )
+    target_include_directories(test_robot_memory_capability_service PRIVATE
+        ${CMAKE_SOURCE_DIR}/src
+    )
+    target_link_libraries(test_robot_memory_capability_service PRIVATE
+        neuromem_adapter
+        neuromem_service_lib
+        GTest::gtest
+        GTest::gtest_main
+    )
+    add_test(NAME unit_robot_memory_capability_service
+             COMMAND test_robot_memory_capability_service)
+
     add_executable(test_attention_gate_overlay
         unit/attention_gate_overlay_test.cpp
     )

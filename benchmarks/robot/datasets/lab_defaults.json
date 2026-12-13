@@ -61,6 +61,7 @@
     "execute_now": false,
     "why": "company machines disallow GitHub Actions self-hosted runners; not a memory-capability blocker",
     "substitute_for_evidence": [
+      "./scripts/run_robot_mac_selftest.sh",
       "./scripts/run_robot_live_smoke.sh",
       "./scripts/run_robot_full_auto_test.sh"
     ],
@@ -69,5 +70,35 @@
     "labels": ["self-hosted", "neuromem"],
     "variable": "ROBOT_NIGHTLY_LIVE=1",
     "command": "./scripts/run_robot_nightly_live.sh"
+  },
+  "deployment_path": {
+    "strategy": "mac_selftest_then_orin",
+    "current_phase": "mac_debug_selftest",
+    "doc": "docs/robot/53-Mac-to-Orin-Migration.md",
+    "mac": {
+      "role": "debug_auto_test_eval",
+      "selftest_script": "scripts/run_robot_mac_selftest.sh",
+      "gates": [
+        "scripts/run_robot_memory_capability_verify.sh",
+        "scripts/run_robot_full_auto_test.sh",
+        "scripts/run_robot_rc_freeze.sh",
+        "scripts/run_robot_agent_live_all.sh"
+      ],
+      "claim": "software_RC / SOFTWARE_EFFECTIVE"
+    },
+    "orin": {
+      "role": "device_bringup_after_mac_green",
+      "execute_now": false,
+      "arch": "linux-aarch64",
+      "checklist": [
+        "native_or_cross_build_neuromem_server",
+        "prod_conf_ready_status",
+        "inprocess_memcap_on_device",
+        "live_agent_subset",
+        "colcon_neuromem_robot_bridge",
+        "optional_vendor_itsme"
+      ],
+      "why_defer": "finish Mac automated selftest/eval first; Orin is port + HIL, not a second memory stack"
+    }
   }
 }

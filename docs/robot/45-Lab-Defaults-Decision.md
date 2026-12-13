@@ -79,4 +79,15 @@ source install/setup.bash
 
 ---
 
+## 4. 部署路径：Mac 自测 → Orin（已定）
+
+| 阶段 | 平台 | 做什么 |
+|------|------|--------|
+| **现在** | macOS | 调试功能 + `./scripts/run_robot_mac_selftest.sh` 自动化测试/评测 |
+| **之后** | NVIDIA Orin | Mac 软件门禁绿后再做 aarch64 移植与整机联调 |
+
+详见 [53-Mac-to-Orin-Migration](./53-Mac-to-Orin-Migration.md)。Orin **现在不执行**（`deployment_path.orin.execute_now=false`）。
+
+---
+
 *维护：改默认策略先改 `lab_defaults.json`，再改本文与探测脚本。*

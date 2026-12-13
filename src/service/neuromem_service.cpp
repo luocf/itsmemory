@@ -1694,6 +1694,18 @@ RetrieveMemoryResult NeuroMemService::retrieveMemory(
         const auto superseded =
             impl_->entityGraphStore->listSupersededEmuIds(userId);
         impl_->fusionRanker->applySupersedeDemotion(fusedResults, superseded);
+        // Active recall: drop SUPERSEDES targets entirely (Graphiti invalid_at).
+        // Demotion alone still left stale snippets in top-K and broke Agent
+        // absent checks (e.g. supersede_chain still seeing 玄关/厨房).
+        if (!superseded.empty()) {
+            fusedResults.erase(
+                std::remove_if(
+                    fusedResults.begin(), fusedResults.end(),
+                    [&](const FusedResult& r) {
+                        return superseded.count(r.emuId) > 0;
+                    }),
+                fusedResults.end());
+        }
     }
 
     // ── Re-sort by fusedScore with timestamp as tie-breaker ──────
@@ -1812,12 +1824,14 @@ RetrieveMemoryResult NeuroMemService::retrieveMemory(
                 return maxA > maxB;
             });
 
-        // Flatten groups into final order
+        // Flatten groups into final order. Within each same-topic group keep
+        // only the newest EMU so preference / placement evolution does not
+        // leak stale wording into the active recall window.
         std::vector<FusedResult> sorted;
-        sorted.reserve(numResults);
+        sorted.reserve(sortedGroups.size());
         for (const auto& group : sortedGroups) {
-            for (size_t idx : group) {
-                sorted.push_back(std::move(fusedResults[idx]));
+            if (!group.empty()) {
+                sorted.push_back(std::move(fusedResults[group[0]]));
             }
         }
         fusedResults = std::move(sorted);

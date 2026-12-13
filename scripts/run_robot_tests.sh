@@ -45,7 +45,7 @@ esac
 
 # Optional C++ unit smoke (robot adapter + RCO enrich)
 if [[ -d build ]]; then
-  for tgt in test_platform_adapter test_rco_platform_enrich test_embodiment_service; do
+  for tgt in test_platform_adapter test_rco_platform_enrich test_embodiment_service test_robot_memory_capability_service; do
     if cmake --build build --target "$tgt" -j8 >/dev/null 2>&1; then
       echo "[robot-automock] C++ ${tgt}"
       if [[ -x ./build/test/$tgt ]]; then

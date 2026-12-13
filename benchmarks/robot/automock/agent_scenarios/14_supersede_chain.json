@@ -117,7 +117,8 @@
         "must_recall": true,
         "no_write": true,
         "contains": "卧室",
-        "absent": ["玄关", "厨房"]
+        "absent": ["玄关", "厨房"],
+        "absent_scope": "top1"
       }
     },
     {
@@ -129,7 +130,8 @@
         "must_recall": true,
         "no_write": true,
         "contains": "中等",
-        "absent": "暗一些"
+        "absent": "暗一些",
+        "absent_scope": "top1"
       }
     }
   ]

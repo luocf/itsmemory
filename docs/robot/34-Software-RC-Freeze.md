@@ -5,7 +5,8 @@
 **关联：** [33 PRD](./33-Robot-Memory-PRD.md) · [32 Software Ready](./32-Software-Lab-Ready.md) · [21 量产](./21-Production-Readiness.md)
 
 > **口径：** RC Freeze = 本分支 **软件交付可打标签**（RM-P0 绿 + 证据可复核）。  
-> **不含：** self-hosted live、外置人脸集、colcon 真机、厂商 SDK。
+> **主战场：** macOS 调试 + 自动化自测/评测（[53](./53-Mac-to-Orin-Migration.md)）。  
+> **不含：** Orin 整机、self-hosted GHA、外置人脸集、colcon 真机、厂商 SDK。
 
 ---
 

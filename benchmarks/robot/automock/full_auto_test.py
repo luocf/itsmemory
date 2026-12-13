@@ -62,6 +62,8 @@ def _run(cmd: List[str], *, timeout: int = 600, env: Optional[Dict[str, str]] = 
         env=merged,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=timeout,
         check=False,
     )
@@ -272,6 +274,7 @@ def run_suite(*, profile: str = "full", skip_live: bool = False) -> SuiteReport:
             "test_platform_adapter",
             "test_rco_platform_enrich",
             "test_embodiment_service",
+            "test_robot_memory_capability_service",
         ]
 
         def _run_bins() -> tuple[int, str]:
@@ -296,7 +299,7 @@ def run_suite(*, profile: str = "full", skip_live: bool = False) -> SuiteReport:
                     "--build",
                     "build",
                     "--target",
-                    "test_embodiment_service",
+                    "test_robot_memory_capability_service",
                     "-j4",
                 ],
                 timeout=600,
@@ -376,6 +379,14 @@ def run_suite(*, profile: str = "full", skip_live: bool = False) -> SuiteReport:
             "mission_end_survive_scenario",
             "fusion_adoption_ok",
             "supersede_demotion_ok",
+            "inprocess_memcap_doc",
+            "inprocess_memcap_test",
+            "inprocess_memcap_verify_script",
+            "agent_live_all_script",
+            "agent_live_all_doc",
+            "mac_orin_migration_doc",
+            "mac_selftest_script",
+            "deployment_path_mac_then_orin",
         ]
         missing = [k for k in need if not checks.get(k)]
         return not missing, f"missing={missing}"

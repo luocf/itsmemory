@@ -72,7 +72,21 @@ def render_md(doc: Dict[str, Any]) -> str:
         f"- **原因：** {(doc.get('self_hosted_l5') or {}).get('why')}",
         f"- **宣称边界：** {(doc.get('self_hosted_l5') or {}).get('claim_boundary')}",
         "",
+        "## 部署路径 Mac → Orin",
     ]
+    dep = doc.get("deployment_path") or {}
+    mac = dep.get("mac") or {}
+    orin = dep.get("orin") or {}
+    lines.extend(
+        [
+            f"- **策略：** `{dep.get('strategy')}`",
+            f"- **当前阶段：** `{dep.get('current_phase')}`",
+            f"- **文档：** `{dep.get('doc')}`",
+            f"- **Mac 自测：** `{mac.get('selftest_script')}` — {mac.get('role')}",
+            f"- **Orin 现在执行：** `{orin.get('execute_now')}` — {orin.get('why_defer')}",
+            "",
+        ]
+    )
     return "\n".join(lines)
 
 
