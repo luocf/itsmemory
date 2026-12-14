@@ -251,48 +251,25 @@ ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
             outUco.lightLevel = parseLightLevel(env["light_level"].get<std::string>());
         }
 
-        // Legacy cabin block (optional; robot RCO should omit)
-        if (env.contains("cabin") && env["cabin"].is_object()) {
-            const auto& cabin = env["cabin"];
-            if (cabin.contains("temperature_c") && cabin["temperature_c"].is_number()) {
-                outUco.cabinTemperatureCelsius = cabin["temperature_c"].get<float>();
-            }
-            if (cabin.contains("humidity_pct") && cabin["humidity_pct"].is_number()) {
-                outUco.cabinHumidityPercent = cabin["humidity_pct"].get<float>();
-            }
-            if (cabin.contains("light_level") && cabin["light_level"].is_string()) {
-                outUco.lightLevel = parseLightLevel(cabin["light_level"].get<std::string>());
-            }
+        // Ambient temperature/humidity optional at environment root (robot); no legacy domain blocks.
+        if (env.contains("temperature_c") && env["temperature_c"].is_number()) {
+            outUco.cabinTemperatureCelsius = env["temperature_c"].get<float>();
+        }
+        if (env.contains("humidity_pct") && env["humidity_pct"].is_number()) {
+            outUco.cabinHumidityPercent = env["humidity_pct"].get<float>();
         }
     } else {
-        // Fallback: read from root level for backward compatibility
         outUco.timeOfDay = parseTimeBin(getString("time_of_day"));
         outUco.dayOfWeek = parseDayType(getString("day_of_week"));
-        outUco.geoCluster = getString("geo_cluster");
-        outUco.cabinTemperatureCelsius = getFloat("temperature_c", 22.0f);
-        outUco.cabinHumidityPercent = getFloat("humidity_pct", 50.0f);
+        if (outUco.geoCluster.empty()) {
+            outUco.geoCluster = getString("geo_cluster");
+        }
         outUco.lightLevel = parseLightLevel(getString("light_level"));
     }
 
-    // Vehicle state — nested under "vehicle_state" in schema v3.0
-    if (doc.contains("vehicle_state") && doc["vehicle_state"].is_object()) {
-        const auto& vs = doc["vehicle_state"];
-        if (vs.contains("speed_kmh") && vs["speed_kmh"].is_number())
-            outUco.speedKmh = vs["speed_kmh"].get<float>();
-        if (vs.contains("battery_soc_pct") && vs["battery_soc_pct"].is_number())
-            outUco.batterySocPercent = vs["battery_soc_pct"].get<float>();
-        if (vs.contains("current_app") && vs["current_app"].is_string())
-            outUco.currentApp = vs["current_app"].get<std::string>();
-        if (vs.contains("bluetooth_connected") && vs["bluetooth_connected"].is_boolean())
-            outUco.bluetoothConnected = vs["bluetooth_connected"].get<bool>();
-        if (vs.contains("trip_duration_min") && vs["trip_duration_min"].is_number_integer())
-            outUco.tripDurationMin = vs["trip_duration_min"].get<int32_t>();
-    } else {
-        outUco.speedKmh = getFloat("speed_kmh");
+    // Battery already mapped from robot_state when present; keep safe default otherwise.
+    if (!(doc.contains("robot_state") && doc["robot_state"].is_object())) {
         outUco.batterySocPercent = getFloat("battery_soc_pct", 100.0f);
-        outUco.currentApp = getString("current_app");
-        outUco.bluetoothConnected = getBool("bluetooth_connected");
-        outUco.tripDurationMin = getInt("trip_duration_min");
     }
 
     // Affective state — nested under "affective_state" in schema v3.0
@@ -377,7 +354,7 @@ ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
         }
     }
 
-    // Visual detections: prefer scene_objects; accept cabin_objects / spatial.visual_objects
+    // Visual detections: scene_objects / spatial.visual_objects only
     auto ingestVisualArray = [&](const nlohmann::json& arr) {
         if (!arr.is_array()) return;
         for (const auto& obj : arr) {
@@ -392,11 +369,7 @@ ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
             if (obj.contains("name") && det.displayName.empty() && obj["name"].is_string()) {
                 det.displayName = obj["name"].get<std::string>();
             }
-            if (obj.contains("location_in_cabin") && obj["location_in_cabin"].is_string()) {
-                det.locationInCabin = obj["location_in_cabin"].get<std::string>();
-            }
-            if (det.locationInCabin.empty() && obj.contains("location") &&
-                obj["location"].is_string()) {
+            if (obj.contains("location") && obj["location"].is_string()) {
                 det.locationInCabin = obj["location"].get<std::string>();
             }
             if (det.locationInCabin.empty() && !outUco.geoCluster.empty()) {
@@ -416,8 +389,6 @@ ValidationResult UcoValidator::parseAndValidate(const std::string& jsonStr,
         const auto& vp = doc["visual_perception"];
         if (vp.contains("scene_objects")) {
             ingestVisualArray(vp["scene_objects"]);
-        } else if (vp.contains("cabin_objects")) {
-            ingestVisualArray(vp["cabin_objects"]);
         }
     }
     if (outUco.visualPerception.cabinObjects.empty() &&

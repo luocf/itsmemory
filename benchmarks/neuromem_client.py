@@ -118,67 +118,61 @@ class TripEndResponse:
 
 def build_uco_json(
     context_id: str,
-    trip_chain_id: str,
+    trip_chain_id: str = "",
     user_id: str = "benchmark_user",
     raw_text: str = "",
     parsed_action: str = "VOICE_COMMAND",
     confidence: float = 0.85,
     time_of_day: str = "afternoon",
     day_of_week: str = "weekday",
-    geo_cluster: str = "default",
-    cabin_temperature_c: float = 24.0,
+    geo_cluster: str = "home_living_room",
+    place_id: Optional[str] = None,
+    session_id: Optional[str] = None,
+    home_id: str = "home_demo",
+    robot_id: str = "robot_sim_01",
+    battery_pct: float = 80.0,
     passengers: Optional[List[str]] = None,
-    driver_mood: str = "neutral",
-    stress_level: float = 0.3,
-    speed_kmh: int = 40,
-    recent_interactions: Optional[List[Dict[str, Any]]] = None,
     timestamp: Optional[datetime] = None,
+    **_ignored: Any,
 ) -> str:
-    """Build a UCO v3.0 JSON string for ProcessContext."""
+    """Build robot-0.1 RCO JSON for ProcessContext (no legacy domain shims)."""
     effective_timestamp = timestamp if timestamp is not None else datetime.utcnow()
-    uco = {
-        "schema_version": "3.0",
+    sid = (session_id or trip_chain_id or "session_default").strip() or "session_default"
+    pid = (place_id or geo_cluster or "home_living_room").strip() or "home_living_room"
+    humans = passengers or [user_id]
+    rco = {
+        "schema_version": "robot-0.1",
         "context_id": context_id,
         "timestamp": effective_timestamp.isoformat() + "Z",
-        "trip_chain_id": trip_chain_id,
+        "session_id": sid,
+        "home_id": home_id,
+        "robot_id": robot_id,
         "user": {
             "user_id": user_id,
-            "passengers": passengers or [user_id],
+            "role": "host",
+            "humans_present": humans,
         },
         "intent": {
             "raw_text": raw_text,
             "parsed_action": parsed_action,
             "confidence": confidence,
         },
+        "spatial": {
+            "place_id": pid,
+            "map_id": "home_map_v1",
+            "nearby_objects": [],
+        },
+        "robot_state": {
+            "battery_pct": float(battery_pct),
+            "mode": "assisting",
+            "emergency_stop": False,
+        },
         "environment": {
             "time_of_day": time_of_day,
             "day_of_week": day_of_week,
-            "location": {
-                "geo_cluster": geo_cluster,
-                "poi_nearby": [],
-            },
-            "cabin": {
-                "temperature_c": cabin_temperature_c,
-                "humidity_pct": 50,
-                "light_level": "bright",
-            },
         },
-        "vehicle_state": {
-            "speed_kmh": speed_kmh,
-            "battery_soc_pct": 80,
-            "current_app": "assistant",
-            "bluetooth_connected": False,
-            "trip_duration_min": 15,
-        },
-        "affective_state": {
-            "driver_mood": driver_mood,
-            "stress_level": stress_level,
-            "fatigue_score": 0.1,
-        },
-        "recent_interactions": recent_interactions or [],
-        "oem_extensions": {},
     }
-    return json.dumps(uco, ensure_ascii=False)
+    return json.dumps(rco, ensure_ascii=False)
 
 
 import re as _re

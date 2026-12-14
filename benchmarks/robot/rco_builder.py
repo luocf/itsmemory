@@ -175,7 +175,7 @@ def enrich_rco_for_ingest(rco: Dict[str, Any]) -> Dict[str, Any]:
             continue
         name = str(vo.get("display_name") or vo.get("name") or "")
         otype = str(vo.get("object_type") or name or "object")
-        loc = str(vo.get("location") or vo.get("location_in_cabin") or place or "")
+        loc = str(vo.get("location") or place or "")
         if not name and not otype:
             continue
         scene_objects.append(

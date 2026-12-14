@@ -415,7 +415,7 @@ def _maybe_import_locomo_file() -> List[Dict[str, Any]]:
     except (OSError, json.JSONDecodeError):
         return []
     sessions: List[Dict[str, Any]] = []
-    # Accept either cabin baseline shape or list of dialogues
+    # Accept dialogue list / history shapes from optional external dumps
     dialogues = data.get("dialogue_history") or data.get("dialogues") or []
     if isinstance(dialogues, list) and dialogues and isinstance(dialogues[0], dict) and "utterance" in dialogues[0]:
         events = []

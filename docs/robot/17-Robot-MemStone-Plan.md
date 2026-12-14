@@ -125,7 +125,8 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 38. ~~文档形态化~~ → Round46（`docs/robot/README` + [56](./56-Form-Factors-Service-Quadruped-Embodied.md)）  
 39. ~~现行文档去旧叙事~~ → Round46b（仅 robot/机器狗/具身）  
 40. ~~删除本分支旧文档~~ → Round46c（移除 `docs/archive/`）  
-41. **下一步：** 按 55 §9 关闭 G3–G5（资源门禁 / 时间召回 / L5）；Mac 自测 / live；**Orin 待 Mac 软件绿后**  
-42. **可选 P2：** 人脸集实下载；Orin colcon；厂商 itsme；官方 dump 折叠；导航 bag→RCO（G12）  
+41. ~~代码去旧域默认~~ → Round46d（client/validator/config；删除非 robot academic benchmarks）  
+42. **下一步：** 按 55 §9 关闭 G3–G5；中长期重命名内部字段 / DROP `trip_chain_id`；Mac 自测 / Orin  
+43. **可选 P2：** 人脸集实下载；Orin colcon；厂商 itsme；官方 dump 折叠；导航 bag→RCO（G12）  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

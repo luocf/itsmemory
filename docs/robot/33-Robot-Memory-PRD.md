@@ -262,5 +262,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-14 | Round46：文档形态化 — robot/README + 56 服务机/机器狗/具身 |
 | 2026-12-14 | Round46b：现行文档去旧叙事 |
 | 2026-12-14 | Round46c：本分支删除 `docs/archive/` 旧文档 |
+| 2026-12-14 | Round46d：代码去旧域默认；删除非 robot academic benchmarks |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

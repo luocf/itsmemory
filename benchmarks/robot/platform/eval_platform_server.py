@@ -461,7 +461,6 @@ def build_snapshot() -> Dict[str, Any]:
         "ops": build_ops(),
         "log_tail": _state["log_lines"][-200:],
         "endpoints": {
-            "cockpit_dashboard": "http://127.0.0.1:8000",
             "this": "http://127.0.0.1:8100",
         },
     }
