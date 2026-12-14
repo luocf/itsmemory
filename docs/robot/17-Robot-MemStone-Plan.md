@@ -2,7 +2,7 @@
 
 **文档编号：** NM-ROBOT-PLAN-20260325  
 **分支：** `feature/robot-memstone`  
-**关联：** [33-Robot-Memory-PRD](./33-Robot-Memory-PRD.md)（**需求 SoT**）、[归档：Memory OS 融合](../archive/legacy/16-Memory-OS-Fusion-Architecture.md)、[ARCHITECTURE_SOURCE_OF_TRUTH](../ARCHITECTURE_SOURCE_OF_TRUTH.md)、[E2E_TEST_PLAN](./25-Automock-Platform-User-Guide.md)
+**关联：** [33-Robot-Memory-PRD](./33-Robot-Memory-PRD.md)（**需求 SoT**）、[56 形态指南](./56-Form-Factors-Service-Quadruped-Embodied.md)、[ARCHITECTURE_SOURCE_OF_TRUTH](../ARCHITECTURE_SOURCE_OF_TRUTH.md)、[25 Automock](./25-Automock-Platform-User-Guide.md)
 
 ---
 
@@ -123,8 +123,9 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 36. ~~机器狗语义套件~~ → Round44（`quadruped_patrol_memory`；PATROL/FOLLOW/DOCK/ZONE_AVOID；Agent 18；关闭 G1）  
 37. ~~千级抽样召回报表~~ → Round45（`scale_retrieval_probe`；`SCALE_RETRIEVAL`；关闭 G2）  
 38. ~~文档形态化~~ → Round46（`docs/robot/README` + [56](./56-Form-Factors-Service-Quadruped-Embodied.md)）  
-39. ~~现行文档去旧叙事~~ → Round46b（历史稿 → `docs/archive/legacy`；现行仅 robot/机器狗/具身）  
-40. **下一步：** 按 55 §9 关闭 G3–G5（资源门禁 / 时间召回 / L5）；Mac 自测 / live；**Orin 待 Mac 软件绿后**  
-41. **可选 P2：** 人脸集实下载；Orin colcon；厂商 itsme；官方 dump 折叠；导航 bag→RCO（G12）  
+39. ~~现行文档去旧叙事~~ → Round46b（仅 robot/机器狗/具身）  
+40. ~~删除本分支旧文档~~ → Round46c（移除 `docs/archive/`）  
+41. **下一步：** 按 55 §9 关闭 G3–G5（资源门禁 / 时间召回 / L5）；Mac 自测 / live；**Orin 待 Mac 软件绿后**  
+42. **可选 P2：** 人脸集实下载；Orin colcon；厂商 itsme；官方 dump 折叠；导航 bag→RCO（G12）  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

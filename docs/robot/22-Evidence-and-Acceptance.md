@@ -9,8 +9,8 @@
 
 | 依据层 | 文档 | 回答什么 |
 |--------|------|----------|
-| 认知科学 | [01](../archive/legacy/01-NeuroMem-AI-Ultimate-Architecture-Design.md) | 为什么是三层记忆 / 印迹 / 巩固 / 遗忘 |
-| Memory OS 工程 | [归档：Memory OS §1.3](../archive/legacy/16-Memory-OS-Fusion-Architecture.md) | 理论概念 ↔ 模块 ↔ `src/` 锚点 ↔ ✅/🔶/📋 |
+| 形态 / 产品 | [56](./56-Form-Factors-Service-Quadruped-Embodied.md) · [33](./33-Robot-Memory-PRD.md) | 服务机 / 机器狗 / 具身记什么 |
+| 架构边界 | [20](./20-Robot-Only-Architecture.md) | RCO / Session / 租户 / 安全 |
 | 开源对照 | [18](./18-OpenSource-Memory-Fusion.md) | Mem0/Graphiti/Letta/场景图等吸收边界 |
 | 控制权 / 分层 | [23](./23-Memory-Control-and-Agent-Harness.md) | 记什么、短中长期、Agent vs OS 谁控记/召回 |
 | 测试平台用法 | [25](./25-Automock-Platform-User-Guide.md) | 如何跑 automock / Sim HIL / 读报告 |

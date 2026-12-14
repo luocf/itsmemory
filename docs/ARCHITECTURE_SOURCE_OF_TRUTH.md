@@ -3,7 +3,7 @@
 **分支：** `feature/robot-memstone`  
 **产品：** 家用/服务机器人 · 机器狗（四足）· 具身记忆 OS  
 
-现行文档**只在** [`docs/robot/`](./robot/README.md)。历史稿已移至 [`docs/archive/`](./archive/README.md)，不参与验收。
+现行文档**只在** [`docs/robot/`](./robot/README.md)。本分支不保留旧版设计稿。
 
 ---
 

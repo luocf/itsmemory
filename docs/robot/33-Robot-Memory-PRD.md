@@ -260,6 +260,7 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-13 | Round44：机器狗语义 RM-M11/E09/Q17；`quadruped_patrol_memory` + Agent 18；关闭 G1 |
 | 2026-12-13 | Round45：千级抽样召回探针 RM-Q15；`SCALE_RETRIEVAL`；关闭 G2 |
 | 2026-12-14 | Round46：文档形态化 — robot/README + 56 服务机/机器狗/具身 |
-| 2026-12-14 | Round46b：现行文档去旧叙事；历史稿迁入 `docs/archive/legacy` |
+| 2026-12-14 | Round46b：现行文档去旧叙事 |
+| 2026-12-14 | Round46c：本分支删除 `docs/archive/` 旧文档 |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*
