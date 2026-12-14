@@ -1,8 +1,9 @@
-# 模拟真机联调（Sim HIL）
+# 模拟真机联调（Sim HIL）— 具身路径
 
 **文档编号：** NM-ROBOT-SIMHIL-20261212  
 **分支：** `feature/robot-memstone`  
-**目的：** 在无 ROS/真机时，用自动化测试平台复现「中间件 ↔ 记忆 OS」联调路径。
+**目的：** 在无 ROS/真机时，用自动化测试平台复现「中间件 ↔ 记忆 OS」联调路径。  
+**形态：** 服务机器人 / 机器狗 **共用** 本节具身状态注入；形态差异在动作与 fixture，见 [56](./56-Form-Factors-Service-Quadruped-Embodied.md#c-具身机器人-embodied)。
 
 ---
 

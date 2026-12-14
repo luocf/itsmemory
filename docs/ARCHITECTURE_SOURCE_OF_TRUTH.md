@@ -1,87 +1,92 @@
-# NeuroMem 架构文档索引（Source of Truth）
+# NeuroMem / itsmemory 架构文档索引（Source of Truth）
 
-本文档是架构与评测相关文档的**唯一入口**，避免多份设计稿口径不一致。实现代码前以本节所列文档为准；代码落地后同步更新对应章节的状态标注（已实现 / 规划中）。
+**本分支（`feature/robot-memstone`）产品口径：机器人 · 机器狗 · 具身记忆 OS。**  
+对外需求与验收以 **`docs/robot/`** 为准；根目录部分文档仍保留座舱历史表述，仅作内核机制参考。
 
 ---
 
-## 文档层级
+## 0. 本分支请从这里读
+
+| 优先级 | 文档 | 用途 |
+|--------|------|------|
+| **P0 入口** | [robot/README.md](./robot/README.md) | 机器人文档总目录 |
+| **P0 形态** | [robot/56-Form-Factors-Service-Quadruped-Embodied.md](./robot/56-Form-Factors-Service-Quadruped-Embodied.md) | 服务机器人 / 机器狗 / 具身分类 |
+| **P0 需求** | [robot/33-Robot-Memory-PRD.md](./robot/33-Robot-Memory-PRD.md) | RM-\* 需求 SoT |
+| **P0 缺口** | [robot/55-Complete-PRD-and-Gap-Analysis.md](./robot/55-Complete-PRD-and-Gap-Analysis.md) | 完整能力与遗漏 |
+| **P0 架构** | [robot/20-Robot-Only-Architecture.md](./robot/20-Robot-Only-Architecture.md) | RCO / Session / 去座舱化 |
+| **P0 评测** | [robot/25-Automock-Platform-User-Guide.md](./robot/25-Automock-Platform-User-Guide.md) | 怎么跑自动化测试 |
+
+仓库根 [README.md](../README.md) 面向 GitHub 访客的一页说明。
+
+---
+
+## 1. 机器人 / 机器狗 / 具身文档（现行）
 
 | 层级 | 文档 | 用途 |
 |------|------|------|
-| **战略 / 总览** | [01-NeuroMem-AI-Ultimate-Architecture-Design.md](./01-NeuroMem-AI-Ultimate-Architecture-Design.md) | 设计哲学、认知科学映射、三层四引擎 |
-| **工程蓝图** | [10-Architecture-Blueprint.md](./10-Architecture-Blueprint.md) | C4 拓扑、部署、ADR、目录结构 |
-| **融合演进（必读）** | [16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md) | Memory OS 思想对齐、**§1.3 理论→模块映射**、P0–P3 状态（v1.1：已落地） |
-| **数据流** | [12-Module-DataFlow-Topology-Reference.md](./12-Module-DataFlow-Topology-Reference.md) | Runtime Dashboard 模块拓扑与边说明 |
-| **模块详设** | [02](./02-Memory-Engram-Lifecycle-Engine-Detail-Design.md) / [04](./04-Context-Aware-Retrieval-Engine-Detail-Design.md) / [06](./06-User-Profile-Engine-Detail-Design.md) 等 | 生命周期、CAR、画像等 |
-| **评测与 E2E** | [E2E_TEST_PLAN.md](./E2E_TEST_PLAN.md)、[14-Benchmark-Testing-Guide.md](./14-Benchmark-Testing-Guide.md) | 数据集、门禁、看板 |
-| **机器人记忆 PRD** | [robot/33-Robot-Memory-PRD.md](./robot/33-Robot-Memory-PRD.md) | **需求 SoT（RM-\*）**；旧 REQ/PRD 对照；非目标与开放项 |
-| **完整 PRD + 缺口** | [robot/55-Complete-PRD-and-Gap-Analysis.md](./robot/55-Complete-PRD-and-Gap-Analysis.md) | 评测结果、扩展 RM、遗漏 G1–G12、机器狗结论 |
-| **机器人方向** | [robot/17-Robot-MemStone-Plan.md](./robot/17-Robot-MemStone-Plan.md) | Robot MemStone 规划（R0–R3）、适配层与测试门禁；分支 `feature/robot-memstone` |
-| **机器人-only 架构** | [robot/20-Robot-Only-Architecture.md](./robot/20-Robot-Only-Architecture.md) | 本分支去座舱化：RCO 一等、Session API、字段映射 |
-| **机器人量产就绪** | [robot/21-Production-Readiness.md](./robot/21-Production-Readiness.md) | prod 配置、ready 探针、发布门禁脚本 |
-| **机器人证据与验收** | [robot/22-Evidence-and-Acceptance.md](./robot/22-Evidence-and-Acceptance.md) | 需求→实现→门禁→报告的可核验对照；证据清单 |
-| **记忆控制权 / Agent 台** | [robot/23-Memory-Control-and-Agent-Harness.md](./robot/23-Memory-Control-and-Agent-Harness.md) | 短中长期、记什么、谁控制记/召回；对话 Agent 测试台 |
-| **模拟真机联调** | [robot/24-Sim-HIL-Integration.md](./robot/24-Sim-HIL-Integration.md) | 中间件具身+Session+Agent 时间线；无 ROS 的 HIL 替代 |
-| **自动化测试使用指南** | [robot/25-Automock-Platform-User-Guide.md](./robot/25-Automock-Platform-User-Guide.md) | **怎么跑、怎么读报告、怎么加 case（详细）** |
-| **OPC 评测自动驾驶** | [robot/26-OPC-Eval-Autopilot.md](./robot/26-OPC-Eval-Autopilot.md) | 一人公司：发现→分类→安全自愈→再测→证据 |
-| **评测平台 UI** | [robot/27-Eval-Platform-UI.md](./robot/27-Eval-Platform-UI.md) | 浏览器控制台 :8100（跑评测 / Findings / 自愈） |
-| **itsme FaceID 适配** | [robot/28-Itsme-FaceID-Adapter.md](./robot/28-Itsme-FaceID-Adapter.md) | 身份 opaque face_id；向量不进 NeuroMem |
-| **ROS2 具身桥** | [robot/29-ROS2-NeuroMem-Bridge.md](./robot/29-ROS2-NeuroMem-Bridge.md) | 真机话题 → UpdateEmbodimentState（含 CI mock） |
-| **实验室 Runner** | [robot/30-Lab-Self-Hosted-Runner.md](./robot/30-Lab-Self-Hosted-Runner.md) | Self-hosted nightly LIVE + colcon / itsme 接线；`run_robot_lab_gate.sh` |
-| **开源数据集调研** | [robot/31-Open-Datasets-Survey.md](./robot/31-Open-Datasets-Survey.md) | FaceID/活体/家居记忆开源集；catalog + harness；合成管线 / 评测台 FaceID 页 |
-| **千级记忆评测** | [robot/54-Thousand-Scale-Eval.md](./robot/54-Thousand-Scale-Eval.md) | ≥3000 events；LoCoMo/ALFRED 改编；`live_skip` 千级包 |
-| **软件实验室就绪** | [robot/32-Software-Lab-Ready.md](./robot/32-Software-Lab-Ready.md) | 无 Runner 的 SOFTWARE_READY；`trip_chain_id` 软废弃 |
-| **软件 RC 冻结** | [robot/34-Software-RC-Freeze.md](./robot/34-Software-RC-Freeze.md) | 打标签前 RC_FREEZE；活体协议脚手架 |
-| **实验室环境探测** | [robot/35-Lab-Env-Probe.md](./robot/35-Lab-Env-Probe.md) | P2 缺口可视化（数据集/runner/ROS/live） |
-| **trip_chain 迁移备忘** | [robot/36-TripChain-Migration-Notes.md](./robot/36-TripChain-Migration-Notes.md) | P3 DROP 前步骤（未执行） |
-| **trip_chain 双写审计** | [robot/40-TripChain-DualWrite-Audit.md](./robot/40-TripChain-DualWrite-Audit.md) | 迁移步骤 1：静态双写门禁（无 DROP） |
-| **记忆有效性证明** | [robot/41-Memory-Effectiveness.md](./robot/41-Memory-Effectiveness.md) | L1–L5 分层证据；EFFECTIVENESS 一页 |
-| **实验室路径 Dry-Run** | [robot/42-Lab-Path-DryRun.md](./robot/42-Lab-Path-DryRun.md) | 布局夹具自动化；真数据可替换 |
-| **CI / RC 硬化** | [robot/43-CI-and-RC-Hardening.md](./robot/43-CI-and-RC-Hardening.md) | Actions + 本地 CI 镜像 + RC 增量契约 |
-| **全量自动测试** | [robot/44-Full-Auto-Test.md](./robot/44-Full-Auto-Test.md) | 唯一入口 `run_robot_full_auto_test.sh` |
-| **实验室默认决策** | [robot/45-Lab-Defaults-Decision.md](./robot/45-Lab-Defaults-Decision.md) | 人脸集/SDK/colcon/DROP 已选最优默认 |
-| **实验室 Bootstrap** | [robot/46-Lab-Bootstrap.md](./robot/46-Lab-Bootstrap.md) | 后续可自动项一键；LAB_BOOTSTRAP 列人工剩余 |
-| **记忆能力加压** | [robot/48-Memory-Capability-Stress.md](./robot/48-Memory-Capability-Stress.md) | 跨 Session / 遗忘 / supersede 链 Agent 场景 |
-| **开源融合采纳** | [robot/49-OpenSource-Fusion-Adoption.md](./robot/49-OpenSource-Fusion-Adoption.md) | Mem0/Graphiti/Letta/场景图/Voyager → 可测场景 |
-| **最新事实排序** | [robot/50-Latest-Fact-Ranking.md](./robot/50-Latest-Fact-Ranking.md) | SUPERSEDES 目标 EMU 在 CAR 融合中降权 |
-| **本地 Live Smoke** | [robot/37-Local-Live-Smoke.md](./robot/37-Local-Live-Smoke.md) | 无 runner 的 live E2E 软证据（RM-Q12） |
-| **FaceID 数据集库存** | [robot/38-FaceID-Dataset-Inventory.md](./robot/38-FaceID-Dataset-Inventory.md) | 外置 DigiFace/LFW/OULU 探测报表（RM-E08） |
-| **活体/公平性抽样** | [robot/39-Protocol-Sample.md](./robot/39-Protocol-Sample.md) | 分层 live/spoof + RFW-style cohort spot-check |
-| **开源融合** | [robot/18-OpenSource-Memory-Fusion.md](./robot/18-OpenSource-Memory-Fusion.md) | Mem0/Graphiti/Letta/场景图/KnowRob 等所长映射 |
-| **机器人自动化测试** | [../benchmarks/robot/README.md](../benchmarks/robot/README.md) | automock 短入口；细节见 25 号文档 |
-| **迭代闭环** | [robot/19-Iterative-Dev-Loop.md](./robot/19-Iterative-Dev-Loop.md) | Plan→实现→测试→报告 Round 节奏 |
+| **文档入口** | [robot/README.md](./robot/README.md) | 按形态索引 |
+| **形态指南** | [robot/56-Form-Factors-…](./robot/56-Form-Factors-Service-Quadruped-Embodied.md) | 三种形态记什么 / 不记什么 |
+| **规划** | [robot/17-Robot-MemStone-Plan.md](./robot/17-Robot-MemStone-Plan.md) | R0–R3 与迭代 |
+| **架构** | [robot/20-Robot-Only-Architecture.md](./robot/20-Robot-Only-Architecture.md) | RCO 一等、Session API、字段映射 |
+| **PRD** | [robot/33](./robot/33-Robot-Memory-PRD.md) · [robot/55](./robot/55-Complete-PRD-and-Gap-Analysis.md) | 需求与缺口 |
+| **控制权** | [robot/23-Memory-Control-and-Agent-Harness.md](./robot/23-Memory-Control-and-Agent-Harness.md) | 记/召回谁决定 |
+| **具身 HIL** | [robot/24-Sim-HIL-Integration.md](./robot/24-Sim-HIL-Integration.md) | 无 ROS 联调时间线 |
+| **ROS2** | [robot/29-ROS2-NeuroMem-Bridge.md](./robot/29-ROS2-NeuroMem-Bridge.md) | 话题 → 具身状态 |
+| **FaceID** | [robot/28-Itsme-FaceID-Adapter.md](./robot/28-Itsme-FaceID-Adapter.md) | opaque id；向量不入库 |
+| **开源集** | [robot/31-Open-Datasets-Survey.md](./robot/31-Open-Datasets-Survey.md) | Face / 活体 / 家居记忆 |
+| **千级评测** | [robot/54-Thousand-Scale-Eval.md](./robot/54-Thousand-Scale-Eval.md) | ≥3000 events；抽样 hit@1 |
+| **有效性** | [robot/41-Memory-Effectiveness.md](./robot/41-Memory-Effectiveness.md) | L1–L5 证据 |
+| **迁移** | [robot/53-Mac-to-Orin-Migration.md](./robot/53-Mac-to-Orin-Migration.md) | Mac 绿 → Orin |
+| **融合对照** | [robot/18](./robot/18-OpenSource-Memory-Fusion.md) · [49](./robot/49-OpenSource-Fusion-Adoption.md) | 开源记忆系统吸收 |
+| **量产 / 证据** | [21](./robot/21-Production-Readiness.md) · [22](./robot/22-Evidence-and-Acceptance.md) | 发布门禁与证据包 |
+| **测试短入口** | [../benchmarks/robot/README.md](../benchmarks/robot/README.md) | automock 命令 |
+
+其余 `docs/robot/19`–`54` 工程/实验室文档见 [robot/README.md](./robot/README.md)。
 
 ---
 
-## 基准报告强制字段
+## 2. 内核与历史文档（参考，非本分支产品 SoT）
 
-任何对外或 CI 存档的 `benchmark_summary.json` / 看板截图应注明：
+> **警告：** 下列文档标题或正文可能仍写「座舱 / 行程 / 车规」。  
+> 在本分支实现与验收时，**产品语义以 §1 机器人文档为准**；此处仅复用 EMU/CAR/合规等机制说明。
 
-- Git **commit**（短 SHA）
-- **数据目录**（`data/benchmarks/` 或 `data/benchmarks/scaled/`）及生成命令
-- 是否 **`--disable-fallback`**（必须为 true 才算服务端原生 E2E）
-- 架构文档版本：**16 号文档 v1.1** — **P0–P3 ✅**（可选 LLM Rerank / FaceID 绑定仍为 📋）
+| 层级 | 文档 | 用途（本分支视角） |
+|------|------|-------------------|
+| 战略 / 总览 | [01-NeuroMem-AI-Ultimate-Architecture-Design.md](./01-NeuroMem-AI-Ultimate-Architecture-Design.md) | 认知科学骨架；**产品叙事已过时（座舱）** |
+| 工程蓝图 | [10-Architecture-Blueprint.md](./10-Architecture-Blueprint.md) | C4 / 目录；部署场景请改读 robot/20 |
+| 融合演进 | [16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md) | Memory OS 模块映射（仍有效） |
+| 数据流 | [12-Module-DataFlow-Topology-Reference.md](./12-Module-DataFlow-Topology-Reference.md) | Dashboard 拓扑 |
+| 模块详设 | [02](./02-Memory-Engram-Lifecycle-Engine-Detail-Design.md) / [04](./04-Context-Aware-Retrieval-Engine-Detail-Design.md) / [06](./06-User-Profile-Engine-Detail-Design.md) | EMU / CAR / 画像 |
+| 旧 E2E / 基准 | [E2E_TEST_PLAN.md](./E2E_TEST_PLAN.md)、[14-Benchmark-Testing-Guide.md](./14-Benchmark-Testing-Guide.md) | **改用** [robot/25](./robot/25-Automock-Platform-User-Guide.md) + `benchmarks/robot` |
+| 车规 / 座舱合规 | [12-ISO26262](./12-ISO26262-ASILB-Assessment.md) 等 | 历史车规材料；机器人合规见 robot 安全条款 + DPIA 通用部分 |
 
 ---
 
-## 实现基线（2026-12-12）
+## 3. 基准报告强制字段
+
+任何对外或 CI 存档的评测报告应注明：
+
+- Git **commit**（短 SHA）与分支 `feature/robot-memstone`
+- 数据目录（`data/benchmarks/robot/`）及生成命令
+- 是否 live / `--disable-fallback`
+- 形态标签（如适用）：`service` / `quadruped` / `embodied`
+
+---
+
+## 4. 实现基线（本分支）
 
 | 层 | 状态 | 复核入口 |
 |----|------|----------|
-| 认知科学骨架（01） | ✅ 映射到三层四引擎 | [01 §1.2](./01-NeuroMem-AI-Ultimate-Architecture-Design.md) |
-| Memory OS 融合（16） | ✅ P0–P3 | [16 §1.3 / §7](./16-Memory-OS-Fusion-Architecture.md) |
-| 机器人开源对照（18） | ✅ Round0–10 能力面 | [18](./robot/18-OpenSource-Memory-Fusion.md) |
-| 软件量产证据（22） | ✅ release gate + 证据包 | [22](./robot/22-Evidence-and-Acceptance.md) |
+| 服务机器人记忆 | ✅ | robot/33 · fixtures 核心套件 |
+| 机器狗语义 | ✅ Round44 | robot/56 §B · `quadruped_patrol_memory` |
+| 具身状态 / HIL / ROS | ✅ 软件路径 | robot/24 · 29 · 53 |
+| 千级评测 + 抽样召回 | ✅ Round43/45 | robot/54 · SCALE_RETRIEVAL |
+| 座舱产品路径 | ❌ 本分支不做 | — |
 
-**口径：** 「理论可查」= 01/16/18；「有据可依」= 22 + `src/` 锚点。禁止无文档/无代码依据的能力宣称。
-
----
-
-## 外部参考（非本仓库 SoT）
-
-- [gbrain](https://github.com/garrytan/gbrain) — 通用 Agent 记忆大脑（混合检索、自生长图谱、时间线事实）；NeuroMem 吸收其**思想子集**，不复制 Markdown/Git 双写形态。对照说明见 [16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md) 第二章。
-- Mem0 / Graphiti / Letta / 场景图等 — 见 [robot/18-OpenSource-Memory-Fusion.md](./robot/18-OpenSource-Memory-Fusion.md)。
+**口径：** 对外宣称能力必须能在 `docs/robot/` + automock / EFFECTIVENESS 找到锚点。
 
 ---
 
-*维护：新增 ADR、CAR/图谱/API 变更时，先改 16 号文档与对应模块详设，再改本索引；机器人交付变更同步 22 号证据表。*
+## 5. 外部参考（非本仓库 SoT）
+
+开源记忆系统与数据集调研见 [robot/18](./robot/18-OpenSource-Memory-Fusion.md)、[robot/31](./robot/31-Open-Datasets-Survey.md)。

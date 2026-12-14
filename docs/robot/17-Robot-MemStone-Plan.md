@@ -13,6 +13,7 @@
 - 输入：Robot Context Object（RCO / Robot-UCO `robot-0.1`）为一等契约
 - 生命周期边界：对外 `session` / `mission`（内部暂映射 `trip_chain_id`）
 - 输出：偏好/事实/技能建议（**不直接驱动 motion**）
+- 形态：家用/服务机器人 · 机器狗（四足）· 具身状态/ROS（见 [56](./56-Form-Factors-Service-Quadruped-Embodied.md)）
 - 评测：`benchmarks/robot/` 为主门禁（座舱 LoCoMo 等不再作为本分支验收）
 
 详细边界见 [20-Robot-Only-Architecture.md](./20-Robot-Only-Architecture.md)。
@@ -121,7 +122,8 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 35. ~~完整 PRD + 缺口分析~~ → 文档 55（评测结果回写；机器狗/召回率等遗漏清单）  
 36. ~~机器狗语义套件~~ → Round44（`quadruped_patrol_memory`；PATROL/FOLLOW/DOCK/ZONE_AVOID；Agent 18；关闭 G1）  
 37. ~~千级抽样召回报表~~ → Round45（`scale_retrieval_probe`；`SCALE_RETRIEVAL`；关闭 G2）  
-38. **下一步：** 按 55 §9 关闭 G3–G5（资源门禁 / 时间召回 / L5）；Mac 自测 / live；**Orin 待 Mac 软件绿后**  
-39. **可选 P2：** 人脸集实下载；Orin colcon；厂商 itsme；官方 dump 折叠；导航 bag→RCO（G12）  
+38. ~~文档形态化~~ → Round46（`docs/robot/README` + [56](./56-Form-Factors-Service-Quadruped-Embodied.md)；座舱历史文加转向）  
+39. **下一步：** 按 55 §9 关闭 G3–G5（资源门禁 / 时间召回 / L5）；Mac 自测 / live；**Orin 待 Mac 软件绿后**  
+40. **可选 P2：** 人脸集实下载；Orin colcon；厂商 itsme；官方 dump 折叠；导航 bag→RCO（G12）  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*

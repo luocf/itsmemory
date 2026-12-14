@@ -2,7 +2,9 @@
 
 **文档编号：** NM-ROBOT-ROS2-BRIDGE-20261212  
 **分支：** `feature/robot-memstone`  
-**关联：** [21 量产就绪](./21-Production-Readiness.md)、[24 Sim HIL](./24-Sim-HIL-Integration.md)
+**关联：** [形态 56 · 具身](./56-Form-Factors-Service-Quadruped-Embodied.md#c-具身机器人-embodied) · [21 量产就绪](./21-Production-Readiness.md) · [24 Sim HIL](./24-Sim-HIL-Integration.md)
+
+> 适用于轮式服务机、四足机器狗等凡经 ROS 上报 `place_id` / 电量 / mode 的本体；**不**在桥内实现步态或导航规划。
 
 ---
 
@@ -12,7 +14,7 @@
 
 `UpdateEmbodimentState` ← `scripts/robot_grpc_state_bridge.py` 同源路径
 
-记忆层仍不驱动 motion（ADR-R01）。
+记忆层仍不驱动 motion / 步态（ADR-R01）。
 
 ---
 

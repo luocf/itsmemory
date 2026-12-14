@@ -1,19 +1,20 @@
 # Robot Memory OS — 产品需求说明（PRD）
 
 **文档编号：** NM-ROBOT-PRD-20261212  
-**产品名：** Robot MemStone（NeuroMem → 家用/服务机器人记忆 OS）  
+**产品名：** Robot MemStone（NeuroMem → 家用/服务机器人 · 机器狗 · 具身记忆 OS）  
 **分支：** `feature/robot-memstone`  
 **状态：** 软件交付就绪（实验室真机/外置人脸集仍开放）  
-**关联：** [20 架构](./20-Robot-Only-Architecture.md) · [22 证据](./22-Evidence-and-Acceptance.md) · [23 控制权](./23-Memory-Control-and-Agent-Harness.md) · [32 软件就绪](./32-Software-Lab-Ready.md)
+**关联：** [形态 56](./56-Form-Factors-Service-Quadruped-Embodied.md) · [20 架构](./20-Robot-Only-Architecture.md) · [22 证据](./22-Evidence-and-Acceptance.md) · [23 控制权](./23-Memory-Control-and-Agent-Harness.md) · [32 软件就绪](./32-Software-Lab-Ready.md) · [文档入口](./README.md)
 
 > **本文是机器人记忆系统的需求 Source of Truth。**  
-> 旧表里混用的 `REQ-*` / `PRD-*` 在此统一为 **RM-***（Robot Memory）。验收仍以 automock / release / software_ready 门禁为准。
+> 旧表里混用的 `REQ-*` / `PRD-*` 在此统一为 **RM-***（Robot Memory）。验收仍以 automock / release / software_ready 门禁为准。  
+> 三种形态差异见 [56](./56-Form-Factors-Service-Quadruped-Embodied.md)；座舱历史总设见根目录 `docs/01`（本分支不验收）。
 
 ---
 
 ## 0. 一句话
 
-让家用/服务机器人在 **Session 生命周期**内，对 **人、空间、偏好、任务情景** 形成可召回、可遗忘、可审计的记忆；记忆只输出建议，**不直接驱动运动**。
+让 **家用/服务机器人、机器狗与其他具身本体** 在 **Session 生命周期**内，对 **人、空间、偏好、任务与巡检语义** 形成可召回、可遗忘、可审计的记忆；记忆只输出建议，**不直接驱动运动 / 步态**。
 
 ---
 
@@ -258,5 +259,6 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-13 | Round43：千级评测 RM-M09/M10/Q13/Q14；完整 PRD+缺口 → 文档 55 |
 | 2026-12-13 | Round44：机器狗语义 RM-M11/E09/Q17；`quadruped_patrol_memory` + Agent 18；关闭 G1 |
 | 2026-12-13 | Round45：千级抽样召回探针 RM-Q15；`SCALE_RETRIEVAL`；关闭 G2 |
+| 2026-12-14 | Round46：文档形态化 — robot/README + 56 服务机/机器狗/具身；座舱历史文转向 |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

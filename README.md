@@ -19,8 +19,15 @@
 | 机器狗 | 巡逻点 / 跟随距离 / 充电坞 / 禁入区 |
 | 安全 | 多用户·多家庭隔离、Guest TTL、Face 仅 opaque id、记忆≠motion |
 
-完整需求与缺口：[`docs/robot/55-Complete-PRD-and-Gap-Analysis.md`](docs/robot/55-Complete-PRD-and-Gap-Analysis.md)  
-权威 RM 表：[`docs/robot/33-Robot-Memory-PRD.md`](docs/robot/33-Robot-Memory-PRD.md)
+| 文档 | 说明 |
+|------|------|
+| [`docs/robot/README.md`](docs/robot/README.md) | **文档总入口**（按形态索引） |
+| [`docs/robot/56-Form-Factors-Service-Quadruped-Embodied.md`](docs/robot/56-Form-Factors-Service-Quadruped-Embodied.md) | 服务机器人 / 机器狗 / 具身：各记什么 |
+| [`docs/robot/33-Robot-Memory-PRD.md`](docs/robot/33-Robot-Memory-PRD.md) | 需求 SoT（RM-\*） |
+| [`docs/robot/55-Complete-PRD-and-Gap-Analysis.md`](docs/robot/55-Complete-PRD-and-Gap-Analysis.md) | 完整能力 + 缺口 |
+| [`docs/ARCHITECTURE_SOURCE_OF_TRUTH.md`](docs/ARCHITECTURE_SOURCE_OF_TRUTH.md) | 全库文档索引（机器人文档置顶） |
+
+> 根目录部分历史文档仍写「座舱」——本分支**不以座舱为产品目标**；请以 `docs/robot/` 为准。
 
 ## 快速开始（评测）
 

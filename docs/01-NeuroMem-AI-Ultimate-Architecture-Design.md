@@ -6,6 +6,18 @@
 **发布日期：** 2026年2月16日  
 **版本：** v2.0（2026-02-17 更新：全模态记忆系统 + 视觉记忆 Recall + 基础记忆交互）  
 
+> ### 本分支（`feature/robot-memstone`）读者请注意
+>
+> 本文仍是 **座舱 / 行程** 历史总设计。  
+> **现行产品口径**（家用/服务机器人 · 机器狗 · 具身）请改读：
+>
+> - [robot/README.md](./robot/README.md) — 文档入口  
+> - [robot/56-Form-Factors-Service-Quadruped-Embodied.md](./robot/56-Form-Factors-Service-Quadruped-Embodied.md) — 形态指南  
+> - [robot/20-Robot-Only-Architecture.md](./robot/20-Robot-Only-Architecture.md) — 机器人-only 架构  
+> - [robot/33-Robot-Memory-PRD.md](./robot/33-Robot-Memory-PRD.md) — 需求 SoT  
+>
+> 下文可作 **EMU / 认知科学 / 内核机制** 参考；不要把「行程 / 座舱 Agent」当作本分支验收标准。
+
 ---
 
 ## 设计哲学

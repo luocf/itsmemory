@@ -6,6 +6,11 @@
 **发布日期：** 2026年2月17日  
 **版本：** v1.0  
 
+> ### 本分支（机器人 / 机器狗 / 具身）现行基准
+>
+> 请改用：[robot/25](./robot/25-Automock-Platform-User-Guide.md) · [robot/54](./robot/54-Thousand-Scale-Eval.md) · `benchmarks/robot/`。  
+> 本文保留学术四套（LoCoMo 等）的**历史操作说明**，不作 `feature/robot-memstone` 主门禁。
+
 ---
 
 ## 1. 概述

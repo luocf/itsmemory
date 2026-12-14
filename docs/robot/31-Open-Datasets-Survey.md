@@ -66,7 +66,7 @@ NeuroMem 侧验收：itsme 拒绝非活体时 **不** 产生可持久化的新 `
 
 ---
 
-## 4. 家居 / 机器人记忆（扩展 fixture，非 FaceID）
+## 4. 家居 / 服务机器人记忆（扩展 fixture，非 FaceID）
 
 | ID | 数据集 / 基准 | 用处 | 许可概览 | 优先 |
 |----|---------------|------|----------|------|
@@ -76,10 +76,25 @@ NeuroMem 侧验收：itsme 拒绝非活体时 **不** 产生可持久化的新 `
 | `habitat_mp3d` | **Habitat + Matterport3D** | 导航/场景图 | MP3D **需申请** | P2 |
 | `open_x` | **Open X-Embodiment** | 跨机器人操作轨迹 | 各子集条款不一 | P3 |
 | `ego4d` | **Ego4D** | 第一人称长期活动 | 严格申请 | P3 |
+| `locomo` | **LoCoMo** | 多轮事实/偏好更新（对话记忆） | 研究 | P1（已合成改编） |
 
-本仓库已有 **合成** 家居记忆集：`generate_robot_datasets.py`（13 套 / lint 门禁）。开源集用于 **扩语义多样性**，不替换 CI 合成集。
+本仓库已有 **合成** 家居 + 机器狗记忆集：`generate_robot_datasets.py`（核心含 `quadruped_patrol_memory`）+ 千级包。[形态指南](./56-Form-Factors-Service-Quadruped-Embodied.md) · [千级评测](./54-Thousand-Scale-Eval.md)。开源集用于 **扩语义多样性**，不替换 CI 合成集。
 
 ---
+
+## 4.1 机器狗 / 四足（记忆评测现实）
+
+| 类型 | 开源现状 | 本仓库用法 |
+|------|----------|------------|
+| 长期记忆 / 偏好 QA | **基本无**专用 benchmark | 合成 `quadruped_patrol_memory` + Agent 18 |
+| 运动 / 步态 bag | Unitree 等社区较多 | **不**作记忆门禁（属运动栈） |
+| 导航轨迹 | 部分公开 ROS bag | 可改编为 place 事件（缺口 G12，未默认 CI） |
+| 跨本体操作 | Open X 少量四足子集 | 可抽指令文本，需人工改编 |
+
+结论：机器狗记忆验收靠 **自建 RCO 套件**，不要等待「下载即用的机器狗 MemStone 开源集」。
+
+---
+
 
 ## 5. 实验室落地建议（最小路径）
 

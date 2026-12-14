@@ -2,6 +2,17 @@
 
 本文档把「放大数据集 → 看板观察 → 端到端验收」串成一条可执行链路，与 [14-Benchmark-Testing-Guide.md](./14-Benchmark-Testing-Guide.md)、[ARCHITECTURE_SOURCE_OF_TRUTH.md](./ARCHITECTURE_SOURCE_OF_TRUTH.md)、[16-Memory-OS-Fusion-Architecture.md](./16-Memory-OS-Fusion-Architecture.md) 对齐。
 
+> ### 本分支现行 E2E
+>
+> `feature/robot-memstone` 请以机器人工厂为准，不再以座舱/路采四套为验收：
+>
+> - [robot/25-Automock-Platform-User-Guide.md](./robot/25-Automock-Platform-User-Guide.md)  
+> - [robot/44-Full-Auto-Test.md](./robot/44-Full-Auto-Test.md)  
+> - [robot/41-Memory-Effectiveness.md](./robot/41-Memory-Effectiveness.md)  
+> - `./scripts/run_robot_full_auto_test.sh` / `run_automock.py --offline-only`
+>
+> 下文保留为历史 Mac 看板链路说明。
+
 ---
 
 ## 1. 范围定义（E2E 边界）

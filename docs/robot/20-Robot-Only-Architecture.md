@@ -1,8 +1,18 @@
 # Robot-Only 架构（本分支）
 
 **文档编号：** NM-ROBOT-ONLY-20261212  
-**分支定位：** 本分支**只服务机器人场景**；座舱（cockpit / trip / cabin_*）不再作为一等产品语义。  
-**关联：** [33-Robot-Memory-PRD](./33-Robot-Memory-PRD.md)（需求）、[17-Robot-MemStone-Plan](./17-Robot-MemStone-Plan.md)、[18-OpenSource-Memory-Fusion](./18-OpenSource-Memory-Fusion.md)
+**分支定位：** 本分支**只服务机器人 / 机器狗 / 具身场景**；座舱（cockpit / trip / cabin_*）不再作为一等产品语义。  
+**关联：** [形态指南 56](./56-Form-Factors-Service-Quadruped-Embodied.md) · [33-Robot-Memory-PRD](./33-Robot-Memory-PRD.md) · [17-Robot-MemStone-Plan](./17-Robot-MemStone-Plan.md) · [18-OpenSource-Memory-Fusion](./18-OpenSource-Memory-Fusion.md)
+
+### 形态覆盖（同一架构，不同 profile）
+
+| 形态 | 记忆重点 | 配置 / 评测 |
+|------|----------|-------------|
+| 家用/服务机器人 | 物体、偏好、技能、任务 | 核心 13 fixture + 千级家居包 |
+| 机器狗（四足） | 巡逻点、跟随、坞站、禁区 | `PATROL/FOLLOW/DOCK/ZONE_AVOID` + `quadruped_*` |
+| 具身共性 | Session、embodiment 状态、ROS/HIL | [24](./24-Sim-HIL-Integration.md) · [29](./29-ROS2-NeuroMem-Bridge.md) |
+
+细节见 [56-Form-Factors-Service-Quadruped-Embodied](./56-Form-Factors-Service-Quadruped-Embodied.md)。
 
 ---
 

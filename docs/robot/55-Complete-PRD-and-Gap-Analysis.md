@@ -5,9 +5,11 @@
 **分支：** `feature/robot-memstone`  
 **版本：** Round43（千级评测落地后）  
 **状态：** 软件有效（`SOFTWARE_EFFECTIVE`）；实验室 L5 / 真机 / 形态专属语义仍开放  
-**权威 RM 表：** 与 [33-Robot-Memory-PRD](./33-Robot-Memory-PRD.md) 同源；**本文补齐评测规模、形态适配与遗漏清单**，用于评审「需求是否写全」。
+**权威 RM 表：** 与 [33-Robot-Memory-PRD](./33-Robot-Memory-PRD.md) 同源；**本文补齐评测规模、形态适配与遗漏清单**，用于评审「需求是否写全」。  
+**形态指南：** [56-Form-Factors-Service-Quadruped-Embodied](./56-Form-Factors-Service-Quadruped-Embodied.md) · [文档入口](./README.md)
 
-> 读法：§0–§5 = 产品 PRD；§6 = 测试集与本次评测结果；§7 = 需求×验收矩阵；§8 = **遗漏 / 缺口**（评审重点）。
+> 读法：§0–§5 = 产品 PRD；§6 = 测试集与本次评测结果；§7 = 需求×验收矩阵；§8 = **遗漏 / 缺口**（评审重点）。  
+> 产品覆盖：**服务机器人 + 机器狗 + 具身**；座舱文档不作为本分支 SoT。
 
 ---
 
