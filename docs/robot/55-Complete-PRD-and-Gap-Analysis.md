@@ -22,7 +22,7 @@
 | 声称 | 是否成立 | 证据 |
 |------|----------|------|
 | 软件有效 L1–L4 | ✅ | `EFFECTIVENESS` → `SOFTWARE_EFFECTIVE` |
-| 千级 fixture 门禁 | ✅ | 16 suites / **3533** events / **3388** queries |
+| 千级 fixture 门禁 | ✅ | 19 suites（含 PersonaMem/TEACh 改编）+ ≥3000 events |
 | Offline automock 全绿 | ✅ | `automock_report.json` `passed=true` |
 | 实验室常驻 L5 / 真机 | ❌ | 无 self-hosted nightly_live |
 | 机器狗形态专属记忆语义 | ✅ 合成门禁 | Round44 fixture + Agent；无开源对标集 |
@@ -40,7 +40,7 @@
 | 多用户串数据 | home / robot / role + guest TTL |
 | 人脸合规 | 仅 opaque `face_id`；向量在 itsme |
 | 记忆误驱动关节 | ADR-R01：记忆 ≠ motion |
-| 评测样本过少、难泛化 | ≥3000 唯一事件 + LoCoMo/ALFRED 改编（Round43） |
+| 评测样本过少、难泛化 | ≥3000 唯一事件 + LoCoMo/ALFRED/PersonaMem 改编 |
 | 一人公司难回归 | automock / OPC / Eval UI / lab gates |
 
 ### 1.2 产品目标（P0 成功标准）
@@ -50,7 +50,7 @@
 3. 访客：隔离；TTL 可清 + 审计。  
 4. 安全：任意记忆路径不输出可执行 motion。  
 5. 工程：`run_robot_software_ready.sh` / effectiveness 软件层绿。  
-6. 规模：offline 门禁 **≥3000 events、≥2000 queries、≥16 suites**（含 `live_skip` 千级包）。
+6. 规模：offline 门禁 **≥3000 events、≥2000 queries、≥19 suites**（含 `live_skip` 千级包）。
 
 ### 1.3 非目标（明确不做）
 
@@ -110,7 +110,7 @@
 | RM-M07 | Working Memory / 感知缓存 | P0 | ✅ | 内核路径 |
 | RM-M08 | 显式不记 `persist_memory=false` | P0 | ✅ | Agent 02/05 |
 | **RM-M09** | **千级多样性事实（组合模板）** | P1 | ✅ | large_scale_home_memory + gates |
-| **RM-M10** | **开源对话/家务改编（LoCoMo/ALFRED）** | P1 | ✅ | opensource_*_adapt |
+| **RM-M10** | **开源对话/家务/个性化改编（LoCoMo/ALFRED/PersonaMem/TEACh）** | P1 | ✅ | opensource_*_adapt |
 | **RM-M11** | **机器狗语义：巡逻点 / 跟随 / 充电坞 / 禁区** | P1 | ✅ | `quadruped_patrol_memory` + Agent 18（Round44） |
 | **RM-M12** | **户外 / 多楼层 place 本体** | P2 | ❌ | 仅 home_* 室内模板 |
 | **RM-M13** | **时间锚定召回（「昨天」「上周」）** | P2 | 🔶 | 弱；无专用 query type 门禁 |
@@ -161,10 +161,10 @@
 | RM-Q10 | Lab Gate | P1 | ✅ | lab_gate |
 | RM-Q11 | Self-hosted nightly live | P2 | 🔶 | DRY_RUN；无常驻 |
 | RM-Q12 | Live E2E 常绿 | P2 | 🔶 | 本机 soft L4 |
-| **RM-Q13** | **千级评测门禁（≥3000/≥2000/≥16）** | P0 | ✅ | gates.yaml + scale pack |
+| **RM-Q13** | **千级评测门禁（≥3000/≥2000/≥19）** | P0 | ✅ | gates.yaml + scale pack |
 | **RM-Q14** | **千级包 live_skip（live 不拖死）** | P0 | ✅ | stage_live 过滤 |
 | **RM-Q15** | **千级包抽样 hit@1 召回报表** | P1 | ✅ | `scale_retrieval_probe` → `SCALE_RETRIEVAL.md`（Round45） |
-| **RM-Q16** | **官方 LoCoMo/ALFRED dump 折叠 CI 可选** | P2 | 🔶 | env 钩子在；无默认 dump |
+| **RM-Q16** | **官方 dump 折叠 CI 可选** | P2 | 🔶 | `LOCOMO_JSON`/`ALFRED_JSON`/`PERSONAMEM_JSON`/`TEACH_JSON` |
 | **RM-Q17** | **机器狗专项 suite + 门禁** | P1 | ✅ | `require_quadruped_suite` + Agent 18 |
 | **RM-Q18** | **资源预算门禁（RSS/延迟）进 release** | P1 | 🔶 | probe 脚本有；未进 P0 gate |
 
@@ -224,7 +224,7 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/run_automock.py --offline-
 |------|------|
 | automock `passed` | **true** |
 | effectiveness | **SOFTWARE_EFFECTIVE** |
-| suites / events / queries | **16 / 3533 / 3388** |
+| suites / events / queries | **≥18 / ≥3000 / ≥2000**（含 PersonaMem） |
 | lint errors | **0** |
 | Agent scenarios | **17** |
 | Sim HIL missions | **4** |
@@ -252,13 +252,15 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/run_automock.py --offline-
 | `mission_end` | Mission 存活 | 3/3 | 清理地毯 |
 | `visual_object_locate` | 视觉摘要 | 4/3 | 遥控器→茶几 |
 
-#### B. 千级包（3，`live_skip`）
+#### B. 千级包（5，`live_skip`）
 
 | 文件 | e/q | 来源 |
 |------|-----|------|
 | `large_scale_home_memory` | 2800/3033 | 组合模板 |
 | `opensource_locomo_adapt` | 288/112 | LoCoMo 风格 |
 | `opensource_alfred_adapt` | 400/200 | ALFRED 风格 |
+| `opensource_personamem_adapt` | 864/440 | PersonaMem 9 场景族 |
+| `opensource_teach_adapt` | 390/240 | TEACh 协作对话 |
 
 #### C. 并行测试面
 
@@ -332,7 +334,7 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/run_automock.py --offline-
 | **G6** | 多楼层 / 户外 place 本体（RM-M12） |
 | **G7** | 指代消解评测（RM-M14） |
 | **G8** | supersede **可解释**断言（RM-M15） |
-| **G9** | 官方 LoCoMo/ALFRED dump 默认折叠（RM-Q16） |
+| **G9** | 官方 LoCoMo/ALFRED/PersonaMem dump 默认折叠（RM-Q16） |
 | **G10** | GDPR 可移植完整 E2E 故事（RM-S08） |
 | **G11** | 儿童/敏感话题策略（RM-S07） |
 | **G12** | 导航 bag→RCO 抽取（RM-E10） |

@@ -1,10 +1,16 @@
 # Robot MemStone 自动化测试平台
 
-> **完整使用说明（推荐先读）：** [`docs/robot/25-Automock-Platform-User-Guide.md`](../../docs/robot/25-Automock-Platform-User-Guide.md)
+> **测试集合与方法：** [`docs/robot/57-Robot-Test-Suites-and-Methods.md`](../../docs/robot/57-Robot-Test-Suites-and-Methods.md)  
+> **Automock 手册：** [`docs/robot/25-Automock-Platform-User-Guide.md`](../../docs/robot/25-Automock-Platform-User-Guide.md)
 
 ## 一键入口
 
 ```bash
+# 机器人专用测试集合（推荐）
+./scripts/run_robot_test_suites.sh catalog
+./scripts/run_robot_test_suites.sh offline
+./scripts/run_robot_test_suites.sh all
+
 # 浏览器评测平台（日常主入口）
 ./scripts/run_robot_eval_platform.sh   # http://127.0.0.1:8100
 

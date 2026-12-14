@@ -28,6 +28,8 @@ SCALE_FILES = (
     "large_scale_home_memory.json",
     "opensource_locomo_adapt.json",
     "opensource_alfred_adapt.json",
+    "opensource_personamem_adapt.json",
+    "opensource_teach_adapt.json",
 )
 
 

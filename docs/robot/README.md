@@ -10,6 +10,7 @@
 | 文档 | 用途 |
 |------|------|
 | [56-Form-Factors-Service-Quadruped-Embodied](./56-Form-Factors-Service-Quadruped-Embodied.md) | **形态分类**：服务机器人 / 机器狗 / 具身各记什么 |
+| [57-Robot-Test-Suites-and-Methods](./57-Robot-Test-Suites-and-Methods.md) | **测试集合 + 方法**（M0–M7 / catalog） |
 | [33-Robot-Memory-PRD](./33-Robot-Memory-PRD.md) | 需求 SoT（RM-\*） |
 | [55-Complete-PRD-and-Gap-Analysis](./55-Complete-PRD-and-Gap-Analysis.md) | 完整能力 + 评测结果 + 缺口 |
 
@@ -26,7 +27,7 @@
 |------|------|
 | 空间 / 偏好 / 技能记忆 | [33 PRD](./33-Robot-Memory-PRD.md) · [23 控制权](./23-Memory-Control-and-Agent-Harness.md) |
 | 开源家居改编 / 千级评测 | [54](./54-Thousand-Scale-Eval.md) · [31](./31-Open-Datasets-Survey.md) |
-| 测试怎么跑 | [25 Automock](./25-Automock-Platform-User-Guide.md) |
+| 测试集合 / 方法 | [57](./57-Robot-Test-Suites-and-Methods.md) · [25 Automock](./25-Automock-Platform-User-Guide.md) |
 
 ### B. 机器狗 / 四足
 
@@ -34,7 +35,7 @@
 |------|------|
 | 巡逻 / 跟随 / 坞站 / 禁区 | [56 §机器狗](./56-Form-Factors-Service-Quadruped-Embodied.md#b-机器狗--四足) |
 | 动作本体 | `config/profiles/robot_actions.json`（PATROL/FOLLOW/DOCK/ZONE_AVOID） |
-| 评测套件 | `quadruped_patrol_memory` · Agent `18_quadruped_patrol_dock` |
+| 评测套件 | `quadruped_patrol_memory` · Agent `18_quadruped_patrol_dock` · [57](./57-Robot-Test-Suites-and-Methods.md) |
 
 ### C. 具身机器人（Embodied）
 

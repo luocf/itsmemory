@@ -2,7 +2,7 @@
 
 **文档编号：** NM-ROBOT-FORM-20261214  
 **分支：** `feature/robot-memstone`  
-**关联：** [README](./README.md) · [33 PRD](./33-Robot-Memory-PRD.md) · [20 架构](./20-Robot-Only-Architecture.md) · [55 缺口](./55-Complete-PRD-and-Gap-Analysis.md)
+**关联：** [README](./README.md) · [33 PRD](./33-Robot-Memory-PRD.md) · [20 架构](./20-Robot-Only-Architecture.md) · [55 缺口](./55-Complete-PRD-and-Gap-Analysis.md) · [57 测试集合](./57-Robot-Test-Suites-and-Methods.md)
 
 > 本分支产品是 **具身场景下的记忆 OS**，面向具身机器人记忆。  
 > 三种形态共享同一套 RCO `robot-0.1` / Session / 租户 / 安全边界；差异在 **动作本体、place 词典、评测套件**。
@@ -17,7 +17,8 @@
 | 主要记忆 | 物体位置、偏好、技能、任务 | 巡逻点、跟随、坞站、禁区 | Session、具身状态、身份 |
 | 关键动作 | PICK_PLACE / HANDOVER / CLEANING | PATROL / FOLLOW / DOCK / ZONE_AVOID | NAVIGATE_TO / CHARGE / SOCIAL |
 | place 示例 | `home_kitchen` / 台面 | `yard_gate_1` / `garage_dock_c` | 由形态 profile 扩展 |
-| 主 fixture | `home_recall` 等 13 套 | `quadruped_patrol_memory` | Sim HIL + embodiment gRPC |
+| 主 fixture | `home_recall` 等 13 套 + 5 千级 | `quadruped_patrol_memory` | Sim HIL + embodiment gRPC |
+| 测试入口 | [57](./57-Robot-Test-Suites-and-Methods.md) · `run_robot_test_suites.sh` | 同左 + Agent 18 | HIL missions |
 | 记忆输出 | **建议**，不驱动关节/步态 | 同左 | 同左；运动在 Planner |
 
 **共享硬边界（三形态都成立）：**
@@ -44,7 +45,7 @@
 
 ### A.2 开源与规模
 
-- 千级组合模板 + LoCoMo/ALFRED **家居改编**：见 [54](./54-Thousand-Scale-Eval.md)  
+- 千级组合模板 + LoCoMo/ALFRED/PersonaMem **家居改编**：见 [54](./54-Thousand-Scale-Eval.md)  
 - 调研目录：见 [31](./31-Open-Datasets-Survey.md) §家居记忆  
 
 ### A.3 不记什么

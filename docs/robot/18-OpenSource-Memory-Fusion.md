@@ -118,5 +118,6 @@ flowchart TB
 - [x] Round40：进程内 Agent 14–17 门禁（[51](./51-InProcess-Memory-Capability-Gate.md)）  
 - [x] Round41：Live 全量 Agent 加压入口（[52](./52-Live-Agent-Full-Pressure.md)）
 - [x] Round43：千级评测 + LoCoMo/ALFRED 合成改编（[54](./54-Thousand-Scale-Eval.md)）
+- [x] Round46：PersonaMem 个性化改编 → `opensource_personamem_adapt`
 
 *维护：联网复核后在本节表格补官方 URL；合并主线前更新 17 号文档状态列。*

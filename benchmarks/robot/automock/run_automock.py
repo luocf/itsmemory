@@ -288,6 +288,8 @@ def stage_contracts() -> Dict[str, Any]:
         "large_scale_home_memory.json",
         "opensource_locomo_adapt.json",
         "opensource_alfred_adapt.json",
+        "opensource_personamem_adapt.json",
+        "opensource_teach_adapt.json",
     )
     checks["scale_pack_fixtures_present"] = all(
         (DATA_DIR / name).is_file() for name in scale_names
@@ -880,6 +882,8 @@ def stage_lint(gates: Dict[str, Any]) -> Dict[str, Any]:
         "large_scale_home_memory.json",
         "opensource_locomo_adapt.json",
         "opensource_alfred_adapt.json",
+        "opensource_personamem_adapt.json",
+        "opensource_teach_adapt.json",
     ]
     if off.get("require_scale_pack"):
         scale_ok = all((DATA_DIR / name).is_file() for name in scale_files)

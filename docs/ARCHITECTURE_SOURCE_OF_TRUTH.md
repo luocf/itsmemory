@@ -16,7 +16,8 @@
 | [robot/33-Robot-Memory-PRD.md](./robot/33-Robot-Memory-PRD.md) | 需求 SoT（RM-\*） |
 | [robot/55-Complete-PRD-and-Gap-Analysis.md](./robot/55-Complete-PRD-and-Gap-Analysis.md) | 完整能力与缺口 |
 | [robot/20-Robot-Only-Architecture.md](./robot/20-Robot-Only-Architecture.md) | RCO / Session / 边界架构 |
-| [robot/25-Automock-Platform-User-Guide.md](./robot/25-Automock-Platform-User-Guide.md) | 自动化测试 |
+| [robot/57-Robot-Test-Suites-and-Methods.md](./robot/57-Robot-Test-Suites-and-Methods.md) | 测试集合与方法（M0–M7） |
+| [robot/25-Automock-Platform-User-Guide.md](./robot/25-Automock-Platform-User-Guide.md) | 自动化测试操作手册 |
 | [../README.md](../README.md) | GitHub 一页说明 |
 
 ---
@@ -30,6 +31,7 @@
 | 具身 HIL / ROS | [24](./robot/24-Sim-HIL-Integration.md) · [29](./robot/29-ROS2-NeuroMem-Bridge.md) |
 | FaceID | [28](./robot/28-Itsme-FaceID-Adapter.md) |
 | 开源集 / 千级评测 | [31](./robot/31-Open-Datasets-Survey.md) · [54](./robot/54-Thousand-Scale-Eval.md) |
+| 测试集合 / 方法 | [57](./robot/57-Robot-Test-Suites-and-Methods.md) · `./scripts/run_robot_test_suites.sh` |
 | 有效性 / 全量测试 | [41](./robot/41-Memory-Effectiveness.md) · [44](./robot/44-Full-Auto-Test.md) |
 | 量产 / 证据 | [21](./robot/21-Production-Readiness.md) · [22](./robot/22-Evidence-and-Acceptance.md) |
 | Mac→Orin | [53](./robot/53-Mac-to-Orin-Migration.md) |

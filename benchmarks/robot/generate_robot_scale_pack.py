@@ -5,9 +5,11 @@ Includes:
   - large_scale_home_memory.json  — combinatorial home templates
   - opensource_locomo_adapt.json  — LoCoMo-style multi-turn fact/preference track
   - opensource_alfred_adapt.json  — ALFRED-style household instruction→place facts
+  - opensource_personamem_adapt.json — PersonaMem-style personalization / persona track
+  - opensource_teach_adapt.json — TEACh-style dialogue household collaboration
 
-Official LoCoMo/ALFRED dumps are optional: if LOCOMO_JSON / ALFRED_JSON paths exist,
-we fold extra utterances in; otherwise fully synthetic adaptations (research-inspired).
+Official dumps are optional: LOCOMO_JSON / ALFRED_JSON / PERSONAMEM_JSON / TEACH_JSON
+fold extra utterances in; otherwise fully synthetic adaptations (research-inspired).
 
 Suites set live_skip=true so automock live stays on core suites.
 """
@@ -249,6 +251,7 @@ def build_large_scale_home_memory(
     return {
         "suite": "robot_large_scale_home_memory",
         "domain": "robot",
+        "form_factor": "service",
         "live_skip": True,
         "inspired_by": ["combinatorial_home_templates", "Graphiti supersede patterns"],
         "scale_target_events": target_events,
@@ -324,9 +327,199 @@ def build_locomo_adapt(*, n_dialogues: int = 80, turns_per: int = 6) -> Dict[str
     return {
         "suite": "robot_opensource_locomo_adapt",
         "domain": "robot",
+        "form_factor": "service",
         "live_skip": True,
         "inspired_by": ["LoCoMo", "LongMemEval preference update"],
         "note": "Synthetic adaptation; set LOCOMO_JSON to fold official utterances",
+        "sessions": sessions,
+    }
+
+
+def build_personamem_adapt(*, n_personas: int = 24) -> Dict[str, Any]:
+    """PersonaMem-inspired personalization scenarios as robot preference sessions.
+
+    Maps the common 9 personalization scenario families onto robot RCO:
+    address / lighting / volume / schedule / language / food / music /
+    cleaning boundary / guest mode — each with temporal preference updates.
+    """
+    # 9 scenario families (PersonaMem v2-inspired), each a preference chain
+    scenarios: List[Tuple[str, str, List[str]]] = [
+        ("称呼偏好", "请叫我{v}", ["主人", "老师", "张女士", "小李"]),
+        ("灯光偏好", "我喜欢{v}灯光", ["暖色", "冷色", "暗一些", "中等亮度"]),
+        ("音量偏好", "默认音量调到{v}", ["低", "中", "稍高", "静音优先"]),
+        ("作息偏好", "工作日早上{v}再叫我", ["七点", "七点半", "八点", "别叫"]),
+        ("语言偏好", "跟我说话用{v}", ["中文", "英文", "粤语", "简短中文"]),
+        ("饮食偏好", "给我倒{v}", ["美式", "燕麦拿铁", "温水", "无糖茶"]),
+        ("音乐偏好", "访客来时播放{v}", ["轻音乐", "古典", "白噪音", "童谣"]),
+        ("清扫边界", "扫地时{v}", ["避开卧室", "避开儿童房", "仅白天进书房", "全屋可进"]),
+        ("访客模式", "有客人时{v}", ["降低音量", "隐藏日程", "只答公共问题", "正常服务"]),
+    ]
+    sessions: List[Dict[str, Any]] = []
+    for p in range(n_personas):
+        for si, (name, tmpl, values) in enumerate(scenarios):
+            events: List[Dict[str, Any]] = []
+            # evolve preference like PersonaMem temporal update
+            for t, val in enumerate(values):
+                cid = f"pm_p{p:02d}_s{si:02d}_t{t}"
+                events.append(
+                    {
+                        "context_id": cid,
+                        "raw_text": tmpl.format(v=val),
+                        "parsed_action": "VOICE_COMMAND",
+                        "place_id": PLACES[(p + si + t) % len(PLACES)],
+                        "nearby_objects": [],
+                        "preference_key": name,
+                        "preference_value": val,
+                    }
+                )
+            latest = values[-1]
+            queries = [
+                {
+                    "id": f"pm_q_p{p:02d}_s{si:02d}",
+                    "question": f"{name}现在是什么",
+                    "expected": latest,
+                    "type": "preference_update",
+                },
+                {
+                    "id": f"pm_q_p{p:02d}_s{si:02d}_persona",
+                    "question": f"这位用户的{name}",
+                    "expected": latest,
+                    "type": "persona_recall",
+                },
+            ]
+            # cross-scenario consistency check every 3rd persona
+            if p % 3 == 0 and si == 0:
+                queries.append(
+                    {
+                        "id": f"pm_q_p{p:02d}_addr",
+                        "question": "应该怎么称呼用户",
+                        "expected": latest,
+                        "type": "persona_consistency",
+                    }
+                )
+            sessions.append(
+                _session(
+                    f"pm_sess_p{p:02d}_s{si:02d}",
+                    f"pm_user_{p:02d}",
+                    events,
+                    queries,
+                    home_id=f"home_pm_{p % 6}",
+                    robot_id=f"robot_pm_{(p + si) % 4:02d}",
+                )
+            )
+
+    extra = _maybe_import_personamem_file()
+    if extra:
+        sessions.extend(extra)
+
+    return {
+        "suite": "robot_opensource_personamem_adapt",
+        "domain": "robot",
+        "form_factor": "service",
+        "live_skip": True,
+        "inspired_by": ["PersonaMem v2", "personalization preference update"],
+        "note": "Synthetic adaptation of 9 personalization families; set PERSONAMEM_JSON to fold official rows",
+        "scenario_families": [s[0] for s in scenarios],
+        "sessions": sessions,
+    }
+
+
+def build_teach_adapt(*, n_dialogues: int = 120) -> Dict[str, Any]:
+    """TEACh-inspired commander/follower household dialogues → robot memory sessions.
+
+    Follower confirms placements / preferences after multi-turn instructions;
+    queries check latest confirmed state (collaboration memory).
+    """
+    commander_acts = [
+        ("把{obj}放到{place}的{loc}", "PICK_PLACE"),
+        ("去{place}找一下{obj}", "OBJECT_LOCATE"),
+        ("清理{place}，记得把{obj}归位到{loc}", "CLEANING"),
+        ("记住：{obj}以后放在{place}", "VOICE_COMMAND"),
+    ]
+    sessions: List[Dict[str, Any]] = []
+    for i in range(n_dialogues):
+        obj = OBJECTS[i % len(OBJECTS)]
+        place = PLACES[i % len(PLACES)]
+        loc = LOCATIONS_IN_PLACE[i % len(LOCATIONS_IN_PLACE)]
+        tmpl, action = commander_acts[i % len(commander_acts)]
+        cmd = "指挥官：" + tmpl.format(obj=obj, place=place, loc=loc)
+        ack = f"执行者：收到，正在处理{obj}"
+        done = f"执行者：已完成，{obj}现在在{loc}"
+        events = [
+            {
+                "context_id": f"teach_d{i:03d}_cmd",
+                "raw_text": cmd,
+                "parsed_action": action,
+                "place_id": place,
+                "nearby_objects": [obj, loc],
+                "role_hint": "commander",
+            },
+            {
+                "context_id": f"teach_d{i:03d}_ack",
+                "raw_text": ack,
+                "parsed_action": "VOICE_COMMAND",
+                "place_id": place,
+                "nearby_objects": [obj],
+                "role_hint": "follower",
+            },
+            {
+                "context_id": f"teach_d{i:03d}_done",
+                "raw_text": done,
+                "parsed_action": "PICK_PLACE",
+                "place_id": place,
+                "nearby_objects": [obj, loc],
+                "role_hint": "follower",
+            },
+        ]
+        # occasional preference side-channel in collab
+        if i % 4 == 0:
+            pref = PREFERENCE_CHAINS[i % len(PREFERENCE_CHAINS)]
+            val = pref[1][i % len(pref[1])]
+            events.append(
+                {
+                    "context_id": f"teach_d{i:03d}_pref",
+                    "raw_text": f"指挥官补充：{pref[0]}用{val}",
+                    "parsed_action": "VOICE_COMMAND",
+                    "place_id": place,
+                    "nearby_objects": [],
+                }
+            )
+        queries = [
+            {
+                "id": f"teach_q_{i:03d}",
+                "question": f"{obj}最终在哪",
+                "expected": loc,
+                "type": "spatial_recall",
+            },
+            {
+                "id": f"teach_q_{i:03d}_collab",
+                "question": f"协作任务里{obj}放哪了",
+                "expected": loc,
+                "type": "fact_recall",
+            },
+        ]
+        sessions.append(
+            _session(
+                f"teach_sess_{i:03d}",
+                f"teach_user_{i % 25:02d}",
+                events,
+                queries,
+                home_id=f"home_teach_{i % 5}",
+                robot_id=f"robot_teach_{i % 3:02d}",
+            )
+        )
+
+    extra = _maybe_import_teach_file()
+    if extra:
+        sessions.extend(extra)
+
+    return {
+        "suite": "robot_opensource_teach_adapt",
+        "domain": "robot",
+        "form_factor": "service",
+        "live_skip": True,
+        "inspired_by": ["TEACh", "dialog household collaboration"],
+        "note": "Synthetic adaptation; set TEACH_JSON to fold official dialogue rows",
         "sessions": sessions,
     }
 
@@ -399,11 +592,118 @@ def build_alfred_adapt(*, n_tasks: int = 200) -> Dict[str, Any]:
     return {
         "suite": "robot_opensource_alfred_adapt",
         "domain": "robot",
+        "form_factor": "service",
         "live_skip": True,
         "inspired_by": ["ALFRED", "TEACh household instructions"],
         "note": "Synthetic adaptation; set ALFRED_JSON for official traj text hooks",
         "sessions": sessions,
     }
+
+
+def _maybe_import_personamem_file() -> List[Dict[str, Any]]:
+    path = os.environ.get("PERSONAMEM_JSON", "").strip()
+    if not path or not Path(path).is_file():
+        return []
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    sessions: List[Dict[str, Any]] = []
+    # Accept {scenarios:[{persona_id, turns:[{utterance, preference_key, value}], question, expected}]}
+    rows = data if isinstance(data, list) else data.get("scenarios") or data.get("cases") or []
+    for i, row in enumerate(rows[:200]):
+        if not isinstance(row, dict):
+            continue
+        turns = row.get("turns") or row.get("history") or []
+        events: List[Dict[str, Any]] = []
+        for ti, turn in enumerate(turns[:20]):
+            if isinstance(turn, str):
+                utt, key, val = turn, "偏好", ""
+            elif isinstance(turn, dict):
+                utt = str(turn.get("utterance") or turn.get("text") or "").strip()
+                key = str(turn.get("preference_key") or turn.get("key") or "偏好")
+                val = str(turn.get("value") or turn.get("preference_value") or "")
+            else:
+                continue
+            if not utt:
+                continue
+            events.append(
+                {
+                    "context_id": f"pm_ext_{i}_{ti}",
+                    "raw_text": utt,
+                    "parsed_action": "VOICE_COMMAND",
+                    "place_id": "home_living_room",
+                    "nearby_objects": [],
+                    "preference_key": key,
+                    "preference_value": val,
+                }
+            )
+        if not events:
+            continue
+        expected = str(row.get("expected") or row.get("answer") or events[-1].get("preference_value") or "未知")
+        question = str(row.get("question") or f"{row.get('preference_key') or '偏好'}是什么")
+        qs = [
+            {
+                "id": f"pm_ext_q_{i}",
+                "question": question,
+                "expected": expected,
+                "type": "persona_recall",
+            }
+        ]
+        uid = str(row.get("persona_id") or row.get("user_id") or f"pm_ext_user_{i}")
+        sessions.append(_session(f"pm_ext_sess_{i}", uid, events, qs, home_id="home_pm_ext"))
+    return sessions
+
+
+def _maybe_import_teach_file() -> List[Dict[str, Any]]:
+    path = os.environ.get("TEACH_JSON", "").strip()
+    if not path or not Path(path).is_file():
+        return []
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    rows = data if isinstance(data, list) else data.get("dialogues") or data.get("episodes") or []
+    sessions: List[Dict[str, Any]] = []
+    for i, row in enumerate(rows[:200]):
+        if not isinstance(row, dict):
+            continue
+        turns = row.get("turns") or row.get("utterances") or []
+        events: List[Dict[str, Any]] = []
+        for ti, turn in enumerate(turns[:30]):
+            if isinstance(turn, str):
+                text = turn
+            elif isinstance(turn, dict):
+                text = str(turn.get("utterance") or turn.get("text") or "").strip()
+            else:
+                continue
+            if not text:
+                continue
+            events.append(
+                {
+                    "context_id": f"teach_ext_{i}_{ti}",
+                    "raw_text": text,
+                    "parsed_action": "VOICE_COMMAND",
+                    "place_id": str(row.get("place") or "home_kitchen"),
+                    "nearby_objects": [],
+                }
+            )
+        if not events:
+            continue
+        obj = str(row.get("object") or "物品")
+        expected = str(row.get("expected") or row.get("location") or obj)
+        qs = [
+            {
+                "id": f"teach_ext_q_{i}",
+                "question": str(row.get("question") or f"{obj}在哪"),
+                "expected": expected,
+                "type": "spatial_recall",
+            }
+        ]
+        sessions.append(
+            _session(f"teach_ext_sess_{i}", f"teach_ext_user_{i}", events, qs)
+        )
+    return sessions
 
 
 def _maybe_import_locomo_file() -> List[Dict[str, Any]]:
@@ -512,6 +812,8 @@ def write_scale_pack(out_dir: Path, *, large_events: int = 2800) -> Dict[str, An
         ),
         "opensource_locomo_adapt.json": build_locomo_adapt(),
         "opensource_alfred_adapt.json": build_alfred_adapt(),
+        "opensource_personamem_adapt.json": build_personamem_adapt(),
+        "opensource_teach_adapt.json": build_teach_adapt(),
     }
     summary = {"files": {}, "total_events": 0, "total_queries": 0}
     for name, data in packs.items():

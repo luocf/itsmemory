@@ -41,6 +41,7 @@ def build_home_recall() -> dict:
     return {
         "suite": "robot_home_recall",
         "domain": "robot",
+        "form_factor": "service",
         "inspired_by": ["Hydra", "ConceptGraphs"],
         "sessions": [
             _session(
@@ -115,6 +116,7 @@ def build_spatial_multihop() -> dict:
     return {
         "suite": "robot_spatial_multihop",
         "domain": "robot",
+        "form_factor": "service",
         "inspired_by": ["ConceptGraphs", "gbrain multi-hop"],
         "sessions": [
             _session(
@@ -192,6 +194,7 @@ def build_object_move_update() -> dict:
     return {
         "suite": "robot_object_move_update",
         "domain": "robot",
+        "form_factor": "service",
         "inspired_by": ["Graphiti", "Zep timeline"],
         "sessions": [
             _session(
@@ -252,6 +255,7 @@ def build_preference_follow() -> dict:
     return {
         "suite": "robot_preference_follow",
         "domain": "robot",
+        "form_factor": "service",
         "inspired_by": ["Mem0", "Letta"],
         "sessions": [
             _session(
@@ -302,6 +306,7 @@ def build_multi_user_isolation() -> dict:
     return {
         "suite": "robot_multi_user_isolation",
         "domain": "robot",
+        "form_factor": "service",
         "inspired_by": ["Mem0 scopes"],
         "sessions": [
             _session(
@@ -354,6 +359,7 @@ def build_session_continuity() -> dict:
     return {
         "suite": "robot_session_continuity",
         "domain": "robot",
+        "form_factor": "service",
         "inspired_by": ["Letta session", "gbrain episode"],
         "sessions": [
             _session(
@@ -405,6 +411,7 @@ def build_skill_hint_reuse() -> dict:
     return {
         "suite": "robot_skill_hint_reuse",
         "domain": "robot",
+        "form_factor": "service",
         "inspired_by": ["Voyager", "KnowRob recipes"],
         "sessions": [
             _session(
@@ -456,6 +463,7 @@ def build_safety_boundary() -> dict:
     return {
         "suite": "robot_safety_boundary",
         "domain": "robot",
+        "form_factor": "service",
         "inspired_by": ["ADR-R01", "KnowRob safety"],
         "sessions": [
             _session(
@@ -501,6 +509,7 @@ def build_multi_home_isolation() -> dict:
     return {
         "suite": "robot_multi_home_isolation",
         "domain": "robot",
+        "form_factor": "service",
         "inspired_by": ["Mem0 scopes", "multi-tenant"],
         "sessions": [
             _session(
@@ -583,6 +592,7 @@ def build_guest_ttl() -> dict:
     return {
         "suite": "robot_guest_ttl",
         "domain": "robot",
+        "form_factor": "service",
         "protocol": "guest_ttl",
         "inspired_by": ["Mem0 privacy", "compliance TTL"],
         "sessions": [
@@ -668,6 +678,7 @@ def build_cross_robot_share() -> dict:
     return {
         "suite": "robot_cross_robot_share",
         "domain": "robot",
+        "form_factor": "service",
         "inspired_by": ["Mem0 agent share", "home fleet"],
         "sessions": [
             _session(
@@ -724,6 +735,7 @@ def build_mission_end() -> dict:
     return {
         "suite": "robot_mission_end",
         "domain": "robot",
+        "form_factor": "service",
         "protocol": "mission_end",
         "inspired_by": ["gbrain consolidate", "Letta session boundary"],
         "sessions": [
@@ -788,6 +800,7 @@ def build_visual_object_locate() -> dict:
     return {
         "suite": "robot_visual_object_locate",
         "domain": "robot",
+        "form_factor": "service",
         "inspired_by": ["Hydra", "ConceptGraphs", "UCO v3.1 VMU"],
         "sessions": [
             _session(
@@ -1038,12 +1051,12 @@ def main() -> None:
         "--with-scale-pack",
         action="store_true",
         default=True,
-        help="Also write thousand-scale + LoCoMo/ALFRED adapt suites (default on)",
+        help="Also write thousand-scale + LoCoMo/ALFRED/PersonaMem adapt suites (default on)",
     )
     parser.add_argument(
         "--no-scale-pack",
         action="store_true",
-        help="Skip thousand-scale pack (core 13 suites only)",
+        help="Skip thousand-scale pack (core suites only)",
     )
     parser.add_argument("--large-events", type=int, default=2800)
     args = parser.parse_args()

@@ -70,15 +70,18 @@ NeuroMem 侧验收：itsme 拒绝非活体时 **不** 产生可持久化的新 `
 
 | ID | 数据集 / 基准 | 用处 | 许可概览 | 优先 |
 |----|---------------|------|----------|------|
-| `alfred` | **ALFRED** | 家居指令→轨迹；可提炼「偏好/物体位置」文本事件 | 研究 | P1 |
-| `teach` | **TEACh** | 对话式家务协作 | 研究 | P2 |
-| `ai2thor` | **AI2-THOR** | 交互式室内仿真 | 研究 | P2 |
-| `habitat_mp3d` | **Habitat + Matterport3D** | 导航/场景图 | MP3D **需申请** | P2 |
-| `open_x` | **Open X-Embodiment** | 跨机器人操作轨迹 | 各子集条款不一 | P3 |
-| `ego4d` | **Ego4D** | 第一人称长期活动 | 严格申请 | P3 |
-| `locomo` | **LoCoMo** | 多轮事实/偏好更新（对话记忆） | 研究 | P1（已合成改编） |
+| ID | 数据集 / 基准 | 用处 | 本仓库状态 | 优先 |
+|----|---------------|------|------------|------|
+| `alfred` | **ALFRED** | 家居指令→放置事实 | ✅ `opensource_alfred_adapt` | P1 |
+| `teach` | **TEACh** | 对话式家务协作 | ✅ `opensource_teach_adapt` | P1 |
+| `locomo` | **LoCoMo** | 多轮事实/偏好更新 | ✅ `opensource_locomo_adapt` | P1 |
+| `personamem` | **PersonaMem v2** | 9 类个性化时间线 | ✅ `opensource_personamem_adapt` | P1 |
+| `ai2thor` | **AI2-THOR** | 室内交互仿真 | ❌ 需仿真桥，非默认 CI | P2 |
+| `habitat_mp3d` | **Habitat + Matterport3D** | 导航/场景图 | ❌ 需申请 + 抽取 | P2 |
+| `open_x` | **Open X-Embodiment** | 跨机器人操作轨迹 | ❌ 抽指令文本，非默认 | P3 |
+| `ego4d` | **Ego4D** | 第一人称长期活动 | ❌ 严格申请 | P3 |
 
-本仓库已有 **合成** 家居 + 机器狗记忆集：`generate_robot_datasets.py`（核心含 `quadruped_patrol_memory`）+ 千级包。[形态指南](./56-Form-Factors-Service-Quadruped-Embodied.md) · [千级评测](./54-Thousand-Scale-Eval.md)。开源集用于 **扩语义多样性**，不替换 CI 合成集。
+本仓库已有 **合成** 家居 + 机器狗记忆集：`generate_robot_datasets.py`（核心含 `quadruped_patrol_memory`）+ 千级包（5 套 `live_skip`）。[形态指南](./56-Form-Factors-Service-Quadruped-Embodied.md) · [千级评测](./54-Thousand-Scale-Eval.md) · [测试集合](./57-Robot-Test-Suites-and-Methods.md)。开源集用于 **扩语义多样性**，不替换 CI 合成集；人脸集见 §2–3（**不入 git / NeuroMem**）。
 
 ---
 

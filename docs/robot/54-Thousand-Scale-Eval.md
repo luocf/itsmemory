@@ -15,6 +15,8 @@
 | 家居组合模板 | `large_scale_home_memory.json` | 地点×物体×偏好演化 | `live_skip` |
 | LoCoMo 改编 | `opensource_locomo_adapt.json` | 多轮事实/偏好更新 | `live_skip` |
 | ALFRED 改编 | `opensource_alfred_adapt.json` | 家居指令→放置事实 | `live_skip` |
+| PersonaMem 改编 | `opensource_personamem_adapt.json` | 9 类个性化偏好时间线 | `live_skip` |
+| TEACh 改编 | `opensource_teach_adapt.json` | 指挥官/执行者协作对话 | `live_skip` |
 
 核心 13 套仍走 live；千级包只参与 **generate + lint + offline 计数门禁**，避免把 live E2E 拖成小时级。
 
@@ -32,7 +34,7 @@ python3 benchmarks/robot/generate_robot_datasets.py --no-scale-pack
 # 单独跑千级包 / 调大事件数
 python3 benchmarks/robot/generate_robot_scale_pack.py --large-events 2800
 
-# automock offline（含门禁 ≥3000 events / ≥2000 queries / ≥16 suites）
+# automock offline（含门禁 ≥3000 events / ≥2000 queries / ≥19 suites）
 python3 benchmarks/robot/automock/run_automock.py --offline-only
 ```
 
@@ -41,6 +43,8 @@ python3 benchmarks/robot/automock/run_automock.py --offline-only
 ```bash
 export LOCOMO_JSON=/path/to/locomo.json
 export ALFRED_JSON=/path/to/alfred_tasks.json
+export PERSONAMEM_JSON=/path/to/personamem.json
+export TEACH_JSON=/path/to/teach_dialogues.json
 python3 benchmarks/robot/generate_robot_scale_pack.py
 ```
 
@@ -50,7 +54,7 @@ python3 benchmarks/robot/generate_robot_scale_pack.py
 
 `benchmarks/robot/automock/gates.yaml` → `offline`：
 
-- `min_fixture_suites: 16`
+- `min_fixture_suites: 19`
 - `min_total_events: 3000`
 - `min_total_queries: 2000`
 - `require_scale_pack: true`

@@ -25,6 +25,7 @@
 | [`docs/robot/56-Form-Factors-Service-Quadruped-Embodied.md`](docs/robot/56-Form-Factors-Service-Quadruped-Embodied.md) | 服务机器人 / 机器狗 / 具身：各记什么 |
 | [`docs/robot/33-Robot-Memory-PRD.md`](docs/robot/33-Robot-Memory-PRD.md) | 需求 SoT（RM-\*） |
 | [`docs/robot/55-Complete-PRD-and-Gap-Analysis.md`](docs/robot/55-Complete-PRD-and-Gap-Analysis.md) | 完整能力 + 缺口 |
+| [`docs/robot/57-Robot-Test-Suites-and-Methods.md`](docs/robot/57-Robot-Test-Suites-and-Methods.md) | **测试集合 + 方法**（M0–M7） |
 | [`docs/ARCHITECTURE_SOURCE_OF_TRUTH.md`](docs/ARCHITECTURE_SOURCE_OF_TRUTH.md) | 全库文档索引（机器人文档置顶） |
 
 ## 快速开始（评测）
@@ -33,11 +34,14 @@
 # 建议使用仓库内 venv
 # python3 -m venv benchmarks/.venv && benchmarks/.venv/bin/pip install -r benchmarks/requirements.txt
 
-# 生成测试集（核心 + 千级包）并跑 offline 门禁
-benchmarks/.venv/bin/python benchmarks/robot/automock/run_automock.py --offline-only
+# 一键：生成 + offline 门禁 + 目录清单（推荐）
+./scripts/run_robot_test_suites.sh offline
+
+# 或看测试集合 catalog
+./scripts/run_robot_test_suites.sh catalog
 
 # 有效性一页纸
-./scripts/run_robot_effectiveness.sh
+./scripts/run_robot_test_suites.sh effectiveness
 cat benchmarks/benchmark_results/robot/effectiveness/LATEST/EFFECTIVENESS.md
 ```
 
@@ -45,7 +49,8 @@ cat benchmarks/benchmark_results/robot/effectiveness/LATEST/EFFECTIVENESS.md
 
 | 文档 / 脚本 | 用途 |
 |-------------|------|
-| [`docs/robot/25-Automock-Platform-User-Guide.md`](docs/robot/25-Automock-Platform-User-Guide.md) | 自动化测试怎么跑 |
+| [`docs/robot/57-Robot-Test-Suites-and-Methods.md`](docs/robot/57-Robot-Test-Suites-and-Methods.md) | 测什么 / 怎么测 |
+| [`docs/robot/25-Automock-Platform-User-Guide.md`](docs/robot/25-Automock-Platform-User-Guide.md) | Automock 操作手册 |
 | [`docs/robot/54-Thousand-Scale-Eval.md`](docs/robot/54-Thousand-Scale-Eval.md) | 千级评测 |
 | [`benchmarks/robot/README.md`](benchmarks/robot/README.md) | 测试平台短入口 |
 | `./scripts/run_robot_mac_selftest.sh` | Mac 自测 |

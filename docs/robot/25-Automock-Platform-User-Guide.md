@@ -3,7 +3,7 @@
 **文档编号：** NM-ROBOT-AUTOMOCK-UG-20261212  
 **分支：** `feature/robot-memstone`  
 **读者：** 开发、联调、验收  
-**关联：** [17 规划](./17-Robot-MemStone-Plan.md)、[22 证据验收](./22-Evidence-and-Acceptance.md)、[23 控制权](./23-Memory-Control-and-Agent-Harness.md)、[24 Sim HIL](./24-Sim-HIL-Integration.md)、[26 OPC 自动驾驶](./26-OPC-Eval-Autopilot.md)、[27 评测平台 UI](./27-Eval-Platform-UI.md)、[benchmarks/robot/README](../../benchmarks/robot/README.md)
+**关联：** [57 测试集合与方法](./57-Robot-Test-Suites-and-Methods.md)、[17 规划](./17-Robot-MemStone-Plan.md)、[22 证据验收](./22-Evidence-and-Acceptance.md)、[23 控制权](./23-Memory-Control-and-Agent-Harness.md)、[24 Sim HIL](./24-Sim-HIL-Integration.md)、[26 OPC 自动驾驶](./26-OPC-Eval-Autopilot.md)、[27 评测平台 UI](./27-Eval-Platform-UI.md)、[benchmarks/robot/README](../../benchmarks/robot/README.md)
 
 ---
 
@@ -14,7 +14,7 @@
 | 层级 | 测什么 | 是否需要 `neuromem_server` |
 |------|--------|----------------------------|
 | **A. Offline 契约** | RCO schema、租户键、安全策略、产物是否存在 | 否 |
-| **B. 数据集** | 自动生成 13 套核心 + 3 套千级包（≥3000 events）+ **严 lint 校验** | 否 |
+| **B. 数据集** | 自动生成 **19** 套：13 服务核心 + 1 机器狗 + 5 千级包（≥3000 events）+ **严 lint** | 否 |
 | **C. Agent 控制面** | 对话 Agent 决定「记不记 / 何时召回」→ RPC 映射 | offline 否；效果断言需 live |
 | **D. Sim HIL** | 模拟真机联调：具身状态 + Session + Agent 时间线 | offline 否；live 要服务 |
 
@@ -34,19 +34,21 @@
 ./scripts/run_robot_eval_platform.sh
 # 打开 http://127.0.0.1:8100  → 点「OPC 自动驾驶」或 Offline / Sim HIL
 
-# 2) 无 UI 时的 CLI 等价入口
+# 2) 无 UI 时的 CLI 等价入口（推荐专用测试集合入口）
+./scripts/run_robot_test_suites.sh offline
+./scripts/run_robot_test_suites.sh catalog
 ./scripts/run_robot_opc_autopilot.sh offline
 ./scripts/run_robot_precommit_gate.sh
 ./scripts/run_robot_sim_hil.sh
 ./scripts/run_robot_tests.sh offline
 ```
 
-> 浏览器平台见 [27-Eval-Platform-UI.md](./27-Eval-Platform-UI.md)；OPC 闭环见 [26](./26-OPC-Eval-Autopilot.md)。
+> 测什么 / 方法分层见 [57](./57-Robot-Test-Suites-and-Methods.md)；浏览器平台见 [27](./27-Eval-Platform-UI.md)；OPC 见 [26](./26-OPC-Eval-Autopilot.md)。
 
 成功时你会看到类似：
 
 ```text
-[precommit-gate] OK datasets=13 events=45 queries=43 agent_scenarios=10
+[precommit-gate] OK datasets=18 ... agent_scenarios≥18
 [precommit-gate] passed
 ```
 
@@ -67,7 +69,7 @@
 benchmarks/robot/
   README.md                 # 短入口
   generate_robot_datasets.py
-  generate_robot_scale_pack.py  # 千级包 + LoCoMo/ALFRED 改编（见文档 54）
+  generate_robot_scale_pack.py  # 千级包 + LoCoMo/ALFRED/PersonaMem 改编（见文档 54）
   rco_builder.py            # 构造 RCO robot-0.1
   robot_adapter.py          # live 评测适配器
   tenant_policy.py          # home/robot/role 租户键
@@ -331,11 +333,11 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/dataset_lint.py
 
 ```yaml
 offline:
-  min_fixture_suites: 13
-  min_total_queries: 39
-  min_total_events: 44
+  min_fixture_suites: 19
+  require_quadruped_suite: true
+  # + 千级包 events/queries 下限见 gates.yaml
 agent_harness:
-  min_scenarios: 6
+  min_scenarios: 18
   require_decision_path_asserts: true
 sim_hil:
   min_missions: 2

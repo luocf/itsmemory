@@ -103,7 +103,7 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | **RM-M07** | 工作上下文 | Working Memory / Perceptual Cache | P0 | ✅ | 内核路径（16 §1.3） |
 | **RM-M08** | 显式不记 | `persist_memory=false` 只路由不落库 | P0 | ✅ | Agent harness / `persist_memory_field` |
 | **RM-M09** | 千级多样性事实 | 组合模板 ≥2800 唯一事件 | P1 | ✅ | `large_scale_home_memory` / 文档 54 |
-| **RM-M10** | 开源改编记忆 | LoCoMo/ALFRED→robot-0.1 合成改编 | P1 | ✅ | `opensource_*_adapt` |
+| **RM-M10** | 开源改编记忆 | LoCoMo/ALFRED/PersonaMem/TEACh→robot-0.1 | P1 | ✅ | `opensource_*_adapt` |
 | **RM-M11** | 机器狗语义记忆 | 巡逻点 / 跟随距离 / 充电坞 / 禁入区 | P1 | ✅ | `quadruped_patrol_memory` / Agent 18 |
 
 ### 3.3 控制权与安全
@@ -147,9 +147,10 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | **RM-Q10** | Lab Gate | 实验室资产总门禁 LAB_READY | P1 | ✅ | `run_robot_lab_gate.sh` |
 | **RM-Q11** | Self-hosted nightly live | runner + `ROBOT_NIGHTLY_LIVE` | P2 | 🔶 | 文档 30；人工 |
 | **RM-Q12** | Live E2E 全绿常驻 | `:50051` mean/gates | P2 | ✅ 软证据 | `run_robot_live_smoke.sh`；常驻仍建议 nightly_live |
-| **RM-Q13** | 千级评测门禁 | ≥3000 events / ≥2000 queries / ≥16 suites | P0 | ✅ | `gates.yaml` + scale pack |
+| **RM-Q13** | 千级评测门禁 | ≥3000 events / ≥2000 queries / ≥19 suites | P0 | ✅ | `gates.yaml` + scale pack |
 | **RM-Q14** | 千级包 live_skip | live 仅跑核心套件 | P0 | ✅ | `stage_live` 过滤 `live_skip` |
 | **RM-Q15** | 千级包抽样 hit@1 报表 | scale_retrieval 探针；不跑全量 live | P1 | ✅ | `SCALE_RETRIEVAL.md` / stage_scale_retrieval |
+| **RM-Q16** | 官方 dump 折叠（CI 可选） | LoCoMo/ALFRED/PersonaMem/TEACh → env JSON | P2 | 🔶 | `*_JSON` 钩子；无默认 dump |
 | **RM-Q17** | 机器狗专项 suite + 门禁 | form_factor=quadruped；Agent 覆盖 | P1 | ✅ | gates `require_quadruped_suite` / Agent 18 |
 
 > **完整 PRD + 遗漏评审：** [55-Complete-PRD-and-Gap-Analysis](./55-Complete-PRD-and-Gap-Analysis.md)（含机器狗缺口、召回率报表等扩展 RM）。
@@ -263,5 +264,8 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-14 | Round46b：现行文档去旧叙事 |
 | 2026-12-14 | Round46c：本分支删除 `docs/archive/` 旧文档 |
 | 2026-12-14 | Round46d：代码去旧域默认；删除非 robot academic benchmarks |
+| 2026-12-14 | Round47：机器人专用测试集合/方法 → 文档 57 + `run_robot_test_suites.sh` |
+| 2026-12-14 | Round48：PersonaMem 改编 → `opensource_personamem_adapt`；门禁 ≥18 suites |
+| 2026-12-14 | Round49：TEACh 改编 → `opensource_teach_adapt`；门禁 ≥19 suites |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*
