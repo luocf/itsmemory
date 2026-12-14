@@ -4,7 +4,7 @@
 **分支：** `feature/robot-memstone`  
 **关联：** [README](./README.md) · [33 PRD](./33-Robot-Memory-PRD.md) · [20 架构](./20-Robot-Only-Architecture.md) · [55 缺口](./55-Complete-PRD-and-Gap-Analysis.md)
 
-> 本分支产品是 **具身场景下的记忆 OS**，不是座舱行程记忆。  
+> 本分支产品是 **具身场景下的记忆 OS**，面向具身机器人记忆。  
 > 三种形态共享同一套 RCO `robot-0.1` / Session / 租户 / 安全边界；差异在 **动作本体、place 词典、评测套件**。
 
 ---

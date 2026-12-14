@@ -8,7 +8,7 @@
 
 > **本文是机器人记忆系统的需求 Source of Truth。**  
 > 旧表里混用的 `REQ-*` / `PRD-*` 在此统一为 **RM-***（Robot Memory）。验收仍以 automock / release / software_ready 门禁为准。  
-> 三种形态差异见 [56](./56-Form-Factors-Service-Quadruped-Embodied.md)；座舱历史总设见根目录 `docs/01`（本分支不验收）。
+> 三种形态差异见 [56](./56-Form-Factors-Service-Quadruped-Embodied.md)。
 
 ---
 
@@ -44,7 +44,7 @@
 | 非目标 | 说明 |
 |--------|------|
 | 稠密 3D 场景图 / SLAM SoR | 可用外部场景图，不进记忆内核 |
-| 座舱 LoCoMo 作主门禁 | 本分支 robot-only |
+| 非机器人域学术集作主门禁 | 本分支 robot-only |
 | 记忆层路径规划 / 关节控制 | Planner + 安全层负责 |
 | NeuroMem 内做人脸识别训练 | itsme / 厂商 SDK |
 | 把人脸原图 / embedding 写入 LTM | 硬禁止 |
@@ -84,7 +84,7 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 
 | ID | 需求 | 细节 | P | 状态 | 验收锚点 |
 |----|------|------|---|------|----------|
-| **RM-C01** | RCO `robot-0.1` 一等输入 | `ProcessContext` 直接吃 RCO；无 cabin/vehicle shim | P0 | ✅ | `schema_robot_0_1` / `no_cabin_shim` |
+| **RM-C01** | RCO `robot-0.1` 一等输入 | `ProcessContext` 直接吃 RCO；无旧域适配 shim | P0 | ✅ | `schema_robot_0_1` / `rco_valid` |
 | **RM-C02** | Session / Mission 生命周期 | `OnSessionStart` / `OnSessionEnd`；对外字段 `session_id` | P0 | ✅ | `session_id_present` |
 | **RM-C03** | `trip_chain_id` 软废弃 | 客户端勿传；RCO 不要求该根字段；存储可双写 | P0 | ✅ | `session_id_public_only` / `trip_chain_id_not_required` |
 | **RM-C04** | 机器人动作本体 | `robot_actions.json` → 内部 ParsedAction | P0 | ✅ | `action_profile_loaded` |
@@ -184,7 +184,7 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 **架构风险（已知、可接受窗口）：**
 
 1. 存储列仍名 `trip_chain_id`（对外已软废弃）— 物理迁移未做。  
-2. `visualPerception.cabinObjects` 内部复用名 — 边界已映射 `scene_objects`。  
+2. 视觉物体对外为 `scene_objects`（内部存储字段名可不同，边界已映射）。  
 3. Face 真识别精度依赖外置数据集 / 厂商 SDK — CI 只用合成与 opaque 协议。
 
 ---
@@ -259,6 +259,7 @@ itsme (opaque id only)     ROS bridge (pose/battery/mode…)
 | 2026-12-13 | Round43：千级评测 RM-M09/M10/Q13/Q14；完整 PRD+缺口 → 文档 55 |
 | 2026-12-13 | Round44：机器狗语义 RM-M11/E09/Q17；`quadruped_patrol_memory` + Agent 18；关闭 G1 |
 | 2026-12-13 | Round45：千级抽样召回探针 RM-Q15；`SCALE_RETRIEVAL`；关闭 G2 |
-| 2026-12-14 | Round46：文档形态化 — robot/README + 56 服务机/机器狗/具身；座舱历史文转向 |
+| 2026-12-14 | Round46：文档形态化 — robot/README + 56 服务机/机器狗/具身 |
+| 2026-12-14 | Round46b：现行文档去旧叙事；历史稿迁入 `docs/archive/legacy` |
 
 *维护：新增能力先改本节 RM 表与优先级，再改实现与门禁；禁止只改代码不改 PRD。*

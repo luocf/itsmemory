@@ -1,7 +1,7 @@
 # Robot-Only 架构（本分支）
 
 **文档编号：** NM-ROBOT-ONLY-20261212  
-**分支定位：** 本分支**只服务机器人 / 机器狗 / 具身场景**；座舱（cockpit / trip / cabin_*）不再作为一等产品语义。  
+**分支定位：** 本分支**只服务机器人 / 机器狗 / 具身场景**；产品语义为机器人 / 机器狗 / 具身。  
 **关联：** [形态指南 56](./56-Form-Factors-Service-Quadruped-Embodied.md) · [33-Robot-Memory-PRD](./33-Robot-Memory-PRD.md) · [17-Robot-MemStone-Plan](./17-Robot-MemStone-Plan.md) · [18-OpenSource-Memory-Fusion](./18-OpenSource-Memory-Fusion.md)
 
 ### 形态覆盖（同一架构，不同 profile）
@@ -20,14 +20,14 @@
 
 | ID | 需求 | 验收 |
 |----|------|------|
-| REQ-1 | 对外上下文契约为 **RCO / Robot-UCO `robot-0.1`** | `ProcessContext` 可直接吃 RCO JSON，无需 cabin/vehicle shim |
+| REQ-1 | 对外上下文契约为 **RCO / Robot-UCO `robot-0.1`** | `ProcessContext` 可直接吃 RCO JSON，无需旧域适配 shim |
 | REQ-2 | 生命周期为 **Session / Mission** | gRPC `OnSessionStart` / `OnSessionEnd`；评测用 session API |
 | REQ-3 | 动作为机器人本体（`NAVIGATE_TO` 等） | `robot_actions.json` 由 C++ 加载并映射到内部任务型 |
-| REQ-4 | 注意力字段为家居/机器人语义 | `place_id` / `battery_pct` / `human_count` 等，不再依赖 `cabin_*` / `speed` / `geo_cluster` 作为配置主键 |
+| REQ-4 | 注意力字段为家居/机器人语义 | 配置主键为 `place_id` / `battery_pct` / `human_count` 等 |
 | REQ-5 | 记忆不驱动 motion | 保持 ADR-R01；建议经 planner 门控 |
 | REQ-6 | 多租户 home / robot / role | 已有 tenant key；Session 结束走巩固与 guest TTL |
 
-**非目标（本阶段不做）：** 稠密 3D 场景图、真机传感器驱动、座舱 LoCoMo 门禁作为本分支主门禁。
+**非目标（本阶段不做）：** 稠密 3D 场景图、真机传感器驱动、非机器人域学术集合作主门禁。
 
 ---
 
@@ -71,7 +71,7 @@ flowchart TB
 | `user.humans_present` | `passengers` |
 | `robot_state.battery_pct` | `batterySocPercent` |
 | `NAVIGATE_TO` 等 | `ParsedAction`（经 `maps_to`） |
-| `visual_perception.scene_objects` | `visualPerception.cabinObjects`（结构复用） |
+| `visual_perception.scene_objects` | 内部遗留结构字段（边界已映射 `scene_objects`） |
 
 ### 2.2 配置
 
@@ -84,9 +84,9 @@ flowchart TB
 
 | ID | 新决策 |
 |----|--------|
-| ADR-R02′ | **本分支固定 `domain=robot`**；不再维护 cockpit 双域产品路径 |
+| ADR-R02′ | **本分支固定 `domain=robot`**；固定单一 `domain=robot` |
 | ADR-R03′ | Session 为对外 API；`trip_chain_id` **软废弃**（Round23：RCO 不要求/不发射该根字段；存储列可暂留） |
-| ADR-R06 | RCO 为一等输入；座舱 UCO v3 仅作遗留解析兼容，不作为机器人推荐契约 |
+| ADR-R06 | RCO 为一等输入；旧 UCO 解析仅内部兼容，推荐契约为 RCO robot-0.1 |
 
 ---
 
@@ -95,10 +95,10 @@ flowchart TB
 | 步 | 内容 | 状态 |
 |----|------|------|
 | A | 本文档 + 17/SoT 索引更新 | ✅ |
-| B | `robot_task_field_map` 去座舱化；AttentionGate 别名 | ✅ |
+| B | `robot_task_field_map` 机器人语义边界；AttentionGate 别名 | ✅ |
 | C | UcoValidator 直通 `robot-0.1` + 加载 `robot_actions.json` | ✅ |
 | D | proto `OnSession*` + gRPC/client/robot_adapter | ✅ |
-| E | RCO builder 去掉 cabin shim；automock 合约更新 | ✅ |
+| E | RCO builder 无旧域 shim；automock 合约更新 | ✅ |
 | F | `OWNED_BY` 边 + Session 审计 + nightly 脚本/CI | ✅ |
 | G | 合规审计 MEMORY_ERASURE / GUEST_TTL_PURGE / DATA_PORTABILITY | ✅ |
 | H | RobotAdapter 状态注入（JSON/API）+ SCENE_ACTIVITY 别名 | ✅ |

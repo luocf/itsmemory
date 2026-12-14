@@ -1,8 +1,7 @@
-# Robot MemStone 文档入口（本分支 SoT）
+# Robot MemStone 文档入口
 
 **分支：** `feature/robot-memstone`  
-**产品口径：** 家用/服务机器人 · 机器狗（四足）· 具身机器人记忆 OS  
-**不作为本分支产品目标：** 座舱 / 车机 / trip 行程主线（根目录历史文档仅供内核复用参考）
+**产品口径：** 家用/服务机器人 · 机器狗（四足）· 具身机器人记忆 OS
 
 ---
 
@@ -10,7 +9,7 @@
 
 | 文档 | 用途 |
 |------|------|
-| [56-Form-Factors-Service-Quadruped-Embodied](./56-Form-Factors-Service-Quadruped-Embodied.md) | **形态分类**：服务机器人 / 机器狗 / 具身机器人各记什么 |
+| [56-Form-Factors-Service-Quadruped-Embodied](./56-Form-Factors-Service-Quadruped-Embodied.md) | **形态分类**：服务机器人 / 机器狗 / 具身各记什么 |
 | [33-Robot-Memory-PRD](./33-Robot-Memory-PRD.md) | 需求 SoT（RM-\*） |
 | [55-Complete-PRD-and-Gap-Analysis](./55-Complete-PRD-and-Gap-Analysis.md) | 完整能力 + 评测结果 + 缺口 |
 
@@ -21,12 +20,12 @@
 
 ## 按形态找文档
 
-### A. 家用 / 服务机器人（操作臂 / 轮式家务）
+### A. 家用 / 服务机器人
 
 | 主题 | 文档 |
 |------|------|
-| 空间 / 偏好 / 技能记忆 | [33 PRD §记忆内容](./33-Robot-Memory-PRD.md) · [23 控制权](./23-Memory-Control-and-Agent-Harness.md) |
-| 开源家居改编 | [54 千级评测](./54-Thousand-Scale-Eval.md) · [31 开源集](./31-Open-Datasets-Survey.md) |
+| 空间 / 偏好 / 技能记忆 | [33 PRD](./33-Robot-Memory-PRD.md) · [23 控制权](./23-Memory-Control-and-Agent-Harness.md) |
+| 开源家居改编 / 千级评测 | [54](./54-Thousand-Scale-Eval.md) · [31](./31-Open-Datasets-Survey.md) |
 | 测试怎么跑 | [25 Automock](./25-Automock-Platform-User-Guide.md) |
 
 ### B. 机器狗 / 四足
@@ -37,7 +36,7 @@
 | 动作本体 | `config/profiles/robot_actions.json`（PATROL/FOLLOW/DOCK/ZONE_AVOID） |
 | 评测套件 | `quadruped_patrol_memory` · Agent `18_quadruped_patrol_dock` |
 
-### C. 具身机器人（Embodied：状态 · ROS · HIL）
+### C. 具身机器人（Embodied）
 
 | 主题 | 文档 |
 |------|------|
@@ -48,10 +47,8 @@
 
 ---
 
-## 历史座舱文档怎么用
+## 其它工程文档
 
-根目录 `docs/01`、`12-ISO26262`、旧 E2E 等仍含「座舱 / 行程」措辞，在本分支中：
+量产 [21](./21-Production-Readiness.md) · 证据 [22](./22-Evidence-and-Acceptance.md) · 有效性 [41](./41-Memory-Effectiveness.md) · 全量测试 [44](./44-Full-Auto-Test.md) · 评测台 [27](./27-Eval-Platform-UI.md) · 开源融合 [18](./18-OpenSource-Memory-Fusion.md)
 
-- **内核机制**（EMU/CAR/Graph）可参考  
-- **产品语义、验收门禁、对外 API** 一律以 **`docs/robot/`** 为准  
-- 索引总表见仓库根 [ARCHITECTURE_SOURCE_OF_TRUTH.md](../ARCHITECTURE_SOURCE_OF_TRUTH.md)（已把机器人文档置顶）
+仓库总索引：[ARCHITECTURE_SOURCE_OF_TRUTH.md](../ARCHITECTURE_SOURCE_OF_TRUTH.md)

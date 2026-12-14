@@ -2,7 +2,7 @@
 
 **文档编号：** NM-ROBOT-CTRL-20261212  
 **分支：** `feature/robot-memstone`  
-**关联：** [17](./17-Robot-MemStone-Plan.md)、[20](./20-Robot-Only-Architecture.md)、[22](./22-Evidence-and-Acceptance.md)、[16 §1.3](../16-Memory-OS-Fusion-Architecture.md)
+**关联：** [17](./17-Robot-MemStone-Plan.md)、[20](./20-Robot-Only-Architecture.md)、[22](./22-Evidence-and-Acceptance.md)、[归档：Memory OS §1.3](../archive/legacy/16-Memory-OS-Fusion-Architecture.md)
 
 ---
 

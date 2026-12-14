@@ -2,7 +2,7 @@
 
 **文档编号：** NM-ROBOT-FUSION-20261212  
 **分支：** `feature/robot-memstone`  
-**关联：** [17-Robot-MemStone-Plan](./17-Robot-MemStone-Plan.md)、[16-Memory-OS-Fusion](../16-Memory-OS-Fusion-Architecture.md)（§1.3 理论映射）、[22-Evidence](./22-Evidence-and-Acceptance.md)、[01 认知骨架](../01-NeuroMem-AI-Ultimate-Architecture-Design.md)
+**关联：** [17-Robot-MemStone-Plan](./17-Robot-MemStone-Plan.md)、[归档：Memory OS 融合](../archive/legacy/16-Memory-OS-Fusion-Architecture.md)（§1.3 理论映射）、[22-Evidence](./22-Evidence-and-Acceptance.md)、[归档：历史总设](../archive/legacy/01-NeuroMem-AI-Ultimate-Architecture-Design.md)
 
 > 说明：下列对照基于公开项目的成熟能力面（Mem0、Zep/Graphiti、Letta/MemGPT、gbrain、KnowRob/CRAM、Hydra/ConceptGraphs、Voyager 技能库等）与本仓库代码现状交叉分析。**吸收思想子集，不复制外部 SoR/部署形态**；与 16 号 ADR-F01 一致。
 ---
@@ -11,7 +11,7 @@
 
 | 系统 | 类型 | 所长 | 短板（对机器人） |
 |------|------|------|------------------|
-| **Mem0** | Agent 分层记忆 SaaS/开源 | user/session/agent 作用域清晰；向量+可选图；易接入对话 Agent | 弱具身/空间；非车规/端侧实时 |
+| **Mem0** | Agent 分层记忆 SaaS/开源 | user/session/agent 作用域清晰；向量+可选图；易接入对话 Agent | 弱具身/空间；非本仓库端侧实时约束重点 |
 | **Zep / Graphiti** | 时序知识图谱记忆 | 事实时间线、`valid_at`/`invalid_at`、实体边演化 | 重服务端；缺操作技能与安全门控 |
 | **Letta (MemGPT)** | OS 式分层记忆 | core / recall / archival 分层；自编辑记忆；工具调用 | 偏 LLM Agent；无 SLAM/物体持久化 |
 | **gbrain** | Memory OS 思想 | 混合检索、自生长图、consolidate/dream、矛盾 | Markdown/Git SoR 不适合嵌入式 |

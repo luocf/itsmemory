@@ -9,7 +9,7 @@
 **形态指南：** [56-Form-Factors-Service-Quadruped-Embodied](./56-Form-Factors-Service-Quadruped-Embodied.md) · [文档入口](./README.md)
 
 > 读法：§0–§5 = 产品 PRD；§6 = 测试集与本次评测结果；§7 = 需求×验收矩阵；§8 = **遗漏 / 缺口**（评审重点）。  
-> 产品覆盖：**服务机器人 + 机器狗 + 具身**；座舱文档不作为本分支 SoT。
+> 产品覆盖：**服务机器人 + 机器狗 + 具身**；现行 SoT 仅 `docs/robot/`。
 
 ---
 
@@ -57,7 +57,7 @@
 | 非目标 | 说明 |
 |--------|------|
 | 稠密 3D / SLAM SoR | 外置场景图，不进记忆内核 |
-| 座舱 LoCoMo 作主门禁 | robot-only |
+| 非机器人域学术集作主门禁 | robot-only |
 | 记忆层路径规划 / 步态控制 | Planner / 运动栈 |
 | NeuroMem 内训人脸 | itsme / 厂商 |
 | 人脸原图 / embedding 入 LTM | 硬禁止 |
@@ -342,7 +342,7 @@ benchmarks/.venv/bin/python benchmarks/robot/automock/run_automock.py --offline-
 | 项 | 说明 |
 |----|------|
 | 无「机器狗开源记忆 benchmark」 | 业界几乎没有；应用合成 + 导航 bag 改编，而非等待外部套件 |
-| 座舱 LoCoMo 主门禁 | 刻意非目标 |
+| 非机器人域学术集主门禁 | 刻意非目标 |
 | 人脸 embedding 入库 | 刻意禁止 |
 | locomotion / 步态精度 | 非 Memory OS 范围 |
 

@@ -4,7 +4,7 @@
 **分支：** `feature/robot-memstone`  
 **目标：** 自动化测试 / 评测不是「一堆脚本」，而是 **可在浏览器操作的平台**：跑评测、看阶段、发现问题、触发 OPC 自愈再测、读证据。
 
-**关联：** [25 使用指南](./25-Automock-Platform-User-Guide.md)、[26 OPC Autopilot](./26-OPC-Eval-Autopilot.md)、座舱看板 `benchmarks/DASHBOARD_USAGE.md`
+**关联：** [25 使用指南](./25-Automock-Platform-User-Guide.md)、[26 OPC Autopilot](./26-OPC-Eval-Autopilot.md)、通用看板说明 `benchmarks/DASHBOARD_USAGE.md`
 
 ---
 
@@ -18,9 +18,9 @@
 | 端口 | 产品 |
 |------|------|
 | **:8100** | **机器人 MemStone Eval Platform**（本页） |
-| :8000 | 座舱四套 benchmark 实时看板（既有） |
+| :8000 | 既有学术四套实时看板（非本分支主门禁） |
 
-依赖与座舱看板相同：`fastapi` / `uvicorn` / `websockets`（`benchmarks/requirements.txt`）。
+依赖与既有看板相同：`fastapi` / `uvicorn` / `websockets`（`benchmarks/requirements.txt`）。
 
 ---
 

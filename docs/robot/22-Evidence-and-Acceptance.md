@@ -9,8 +9,8 @@
 
 | 依据层 | 文档 | 回答什么 |
 |--------|------|----------|
-| 认知科学 | [01](../01-NeuroMem-AI-Ultimate-Architecture-Design.md) | 为什么是三层记忆 / 印迹 / 巩固 / 遗忘 |
-| Memory OS 工程 | [16 §1.3](../16-Memory-OS-Fusion-Architecture.md) | 理论概念 ↔ 模块 ↔ `src/` 锚点 ↔ ✅/🔶/📋 |
+| 认知科学 | [01](../archive/legacy/01-NeuroMem-AI-Ultimate-Architecture-Design.md) | 为什么是三层记忆 / 印迹 / 巩固 / 遗忘 |
+| Memory OS 工程 | [归档：Memory OS §1.3](../archive/legacy/16-Memory-OS-Fusion-Architecture.md) | 理论概念 ↔ 模块 ↔ `src/` 锚点 ↔ ✅/🔶/📋 |
 | 开源对照 | [18](./18-OpenSource-Memory-Fusion.md) | Mem0/Graphiti/Letta/场景图等吸收边界 |
 | 控制权 / 分层 | [23](./23-Memory-Control-and-Agent-Harness.md) | 记什么、短中长期、Agent vs OS 谁控记/召回 |
 | 测试平台用法 | [25](./25-Automock-Platform-User-Guide.md) | 如何跑 automock / Sim HIL / 读报告 |
@@ -59,7 +59,7 @@ cat benchmarks/benchmark_results/robot/evidence/LATEST/EVIDENCE_MANIFEST.json
 
 | 需求 ID | 需求摘要 | 设计依据 | 实现位置（可查代码） | 验收证据（可复现） |
 |---------|----------|----------|----------------------|--------------------|
-| REQ-1 | RCO `robot-0.1` 直通 | [20](./20-Robot-Only-Architecture.md) ADR-R06 | `schemas/robot_uco_v0.json`；`uco_validator.*`；`rco_builder.py` | automock `schema_robot_0_1` / `rco_valid` / `no_cabin_shim` |
+| REQ-1 | RCO `robot-0.1` 直通 | [20](./20-Robot-Only-Architecture.md) ADR-R06 | `schemas/robot_uco_v0.json`；`uco_validator.*`；`rco_builder.py` | automock `schema_robot_0_1` / `rco_valid` / 无旧域 shim 契约 |
 | REQ-2 | Session API | ADR-R03′ | `proto/neuromem.proto` `OnSession*`；`grpc_server.cpp`；`neuromem_client.py` | automock `session_id_present`；live Round3–6 报告 |
 | REQ-3 | 机器人动作本体 | REQ-3 / robot actions | `config/profiles/robot_actions.json`；validator 加载 | `action_profile_loaded` / `action_map_covers_pick_place` |
 | REQ-4 | 家居注意力字段 | AttentionGate 外置 map | `robot_task_field_map.json`；`attention_gate.*` | `test_attention_gate_overlay`；`place_id_present` |
@@ -79,7 +79,7 @@ cat benchmarks/benchmark_results/robot/evidence/LATEST/EVIDENCE_MANIFEST.json
 | PRD-8 | ROS2 具身桥可封装 | [29](./29-ROS2-NeuroMem-Bridge.md) | `integrations/ros2/neuromem_robot_bridge` | `ros2_bridge_*`；`run_robot_ros_bridge_mock.sh` |
 | PRD-9 | 实验室 live 路径可复现 | [30](./30-Lab-Self-Hosted-Runner.md) | `run_robot_nightly_live.sh`；`run_robot_lab_gate.sh` | `LAB_READY.md`；nightly_live LATEST |
 
-非目标（明确不做，避免无验收）：稠密 3D 场景图、座舱 LoCoMo 作本分支主门禁。
+非目标（明确不做，避免无验收）：稠密 3D 场景图、非机器人域集合作本分支主门禁。
 
 ---
 

@@ -2,7 +2,7 @@
 
 **文档编号：** NM-ROBOT-PLAN-20260325  
 **分支：** `feature/robot-memstone`  
-**关联：** [33-Robot-Memory-PRD](./33-Robot-Memory-PRD.md)（**需求 SoT**）、[16-Memory-OS-Fusion](../16-Memory-OS-Fusion-Architecture.md)、[ARCHITECTURE_SOURCE_OF_TRUTH](../ARCHITECTURE_SOURCE_OF_TRUTH.md)、[E2E_TEST_PLAN](../E2E_TEST_PLAN.md)
+**关联：** [33-Robot-Memory-PRD](./33-Robot-Memory-PRD.md)（**需求 SoT**）、[归档：Memory OS 融合](../archive/legacy/16-Memory-OS-Fusion-Architecture.md)、[ARCHITECTURE_SOURCE_OF_TRUTH](../ARCHITECTURE_SOURCE_OF_TRUTH.md)、[E2E_TEST_PLAN](./25-Automock-Platform-User-Guide.md)
 
 ---
 
@@ -14,7 +14,7 @@
 - 生命周期边界：对外 `session` / `mission`（内部暂映射 `trip_chain_id`）
 - 输出：偏好/事实/技能建议（**不直接驱动 motion**）
 - 形态：家用/服务机器人 · 机器狗（四足）· 具身状态/ROS（见 [56](./56-Form-Factors-Service-Quadruped-Embodied.md)）
-- 评测：`benchmarks/robot/` 为主门禁（座舱 LoCoMo 等不再作为本分支验收）
+- 评测：`benchmarks/robot/` 为主门禁（仅以 `benchmarks/robot/` 验收）
 
 详细边界见 [20-Robot-Only-Architecture.md](./20-Robot-Only-Architecture.md)。
 
@@ -25,11 +25,11 @@
 | ID | 决策 |
 |----|------|
 | ADR-R01 | 记忆层只读建议；运动规划/安全层另门控 |
-| ADR-R02′ | **本分支固定 `domain=robot`**；不再维护座舱双域产品路径 |
+| ADR-R02′ | **本分支固定 `domain=robot`**；固定单一 `domain=robot` |
 | ADR-R03′ | 对外 Session API；内部可写 `trip_chain_id`（存储迁移前） |
 | ADR-R04 | 复用 CAR 四路 + score-weighted RRF；特征字段由 robot profile 驱动 |
 | ADR-R05 | 测试先于实机：JSON fixture → gRPC E2E → CI |
-| ADR-R06 | RCO 为一等输入；座舱 UCO v3 仅遗留兼容 |
+| ADR-R06 | RCO 为一等输入；旧 UCO 解析仅内部兼容 |
 
 ---
 
@@ -40,7 +40,7 @@
 | **R0** | PlatformAdapter、Robot-UCO v0、robot 配置、automock 测试平台与扩展数据集 | 冒烟：构建 + offline automock 绿 | ✅（本分支） |
 | **R1** | ParsedAction/Scene 机器人本体、AttentionGate 外置、画像角色迁移 | 家居对话/任务小集 `--disable-fallback` 可跑 | ✅ Round1–2：外置 map + LOCATED_IN supersede + live 绿 |
 | **R2** | Place/Object 空间记忆、VMU v2、GraphBoost 空间边 | 「东西在哪」类 case 稳定 | ✅ Round2–6：LOCATED_IN + visual_perception 解析/折叠；`visual_object_locate` live 1.0 |
-| **R3** | 安全合规（机器人）、多租户 home/robot_id、proto Session API、去座舱化 | 审计可追溯 + Session API + RCO 直通 | ✅ 租户/Session/RCO/OWNED_BY/SESSION/合规审计/状态注入 ✅；CI nightly offline ✅；真机传感器仍待 |
+| **R3** | 安全合规（机器人）、多租户 home/robot_id、proto Session API、机器人语义边界 | 审计可追溯 + Session API + RCO 直通 | ✅ 租户/Session/RCO/OWNED_BY/SESSION/合规审计/状态注入 ✅；CI nightly offline ✅；真机传感器仍待 |
 
 ---
 
@@ -73,11 +73,11 @@ scripts/run_robot_tests.sh  # 一键自动化入口
 
 ---
 
-## 6. 与座舱主线关系
+## 6. 与其它产品线关系
 
-- **本分支不再以座舱为产品目标**；内核字段名可暂留兼容，但配置/API/评测/文档一律机器人语义。
-- 座舱 benchmark 代码可保留作历史参考，**不作为本分支 CI 主门禁**。
-- 合并回主线时：主线若仍需 cockpit，应以 `domain` 配置隔离；本分支默认 robot-only。
+- **本分支只服务机器人 / 机器狗 / 具身**；配置、API、评测、文档一律机器人语义。
+- 本分支 CI **只跑** `benchmarks/robot/`。
+- 本分支默认且仅支持 `domain=robot`。
 
 ---
 
@@ -122,8 +122,9 @@ R3 收口（20 §3 A–I）已完成。后续按优先级：
 35. ~~完整 PRD + 缺口分析~~ → 文档 55（评测结果回写；机器狗/召回率等遗漏清单）  
 36. ~~机器狗语义套件~~ → Round44（`quadruped_patrol_memory`；PATROL/FOLLOW/DOCK/ZONE_AVOID；Agent 18；关闭 G1）  
 37. ~~千级抽样召回报表~~ → Round45（`scale_retrieval_probe`；`SCALE_RETRIEVAL`；关闭 G2）  
-38. ~~文档形态化~~ → Round46（`docs/robot/README` + [56](./56-Form-Factors-Service-Quadruped-Embodied.md)；座舱历史文加转向）  
-39. **下一步：** 按 55 §9 关闭 G3–G5（资源门禁 / 时间召回 / L5）；Mac 自测 / live；**Orin 待 Mac 软件绿后**  
-40. **可选 P2：** 人脸集实下载；Orin colcon；厂商 itsme；官方 dump 折叠；导航 bag→RCO（G12）  
+38. ~~文档形态化~~ → Round46（`docs/robot/README` + [56](./56-Form-Factors-Service-Quadruped-Embodied.md)）  
+39. ~~现行文档去旧叙事~~ → Round46b（历史稿 → `docs/archive/legacy`；现行仅 robot/机器狗/具身）  
+40. **下一步：** 按 55 §9 关闭 G3–G5（资源门禁 / 时间召回 / L5）；Mac 自测 / live；**Orin 待 Mac 软件绿后**  
+41. **可选 P2：** 人脸集实下载；Orin colcon；厂商 itsme；官方 dump 折叠；导航 bag→RCO（G12）  
 
 *维护：阶段完成时更新 §3 状态列，并回写 ARCHITECTURE_SOURCE_OF_TRUTH。*
